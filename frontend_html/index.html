@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirePilot AI - Next-Gen Interview Platform</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .landing-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+        }
+        .landing-title {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .landing-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            font-size: 1.2rem;
+            max-width: 500px;
+        }
+        .btn-container {
+            display: flex;
+            gap: 20px;
+        }
+        .portal-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius-lg);
+            padding: 30px;
+            width: 250px;
+            text-decoration: none;
+            color: var(--text-primary);
+            transition: all var(--transition-speed) ease;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .portal-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.2);
+        }
+        .portal-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+        .portal-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        .portal-desc {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="landing-container">
+        <h1 class="landing-title">HirePilot AI</h1>
+        <p class="landing-subtitle">An intelligent, AI-driven technical interviewing platform with real-time video proctoring.</p>
+        
+        <div class="btn-container">
+            <a href="candidate.html" class="portal-card">
+                <div class="portal-icon">👨‍💻</div>
+                <div class="portal-name">Candidate Portal</div>
+                <div class="portal-desc">Take your AI interview</div>
+            </a>
+            
+            <a href="recruiter.html" class="portal-card">
+                <div class="portal-icon">📊</div>
+                <div class="portal-name">Recruiter Hub</div>
+                <div class="portal-desc">Review candidate scores</div>
+            </a>
+        </div>
+    </div>
+</body>
+</html>
