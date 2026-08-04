@@ -1,3 +1,4 @@
+const API_BASE_URL = "https://hirepilot-backend-jlaw.onrender.com";
 const urlParams = new URLSearchParams(window.location.search);
 const token = urlParams.get('token');
 let isInterviewRunning = false;
@@ -85,7 +86,7 @@ document.getElementById('start-form').addEventListener('submit', async (e) => {
     const formData = new FormData();
     formData.append('file', fileInput.files[0]);
     
-    const parseRes = await fetch('/interview/parse-resume', {
+    const parseRes = await fetch(API_BASE_URL + '/interview/parse-resume', {
       method: 'POST',
       body: formData
     });
@@ -96,7 +97,7 @@ document.getElementById('start-form').addEventListener('submit', async (e) => {
     btn.innerText = "Initializing Interview...";
     
     // 2. Start Interview
-    const res = await fetch('/interview/start', {
+    const res = await fetch(API_BASE_URL + '/interview/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session_id: token, name, email, resume_text: resumeText })
@@ -156,7 +157,7 @@ async function handleTimeUp() {
   
   // Submit a final system answer so backend finalizes state
   try {
-    const res = await fetch('/interview/answer', {
+    const res = await fetch(API_BASE_URL + '/interview/answer', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session_id: token, answer_text: "[SYSTEM] The interview time limit of 40 minutes has been reached." })
@@ -206,7 +207,7 @@ async function startProctoring() {
       ctx.drawImage(videoElem, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.5);
       
-      fetch('/interview/proctor/frame', {
+      fetch(API_BASE_URL + '/interview/proctor/frame', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_id: token, image_data: dataUrl })
@@ -253,7 +254,7 @@ function terminateDueToProctoring() {
 
 async function sendProctorData(penalty, flags) {
   try {
-    const res = await fetch('/interview/proctor', {
+    const res = await fetch(API_BASE_URL + '/interview/proctor', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session_id: token, trust_penalty: penalty, flags: flags })
@@ -383,7 +384,7 @@ async function onStop() {
   formData.append('audio', blob, 'answer.wav');
   
   try {
-    const res = await fetch('/interview/answer/audio', {
+    const res = await fetch(API_BASE_URL + '/interview/answer/audio', {
       method: 'POST',
       body: formData
     });
@@ -408,7 +409,7 @@ document.getElementById('text-submit').addEventListener('click', async () => {
   document.getElementById('mic-status').innerText = "Sending text...";
   
   try {
-    const res = await fetch('/interview/answer', {
+    const res = await fetch(API_BASE_URL + '/interview/answer', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session_id: token, answer_text: txt })
@@ -465,3 +466,4 @@ async function playTTS(text, url) {
     }
   }
 }
+

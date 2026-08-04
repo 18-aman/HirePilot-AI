@@ -1,3 +1,4 @@
+const API_BASE_URL = "https://hirepilot-backend-jlaw.onrender.com";
 // Fetch sessions on load
 document.addEventListener("DOMContentLoaded", fetchSessions);
 
@@ -8,7 +9,7 @@ async function fetchSessions() {
   tbody.innerHTML = '<tr><td colspan="6" class="text-center">Loading...</td></tr>';
   
   try {
-    const res = await fetch('/recruiter/sessions');
+    const res = await fetch(API_BASE_URL + '/recruiter/sessions');
     if (!res.ok) throw new Error("Failed to fetch");
     globalSessions = await res.json();
     
@@ -59,7 +60,7 @@ document.getElementById('invite-form').addEventListener('submit', async (e) => {
   btn.disabled = true;
   
   try {
-    const res = await fetch('/recruiter/sessions', {
+    const res = await fetch(API_BASE_URL + '/recruiter/sessions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -160,3 +161,4 @@ function downloadCSV() {
   link.click();
   document.body.removeChild(link);
 }
+
