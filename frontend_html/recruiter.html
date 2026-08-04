@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recruiter Hub - HirePilot AI</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>HirePilot AI - Recruiter Hub</h1>
+  </header>
+  
+  <main>
+    <div class="grid-2">
+      <!-- Dashboard -->
+      <div class="glass-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center;" class="mb-1">
+          <h2>Candidate Sessions</h2>
+          <button class="btn" onclick="fetchSessions()">Refresh</button>
+        </div>
+        
+        <div style="overflow-x: auto;">
+          <table id="sessions-table">
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>Candidate</th>
+                <th>Status</th>
+                <th>Score</th>
+                <th>Trust Level</th>
+                <th>Transcript</th>
+              </tr>
+            </thead>
+            <tbody id="sessions-body">
+              <tr><td colspan="6" class="text-center">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      
+      <!-- Invite Form -->
+      <div class="glass-panel">
+        <h2 class="mb-1">Create New Interview</h2>
+        <form id="invite-form">
+          <div class="input-group">
+            <label>Role Title</label>
+            <input type="text" id="role-name" placeholder="e.g. Senior Frontend Engineer" required>
+          </div>
+          
+          <div class="input-group">
+            <label>Job Description</label>
+            <textarea id="jd" rows="6" placeholder="Paste Job Description here..." required></textarea>
+          </div>
+          
+          <div class="input-group">
+            <label>Candidate Emails (Comma-separated)</label>
+            <textarea id="emails" rows="3" placeholder="student1@college.edu, student2@college.edu" required></textarea>
+          </div>
+          
+          <button type="submit" class="btn btn-success" style="width: 100%;">Generate Secure Links</button>
+        </form>
+        
+        <div id="links-container" class="mt-2 hidden">
+          <div style="display: flex; justify-content: space-between; align-items: center;" class="mb-1">
+            <h3>Generated Links</h3>
+            <button class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;" onclick="downloadCSV()">Export CSV</button>
+          </div>
+          <table id="links-table">
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Interview Link</th>
+              </tr>
+            </thead>
+            <tbody id="links-body">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Transcript Modal Overlay -->
+    <div id="transcript-modal" class="glass-panel hidden" style="position: fixed; top: 10%; left: 10%; right: 10%; bottom: 10%; z-index: 1000; overflow-y: auto;">
+      <div style="display: flex; justify-content: space-between;" class="mb-2">
+        <h2 id="modal-title">Interview Transcript</h2>
+        <button class="btn btn-danger" onclick="closeModal()">Close</button>
+      </div>
+      <div id="transcript-content" class="chat-container" style="max-height: none;">
+      </div>
+    </div>
+  </main>
+
+  <script src="recruiter.js"></script>
+</body>
+</html>

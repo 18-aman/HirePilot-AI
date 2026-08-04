@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Candidate Portal - HirePilot AI</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+      <h1>HirePilot AI - Candidate Portal</h1>
+      <div id="interview-timer" style="display: none; font-size: 1.2rem; font-weight: bold; color: var(--accent); margin-left: auto;">40:00</div>
+  </header>
+  
+  <main id="setup-view">
+    <div class="glass-panel" style="max-width: 600px; margin: 0 auto;">
+      <h2 class="mb-1">Welcome to your HirePilot AI Interview</h2>
+      <p id="setup-subtitle" class="mb-2" style="color: var(--text-secondary)">Please provide your details and upload your resume to begin.</p>
+      
+      <form id="start-form">
+        <div class="input-group">
+          <label>Full Name</label>
+          <input type="text" id="name" required>
+        </div>
+        <div class="input-group">
+          <label id="role-label">Email Address</label>
+          <input type="email" id="email" required readonly placeholder="Loading...">
+        </div>
+        <div class="input-group">
+          <label>Upload Resume (PDF)</label>
+          <input type="file" id="resume-file" accept=".pdf" required style="padding: 0.5rem; background: rgba(0,0,0,0.2);">
+        </div>
+        
+        <button type="submit" class="btn btn-success" style="width: 100%;">Start Interview</button>
+      </form>
+    </div>
+  </main>
+
+  <main id="interview-view" class="hidden" style="max-width: 1400px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 2rem;">
+    
+    <!-- Big Teleprompter Question Banner -->
+    <div id="current-question-banner" class="glass-panel" style="padding: 1.5rem; text-align: center; border-left: 4px solid var(--primary); background: rgba(11, 15, 25, 0.9);">
+      <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--accent);">Current Question</h2>
+      <p id="current-question-text" style="font-size: 1.3rem; line-height: 1.5;">Initializing...</p>
+    </div>
+
+    <div class="grid-2">
+      
+      <!-- Video Proctoring Column -->
+      <div>
+        <div class="glass-panel mb-2">
+          <h3 class="mb-1">Live Proctoring</h3>
+          <div class="video-container">
+            <video id="proctor-video" autoplay playsinline muted></video>
+            <div class="proctor-overlay">
+              <span id="proctor-status">Initializing Camera...</span>
+            </div>
+          </div>
+          <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 10px;">
+            AI Vision is monitoring for cell phones and presence. 
+          </p>
+        </div>
+        
+        <!-- Microphone Input Panel -->
+        <div class="glass-panel">
+          <h3 class="mb-1">Speak Your Answer</h3>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+            Click the microphone to start. Audio automatically submits after 10 seconds of silence, or a hard limit of 2 minutes.
+          </p>
+          
+          <div class="mic-controls">
+            <button id="mic-btn" class="mic-btn">🎤</button>
+            <div class="audio-visualizer" id="visualizer">
+              <!-- Bars injected via JS -->
+            </div>
+            <span class="mic-status-text" id="mic-status">Ready</span>
+          </div>
+          <div id="mic-timer" style="font-size: 0.8rem; color: var(--warning); margin-top: 10px; text-align: right;" class="hidden">00:00 / 02:00</div>
+          
+          <!-- Hidden audio element for TTS playback -->
+          <audio id="tts-audio" style="display: none;" controls autoplay></audio>
+        </div>
+      </div>
+      
+      <!-- Chat Column -->
+      <div class="glass-panel" style="display: flex; flex-direction: column; height: calc(100vh - 120px);">
+        <h3 class="mb-1">Interview Chat</h3>
+        <div id="chat-box" class="chat-container" style="flex: 1; margin-bottom: 1rem;">
+          <!-- Chat messages injected here -->
+        </div>
+        
+        <!-- Fallback text input -->
+        <div style="display: flex; gap: 10px;">
+          <input type="text" id="text-answer" placeholder="Or type code syntax here..." style="flex: 1;">
+          <button id="text-submit" class="btn">Send</button>
+        </div>
+      </div>
+      
+    </div>
+  </main>
+  
+  <script src="candidate.js?v=2"></script>
+</body>
+</html>

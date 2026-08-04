@@ -1,0 +1,467 @@
+const urlParams = new URLSearchParams(window.location.search);
+const token = urlParams.get('token');
+let isInterviewRunning = false;
+
+// Proctoring
+let videoStream = null;
+let proctorInterval = null;
+
+// Mic
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+let audioContext = null;
+let analyser = null;
+let silenceStartTime = 0;
+let recordingStartTime = 0;
+let maxTimeout = null;
+let silenceInterval = null;
+let timerInterval = null;
+let interviewTimerInterval = null;
+
+const SILENCE_THRESHOLD = 50; // Increased to 50 to strictly filter out background/fan noise
+const MAX_DURATION = 120000;
+let hasSpoken = false;
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!token) {
+    alert("No interview token found in URL.");
+    return;
+  }
+  
+  // Auto-fill candidate email
+  try {
+    const res = await fetch(`/session/${token}`);
+    if (res.ok) {
+      const session = await res.json();
+      const emailInput = document.getElementById('email');
+      emailInput.value = session.email;
+      if (session.role_name) {
+        document.getElementById('setup-subtitle').innerText = `Interviewing for: ${session.role_name}`;
+      }
+    }
+  } catch (err) {
+    console.error("Could not fetch session info", err);
+  }
+  
+  // Create visualizer bars
+  const vis = document.getElementById('visualizer');
+  for(let i=0; i<30; i++){
+    const b = document.createElement('div');
+    b.className = 'bar';
+    vis.appendChild(b);
+  }
+  
+  // Continuous Mic loop
+  const ttsAudio = document.getElementById('tts-audio');
+  ttsAudio.addEventListener('ended', () => {
+    if (isInterviewRunning && !isRecording) {
+      startRecording();
+    }
+  });
+  
+  // Anti-Cheating: Prevent right-click and paste
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('paste', e => e.preventDefault());
+});
+document.getElementById('start-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const name = document.getElementById('name').value;
+  const email = document.getElementById('email').value;
+  const fileInput = document.getElementById('resume-file');
+  const btn = e.target.querySelector('button');
+  
+  if (!fileInput.files.length) {
+    alert("Please upload your resume (PDF)");
+    return;
+  }
+  
+  btn.disabled = true;
+  btn.innerText = "Parsing Resume...";
+  
+  try {
+    // 1. Upload and Parse PDF
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    
+    const parseRes = await fetch('/interview/parse-resume', {
+      method: 'POST',
+      body: formData
+    });
+    if (!parseRes.ok) throw new Error("Failed to parse resume");
+    const parseData = await parseRes.json();
+    const resumeText = parseData.text;
+    
+    btn.innerText = "Initializing Interview...";
+    
+    // 2. Start Interview
+    const res = await fetch('/interview/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: token, name, email, resume_text: resumeText })
+    });
+    
+    const data = await res.json();
+    if (!res.ok) {
+      alert("Error: " + (data.detail || 'Unknown error'));
+      btn.disabled = false;
+      return;
+    }
+    
+    document.getElementById('setup-view').classList.add('hidden');
+    document.getElementById('interview-view').classList.remove('hidden');
+    
+    // Removed match_analysis from candidate chat
+    addChat("ai", data.question);
+    document.getElementById('current-question-text').innerText = data.question;
+    
+    isInterviewRunning = true;
+    startProctoring();
+    
+    // Start 40-Minute Timer
+    document.getElementById('interview-timer').style.display = 'block';
+    timeRemaining = 40 * 60;
+    
+    interviewTimerInterval = setInterval(() => {
+      timeRemaining--;
+      const m = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
+      const s = (timeRemaining % 60).toString().padStart(2, '0');
+      document.getElementById('interview-timer').innerText = `${m}:${s}`;
+      
+      if (timeRemaining <= 0) {
+        clearInterval(interviewTimerInterval);
+        handleTimeUp();
+      }
+    }, 1000);
+    
+    playTTS(data.question, data.audio_url); // Mic will auto-start when this finishes playing
+    
+  } catch (err) {
+    alert("Connection error: " + err.message);
+    btn.disabled = false;
+    btn.innerText = "Start Interview";
+  }
+});
+
+async function handleTimeUp() {
+  isInterviewRunning = false;
+  addChat('ai', "⏱️ **TIME IS UP** ⏱️<br>The 40-minute maximum interview duration has been reached. Your session is now concluding and saving.");
+  document.getElementById('mic-btn').disabled = true;
+  document.getElementById('text-submit').disabled = true;
+  document.getElementById('text-answer').disabled = true;
+  clearInterval(proctorInterval);
+  if (videoStream) videoStream.getTracks().forEach(t => t.stop());
+  stopRecording();
+  
+  // Submit a final system answer so backend finalizes state
+  try {
+    const res = await fetch('/interview/answer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: token, answer_text: "[SYSTEM] The interview time limit of 40 minutes has been reached." })
+    });
+    const data = await res.json();
+    handleBackendResponse(data);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function addChat(role, text) {
+  if (!text) return;
+  const box = document.getElementById('chat-box');
+  const bubble = document.createElement('div');
+  bubble.className = `chat-bubble chat-${role}`;
+  bubble.innerHTML = `<strong>${role === 'ai' ? 'AI' : 'You'}:</strong> ${text}`;
+  box.appendChild(bubble);
+  box.scrollTop = box.scrollHeight;
+}
+
+// PROCTORING
+async function startProctoring() {
+  try {
+    const videoElem = document.getElementById('proctor-video');
+    videoStream = await navigator.mediaDevices.getUserMedia({ video: true });
+    videoElem.srcObject = videoStream;
+    document.getElementById('proctor-status').innerText = "🟢 Proctoring Active";
+    
+    // Strict Fullscreen Enforcement
+    try {
+      if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (err) {
+      console.log("Fullscreen request denied", err);
+    }
+    
+    // Send frames to backend every 5 seconds
+    proctorInterval = setInterval(() => {
+      if (!videoStream || !isInterviewRunning) return;
+      
+      const canvas = document.createElement('canvas');
+      canvas.width = videoElem.videoWidth;
+      canvas.height = videoElem.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(videoElem, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.5);
+      
+      fetch('/interview/proctor/frame', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: token, image_data: dataUrl })
+      }).then(r => r.json()).then(d => {
+        if (d.status === "terminated") {
+          terminateDueToProctoring();
+        }
+      }).catch(e => console.error("Proctor API Error", e));
+      
+    }, 5000);
+    
+    // Tab Visibility Tracking
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && isInterviewRunning) {
+        sendProctorData(100, ["TAB_SWITCH"]);
+      }
+    });
+    
+    // Fullscreen Exit Tracking
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && isInterviewRunning) {
+        sendProctorData(100, ["LEFT_FULLSCREEN"]);
+      }
+    });
+    
+  } catch (e) {
+    console.error(e);
+    document.getElementById('proctor-status').innerText = "🔴 Camera access denied";
+    sendProctorData(60, ["NO_CAMERA"]);
+  }
+}
+
+function terminateDueToProctoring() {
+  isInterviewRunning = false;
+  addChat('ai', "🚨 **INTERVIEW TERMINATED** 🚨<br>Multiple severe proctoring violations were detected. Your session has been automatically closed.");
+  document.getElementById('mic-btn').disabled = true;
+  document.getElementById('text-submit').disabled = true;
+  document.getElementById('text-answer').disabled = true;
+  clearInterval(proctorInterval);
+  clearInterval(interviewTimerInterval);
+  if (videoStream) videoStream.getTracks().forEach(t => t.stop());
+  stopRecording();
+}
+
+async function sendProctorData(penalty, flags) {
+  try {
+    const res = await fetch('/interview/proctor', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: token, trust_penalty: penalty, flags: flags })
+    });
+    const d = await res.json();
+    if (d.trust_score !== undefined && d.trust_score < 50) {
+      terminateDueToProctoring();
+    }
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+// MICROPHONE
+document.getElementById('mic-btn').addEventListener('click', () => {
+  if (!isRecording) startRecording();
+  else stopRecording();
+});
+
+async function startRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    hasSpoken = false;
+    recordingStartTime = Date.now();
+    silenceStartTime = Date.now();
+    mediaRecorder = new MediaRecorder(stream);
+    
+    mediaRecorder.ondataavailable = e => {
+      if (e.data.size > 0) audioChunks.push(e.data);
+    };
+    
+    mediaRecorder.onstop = onStop;
+    
+    // Audio Context for Silence
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioContext.createAnalyser();
+    analyser.fftSize = 256;
+    const source = audioContext.createMediaStreamSource(stream);
+    source.connect(analyser);
+    
+    mediaRecorder.start();
+    isRecording = true;
+    document.getElementById('mic-btn').classList.add('recording');
+    document.getElementById('mic-status').innerText = "Listening...";
+    document.getElementById('mic-timer').classList.remove('hidden');
+    
+    let startTime = Date.now();
+    timerInterval = setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      const secs = Math.floor(elapsed / 1000);
+      document.getElementById('mic-timer').innerText = `00:${secs.toString().padStart(2, '0')} / 02:00`;
+    }, 1000);
+    
+    maxTimeout = setTimeout(() => { stopRecording(); }, MAX_DURATION);
+    silenceInterval = setInterval(monitorSilence, 100);
+    
+  } catch (e) {
+    alert("Microphone access denied.");
+  }
+}
+
+function monitorSilence() {
+  if (!analyser) return;
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(data);
+  let sum = 0;
+  for(let i=0; i<data.length; i++) sum += data[i];
+  let avg = sum / data.length;
+  
+  // Update visualizer
+  const bars = document.querySelectorAll('.bar');
+  bars.forEach((b, i) => {
+    const val = data[i % data.length];
+    b.style.height = Math.max(5, (val / 255) * 40) + 'px';
+  });
+  
+  if (avg < SILENCE_THRESHOLD) {
+    if (silenceStartTime === 0) {
+      silenceStartTime = Date.now();
+    } else {
+      const now = Date.now();
+      const silentDuration = now - silenceStartTime;
+      
+      if (!hasSpoken) {
+        // Hasn't spoken yet. Give them exactly 45 seconds from the start.
+        if (now - recordingStartTime >= 45000) {
+          stopRecording();
+        }
+      } else {
+        // Has spoken. If they stop for 10 continuous seconds, process it.
+        if (silentDuration >= 10000) {
+          stopRecording();
+        }
+      }
+    }
+  } else {
+    // Volume exceeds threshold, so they are speaking
+    hasSpoken = true;
+    silenceStartTime = 0; // Reset continuous silence timer
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== "inactive") {
+    mediaRecorder.stop();
+  }
+}
+
+async function onStop() {
+  isRecording = false;
+  document.getElementById('mic-btn').classList.remove('recording');
+  document.getElementById('mic-status').innerText = "Processing Audio...";
+  document.getElementById('mic-timer').classList.add('hidden');
+  
+  clearTimeout(maxTimeout);
+  clearInterval(silenceInterval);
+  clearInterval(timerInterval);
+  
+  if (audioContext && audioContext.state !== 'closed') audioContext.close();
+  mediaRecorder.stream.getTracks().forEach(t => t.stop());
+  
+  // Submit Audio
+  const blob = new Blob(audioChunks, { type: 'audio/wav' });
+  const formData = new FormData();
+  formData.append('session_id', token);
+  formData.append('audio', blob, 'answer.wav');
+  
+  try {
+    const res = await fetch('/interview/answer/audio', {
+      method: 'POST',
+      body: formData
+    });
+    
+    const data = await res.json();
+    handleBackendResponse(data);
+    
+  } catch (err) {
+    console.error(err);
+    document.getElementById('mic-status').innerText = "Failed to upload.";
+  }
+}
+
+// TEXT INPUT
+document.getElementById('text-submit').addEventListener('click', async () => {
+  const input = document.getElementById('text-answer');
+  const txt = input.value.trim();
+  if (!txt) return;
+  input.value = '';
+  
+  addChat('user', txt);
+  document.getElementById('mic-status').innerText = "Sending text...";
+  
+  try {
+    const res = await fetch('/interview/answer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: token, answer_text: txt })
+    });
+    const data = await res.json();
+    handleBackendResponse(data);
+  } catch (err) {
+    console.error(err);
+    document.getElementById('mic-status').innerText = "Failed to send text.";
+  }
+});
+
+function handleBackendResponse(data) {
+  document.getElementById('mic-status').innerText = "Ready";
+  
+  if (!isInterviewRunning) return; // Prevent race conditions if terminated locally
+  
+  if (data.transcript) {
+    addChat('user', data.transcript);
+  }
+  
+  if (data.status === 'terminated') {
+    addChat('ai', "The interview has concluded. Thank you!");
+    isInterviewRunning = false;
+    document.getElementById('mic-btn').disabled = true;
+    document.getElementById('text-submit').disabled = true;
+    clearInterval(proctorInterval);
+    if(videoStream) videoStream.getTracks().forEach(t => t.stop());
+    return;
+  }
+  
+  if (data.question) {
+    addChat('ai', data.question);
+    document.getElementById('current-question-text').innerText = data.question;
+    playTTS(data.question, data.audio_url);
+  } else {
+    // If there's no question but still running (e.g. text input), start recording
+    if (isInterviewRunning && !isRecording) {
+      startRecording();
+    }
+  }
+}
+
+async function playTTS(text, url) {
+  if (url) {
+    const audio = document.getElementById('tts-audio');
+    audio.src = url;
+    audio.play();
+  } else {
+    // Fallback or explicit call if edge-tts failed
+    console.log("No audio URL provided, skipping playback.");
+    if (isInterviewRunning && !isRecording) {
+      setTimeout(() => startRecording(), 1000);
+    }
+  }
+}

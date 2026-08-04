@@ -1,0 +1,162 @@
+// Fetch sessions on load
+document.addEventListener("DOMContentLoaded", fetchSessions);
+
+let globalSessions = [];
+
+async function fetchSessions() {
+  const tbody = document.getElementById('sessions-body');
+  tbody.innerHTML = '<tr><td colspan="6" class="text-center">Loading...</td></tr>';
+  
+  try {
+    const res = await fetch('/recruiter/sessions');
+    if (!res.ok) throw new Error("Failed to fetch");
+    globalSessions = await res.json();
+    
+    tbody.innerHTML = '';
+    if (globalSessions.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center">No sessions found.</td></tr>';
+      return;
+    }
+    
+    globalSessions.forEach(session => {
+      const tr = document.createElement('tr');
+      
+      const trustScore = session.trust_score !== null && session.trust_score !== undefined ? session.trust_score : 100;
+      let badgeClass = 'badge-green';
+      if (trustScore < 90) badgeClass = 'badge-yellow';
+      if (trustScore < 70) badgeClass = 'badge-red';
+      
+      tr.innerHTML = `
+        <td>${session.role_name || 'N/A'}</td>
+        <td>${session.email || 'N/A'}</td>
+        <td><span class="badge ${session.status === 'COMPLETED' ? 'badge-blue' : 'badge-yellow'}">${session.status}</span></td>
+        <td>${session.final_score || 'N/A'}</td>
+        <td><span class="badge ${badgeClass}">${trustScore}%</span></td>
+        <td>
+          ${session.status === 'COMPLETED' 
+            ? `<button class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="viewTranscript('${session.session_id}')">View</button>` 
+            : '-'}
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    console.error(err);
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center" style="color:var(--danger)">Error loading data</td></tr>';
+  }
+}
+
+document.getElementById('invite-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const role = document.getElementById('role-name').value;
+  const jd = document.getElementById('jd').value;
+  const emails = document.getElementById('emails').value;
+  const btn = e.target.querySelector('button');
+  
+  const originalText = btn.innerText;
+  btn.innerText = "Generating...";
+  btn.disabled = true;
+  
+  try {
+    const res = await fetch('/recruiter/sessions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        role_name: role,
+        job_description: jd,
+        candidate_emails: emails.split(',').map(e => e.trim()).filter(e => e)
+      })
+    });
+    
+    if (!res.ok) {
+      const err = await res.json();
+      alert("Error: " + (err.detail || 'Unknown error'));
+      return;
+    }
+    
+    const sessions = await res.json();
+    
+    const linksContainer = document.getElementById('links-container');
+    const linksBody = document.getElementById('links-body');
+    linksBody.innerHTML = '';
+    
+    sessions.forEach(s => {
+      const link = `${window.location.origin}/candidate.html?token=${s.session_id}`;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${s.email}</td>
+        <td><input type="text" value="${link}" readonly onclick="this.select()" style="cursor: pointer;"></td>
+      `;
+      linksBody.appendChild(tr);
+    });
+    
+    linksContainer.classList.remove('hidden');
+    fetchSessions(); // refresh background table
+    
+  } catch (err) {
+    alert("Connection error: " + err.message);
+  } finally {
+    btn.innerText = originalText;
+    btn.disabled = false;
+  }
+});
+
+function viewTranscript(sessionId) {
+  const session = globalSessions.find(s => s.session_id === sessionId);
+  if (!session) return;
+  
+  const modal = document.getElementById('transcript-modal');
+  const content = document.getElementById('transcript-content');
+  
+  document.getElementById('modal-title').innerText = `Transcript: ${session.email} - Score: ${session.final_score}`;
+  content.innerHTML = '';
+  
+  if (!session.transcript || session.transcript.length === 0) {
+    content.innerHTML = '<p>No transcript data available.</p>';
+  } else {
+    session.transcript.forEach((turn, idx) => {
+      content.innerHTML += `
+        <div class="chat-bubble chat-ai">
+          <strong>Q${idx+1}:</strong> ${turn.question}
+        </div>
+        <div class="chat-bubble chat-user">
+          <strong>Answer:</strong> ${turn.answer}
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1rem; align-self: flex-end;">
+          Score: ${turn.evaluation.technical_correctness_rating}/10
+        </div>
+      `;
+    });
+  }
+  
+  modal.classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('transcript-modal').classList.add('hidden');
+}
+
+function downloadCSV() {
+  const tbody = document.getElementById('links-body');
+  const rows = tbody.querySelectorAll('tr');
+  if (rows.length === 0) {
+    alert("No links to download.");
+    return;
+  }
+  
+  let csvContent = "data:text/csv;charset=utf-8,Email,Interview_Link\n";
+  rows.forEach(row => {
+    const email = row.cells[0].innerText;
+    const link = row.cells[1].querySelector('input').value;
+    csvContent += `"${email}","${link}"\n`;
+  });
+  
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement("a");
+  link.setAttribute("href", encodedUri);
+  link.setAttribute("download", "interview_links.csv");
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
