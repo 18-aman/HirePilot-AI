@@ -33,6 +33,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Auto-fill candidate email
   try {
     const res = await fetch(API_BASE_URL + `/session/${token}`);
+    
+    if (res.status === 410 || res.status === 404 || res.status === 403) {
+      const errData = await res.json().catch(() => ({}));
+      document.getElementById('setup-view').innerHTML = `
+        <div class="glass-panel" style="max-width: 600px; margin: 0 auto; text-align: center; border-left: 4px solid var(--danger);">
+          <h2 style="color: var(--danger); margin-bottom: 1rem;">Access Denied</h2>
+          <p style="font-size: 1.1rem;">${errData.detail || "This interview link has expired or is invalid."}</p>
+        </div>
+      `;
+      return; // Stop execution
+    }
+    
     if (res.ok) {
       const session = await res.json();
       const emailInput = document.getElementById('email');

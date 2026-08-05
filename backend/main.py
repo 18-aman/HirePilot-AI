@@ -119,6 +119,14 @@ def get_session(session_id: str, db: Session = Depends(get_db)):
     db_session = db.query(models.CandidateSession).filter(models.CandidateSession.session_id == session_id).first()
     if not db_session:
         raise HTTPException(status_code=404, detail="Session not found")
+        
+    # Check 24-hour expiration
+    if db_session.created_at:
+        # Ensure timezone awareness for comparison
+        created_utc = db_session.created_at if db_session.created_at.tzinfo else db_session.created_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) > created_utc + timedelta(hours=24):
+            raise HTTPException(status_code=410, detail="This interview link has expired.")
+            
     return db_session
 
 # --- INTERVIEW ENDPOINTS ---
@@ -170,6 +178,12 @@ async def start_interview(req: StartInterviewRequest, db: Session = Depends(get_
     if db_session.is_used:
         raise HTTPException(status_code=403, detail="This interview link has already been used.")
         
+    # Check 24-hour expiration
+    if db_session.created_at:
+        created_utc = db_session.created_at if db_session.created_at.tzinfo else db_session.created_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) > created_utc + timedelta(hours=24):
+            raise HTTPException(status_code=410, detail="This interview link has expired.")
+            
     db_session.name = req.name
     # Note: we no longer allow them to change their email to prevent bypassing security
     db_session.resume_text = req.resume_text
