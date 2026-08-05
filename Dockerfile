@@ -13,8 +13,6 @@ RUN apt-get update && apt-get install -y \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Pre-download the Whisper model to speed up boot times
-RUN python -c 'from faster_whisper import WhisperModel; WhisperModel("small", compute_type="int8")'
 
 # Copy the rest of the application
 COPY . .
