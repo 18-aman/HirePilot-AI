@@ -1,10 +1,8 @@
---extra-index-url https://download.pytorch.org/whl/cpu
 fastapi
 uvicorn
 streamlit
 streamlit-webrtc
 groq
-faster-whisper
 edge-tts
 opencv-python-headless
 mediapipe==0.10.14
@@ -19,7 +17,6 @@ pydantic
 PyPDF2==3.0.1
 python-multipart
 audio-recorder-streamlit
-ultralytics
 python-jose[cryptography]
 passlib[bcrypt]
 bcrypt==4.0.1

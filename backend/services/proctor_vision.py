@@ -1,7 +1,6 @@
 import cv2
 import mediapipe as mp
 import numpy as np
-from ultralytics import YOLO
 import logging
 
 logging.getLogger("ultralytics").setLevel(logging.WARNING)
@@ -10,12 +9,8 @@ logging.getLogger("ultralytics").setLevel(logging.WARNING)
 mp_face_detection = mp.solutions.face_detection
 face_detection = mp_face_detection.FaceDetection(model_selection=0, min_detection_confidence=0.5)
 
-# Initialize YOLOv8 for cell phone detection
-try:
-    yolo_model = YOLO("yolov8n.pt")
-except Exception as e:
-    print(f"Failed to load YOLO model: {e}")
-    yolo_model = None
+# YOLO has been removed due to memory limits on Render (Free Tier 512MB RAM)
+yolo_model = None
 
 def analyze_frame(frame: np.ndarray) -> dict:
     """
