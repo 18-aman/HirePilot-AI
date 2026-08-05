@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   // Auto-fill candidate email
   try {
-    const res = await fetch(`/session/${token}`);
+    const res = await fetch(API_BASE_URL + `/session/${token}`);
     if (res.ok) {
       const session = await res.json();
       const emailInput = document.getElementById('email');
