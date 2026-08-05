@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Form
+from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Form, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
@@ -84,7 +84,8 @@ def login_recruiter(user: schemas.RecruiterLogin, db: Session = Depends(get_db))
 # --- RECRUITER ENDPOINTS ---
 
 @app.post("/recruiter/sessions", response_model=list[schemas.SessionResponse])
-def create_session(req: schemas.CreateSessionRequest, db: Session = Depends(get_db), current_recruiter: models.Recruiter = Depends(auth.get_current_recruiter)):
+def create_session(req: schemas.CreateSessionRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db), current_recruiter: models.Recruiter = Depends(auth.get_current_recruiter)):
+    from .services.email_service import send_interview_link
     created_sessions = []
     
     # Clean up empty emails if any
@@ -103,6 +104,9 @@ def create_session(req: schemas.CreateSessionRequest, db: Session = Depends(get_
         )
         db.add(db_session)
         created_sessions.append(db_session)
+        
+        # Schedule the email to be sent in the background
+        background_tasks.add_task(send_interview_link, email, session_id, req.role_name)
         
     db.commit()
     for s in created_sessions:
