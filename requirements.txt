@@ -20,3 +20,6 @@ PyPDF2==3.0.1
 python-multipart
 audio-recorder-streamlit
 ultralytics
+python-jose[cryptography]
+passlib[bcrypt]
+bcrypt

@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from .database import engine, Base, get_db
-from . import models, schemas
+from . import models, schemas, auth
 import uuid
 import os
 import asyncio
@@ -53,10 +53,38 @@ app.mount("/static", StaticFiles(directory="backend/static"), name="static")
 
 # Root route is now handled by StaticFiles at the bottom of the file
 
+# --- AUTH ENDPOINTS ---
+
+@app.post("/auth/register", response_model=schemas.Token)
+def register_recruiter(user: schemas.RecruiterCreate, db: Session = Depends(get_db)):
+    db_user = db.query(models.Recruiter).filter(models.Recruiter.email == user.email).first()
+    if db_user:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    hashed_password = auth.get_password_hash(user.password)
+    new_recruiter = models.Recruiter(id=str(uuid.uuid4()), email=user.email, hashed_password=hashed_password)
+    db.add(new_recruiter)
+    db.commit()
+    db.refresh(new_recruiter)
+    
+    access_token = auth.create_access_token(data={"sub": new_recruiter.id})
+    return {"access_token": access_token, "token_type": "bearer"}
+
+@app.post("/auth/login", response_model=schemas.Token)
+def login_recruiter(user: schemas.RecruiterLogin, db: Session = Depends(get_db)):
+    db_user = db.query(models.Recruiter).filter(models.Recruiter.email == user.email).first()
+    if not db_user or not auth.verify_password(user.password, db_user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    access_token = auth.create_access_token(data={"sub": db_user.id})
+    return {"access_token": access_token, "token_type": "bearer"}
+
 # --- RECRUITER ENDPOINTS ---
 
 @app.post("/recruiter/sessions", response_model=list[schemas.SessionResponse])
-def create_session(req: schemas.CreateSessionRequest, db: Session = Depends(get_db)):
+def create_session(req: schemas.CreateSessionRequest, db: Session = Depends(get_db), current_recruiter: models.Recruiter = Depends(auth.get_current_recruiter)):
     created_sessions = []
     
     # Clean up empty emails if any
@@ -70,7 +98,8 @@ def create_session(req: schemas.CreateSessionRequest, db: Session = Depends(get_
             session_id=session_id,
             role_name=req.role_name,
             job_description=req.job_description,
-            email=email
+            email=email,
+            recruiter_id=current_recruiter.id
         )
         db.add(db_session)
         created_sessions.append(db_session)
@@ -82,8 +111,8 @@ def create_session(req: schemas.CreateSessionRequest, db: Session = Depends(get_
     return created_sessions
 
 @app.get("/recruiter/sessions", response_model=list[schemas.SessionResponse])
-def list_sessions(db: Session = Depends(get_db)):
-    return db.query(models.CandidateSession).all()
+def list_sessions(db: Session = Depends(get_db), current_recruiter: models.Recruiter = Depends(auth.get_current_recruiter)):
+    return db.query(models.CandidateSession).filter(models.CandidateSession.recruiter_id == current_recruiter.id).all()
 
 @app.get("/session/{session_id}", response_model=schemas.SessionResponse)
 def get_session(session_id: str, db: Session = Depends(get_db)):

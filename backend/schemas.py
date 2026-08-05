@@ -2,6 +2,18 @@ from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
+class RecruiterCreate(BaseModel):
+    email: str
+    password: str
+
+class RecruiterLogin(BaseModel):
+    email: str
+    password: str
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
 class CreateSessionRequest(BaseModel):
     role_name: str
     job_description: str
