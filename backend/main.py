@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Form, BackgroundTasks
+from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Form, BackgroundTasks, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
@@ -72,10 +72,16 @@ def register_recruiter(user: schemas.RecruiterCreate, db: Session = Depends(get_
 @app.post("/auth/login", response_model=schemas.Token)
 def login_recruiter(user: schemas.RecruiterLogin, db: Session = Depends(get_db)):
     db_user = db.query(models.Recruiter).filter(models.Recruiter.email == user.email).first()
-    if not db_user or not auth.verify_password(user.password, db_user.hashed_password):
+    if not db_user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
+            detail="You don't have an account. Please create a new account.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not auth.verify_password(user.password, db_user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect password",
             headers={"WWW-Authenticate": "Bearer"},
         )
     access_token = auth.create_access_token(data={"sub": db_user.id})
