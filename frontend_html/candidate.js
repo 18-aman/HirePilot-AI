@@ -468,8 +468,16 @@ function handleBackendResponse(data) {
 async function playTTS(text, url) {
   if (url) {
     const audio = document.getElementById('tts-audio');
-    audio.src = url;
-    audio.play();
+    audio.src = url.startsWith('http') ? url : API_BASE_URL + url;
+    try {
+      await audio.play();
+    } catch (e) {
+      console.warn("Autoplay blocked or audio failed:", e);
+      // Fallback: if audio fails to play, skip to recording so the interview doesn't freeze
+      if (isInterviewRunning && !isRecording) {
+        startRecording();
+      }
+    }
   } else {
     // Fallback or explicit call if edge-tts failed
     console.log("No audio URL provided, skipping playback.");
