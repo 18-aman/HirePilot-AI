@@ -4,7 +4,7 @@ streamlit
 streamlit-webrtc
 groq
 edge-tts
-opencv-python-headless
+opencv-python-headless==4.10.0.84
 
 sqlalchemy
 psycopg2-binary
