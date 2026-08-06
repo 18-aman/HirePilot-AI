@@ -1,7 +1,6 @@
 fastapi
 uvicorn
-streamlit
-streamlit-webrtc
+
 groq
 edge-tts
 opencv-python-headless==4.10.0.84
@@ -16,7 +15,7 @@ requests
 pydantic
 PyPDF2==3.0.1
 python-multipart
-audio-recorder-streamlit
+
 python-jose[cryptography]
 passlib[bcrypt]
 bcrypt==4.0.1
