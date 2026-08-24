@@ -41,7 +41,7 @@ class InterviewState(TypedDict):
 
 def profile_candidate(state: InterviewState):
     response = groq_client.chat.completions.create(
-        model="gpt-oss-20b",
+        model="openai/gpt-oss-20b",
         messages=[
             {"role": "system", "content": CANDIDATE_PROFILING_PROMPT},
             {"role": "user", "content": f"Resume Text: {state['resume_text']}"}
@@ -56,7 +56,7 @@ def profile_candidate(state: InterviewState):
 
 def profile_job(state: InterviewState):
     response = groq_client.chat.completions.create(
-        model="gpt-oss-20b",
+        model="openai/gpt-oss-20b",
         messages=[
             {"role": "system", "content": JOB_PROFILING_PROMPT},
             {"role": "user", "content": f"JD Text: {state['job_description']}"}
@@ -71,7 +71,7 @@ def profile_job(state: InterviewState):
 
 def match_resume(state: InterviewState):
     response = groq_client.chat.completions.create(
-        model="gpt-oss-20b",
+        model="openai/gpt-oss-20b",
         messages=[
             {"role": "system", "content": RESUME_JD_MATCHING_PROMPT},
             {"role": "user", "content": f"Candidate Profile: {json.dumps(state['candidate_profile'])}\nJob Profile: {json.dumps(state['job_profile'])}"}
@@ -81,7 +81,7 @@ def match_resume(state: InterviewState):
 
 def generate_strategy(state: InterviewState):
     response = groq_client.chat.completions.create(
-        model="gpt-oss-20b",
+        model="openai/gpt-oss-20b",
         messages=[
             {"role": "system", "content": INTERVIEW_STRATEGY_PROMPT},
             {"role": "user", "content": f"Match Analysis: {state['match_analysis']}"}
@@ -95,7 +95,7 @@ def generate_question(state: InterviewState):
     resume_context = f"\n\nCANDIDATE RESUME PROFILE:\n{json.dumps(state.get('candidate_profile', {}), indent=2)}\n"
     
     response = groq_client.chat.completions.create(
-        model="gpt-oss-20b",
+        model="openai/gpt-oss-20b",
         messages=[
             {"role": "system", "content": QUESTION_GENERATION_PROMPT + jd_context + resume_context},
             {"role": "user", "content": f"Strategy: {state['interview_strategy']}\nHistory: {history}"}
@@ -108,7 +108,7 @@ def evaluate_response(state: InterviewState):
     jd_context = f"\n\nJOB DESCRIPTION CONTEXT:\n{state.get('job_description', 'General Role')}\n"
     
     response = groq_client.chat.completions.create(
-        model="gpt-oss-20b",
+        model="openai/gpt-oss-20b",
         messages=[
             {"role": "system", "content": RESPONSE_EVALUATION_PROMPT + jd_context},
             {"role": "user", "content": f"Question: {state['current_question']}\nAnswer: {state['current_answer']}"}
@@ -126,7 +126,7 @@ def adaptive_routing(state: InterviewState):
         return {"route_token": "TERMINATE"}
         
     response = groq_client.chat.completions.create(
-        model="gpt-oss-20b",
+        model="openai/gpt-oss-20b",
         messages=[
             {"role": "system", "content": ADAPTIVE_STRATEGY_PROMPT},
             {"role": "user", "content": f"Evaluation: {json.dumps(state['last_evaluation'])}\nFollowups: {state['follow_up_count']}"}
