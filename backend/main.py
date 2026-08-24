@@ -448,6 +448,17 @@ def log_proctoring_data(req: schemas.ProctorUpdatePayload, db: Session = Depends
     db.commit()
     return {"status": "success", "trust_score": db_session.trust_score}
 
+from sqlalchemy import text
+
+@app.get("/keep-alive")
+def keep_alive(db: Session = Depends(get_db)):
+    try:
+        # Run a simple query to keep the database awake
+        db.execute(text("SELECT 1"))
+        return {"status": "ok", "message": "Database is awake!"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Database sleep or error")
+
 # Mount the static HTML frontend at the root URL.
 # This MUST be at the end of the file so it doesn't swallow API routes.
 os.makedirs("frontend_html", exist_ok=True)
