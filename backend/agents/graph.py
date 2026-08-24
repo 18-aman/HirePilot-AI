@@ -41,7 +41,7 @@ class InterviewState(TypedDict):
 
 def profile_candidate(state: InterviewState):
     response = groq_client.chat.completions.create(
-        model="llama3-8b-8192",
+        model="llama-3.3-70b-versatile",
         messages=[
             {"role": "system", "content": CANDIDATE_PROFILING_PROMPT},
             {"role": "user", "content": f"Resume Text: {state['resume_text']}"}
@@ -56,7 +56,7 @@ def profile_candidate(state: InterviewState):
 
 def profile_job(state: InterviewState):
     response = groq_client.chat.completions.create(
-        model="llama3-8b-8192",
+        model="llama-3.3-70b-versatile",
         messages=[
             {"role": "system", "content": JOB_PROFILING_PROMPT},
             {"role": "user", "content": f"JD Text: {state['job_description']}"}
@@ -126,7 +126,7 @@ def adaptive_routing(state: InterviewState):
         return {"route_token": "TERMINATE"}
         
     response = groq_client.chat.completions.create(
-        model="llama3-8b-8192",
+        model="llama-3.3-70b-versatile",
         messages=[
             {"role": "system", "content": ADAPTIVE_STRATEGY_PROMPT},
             {"role": "user", "content": f"Evaluation: {json.dumps(state['last_evaluation'])}\nFollowups: {state['follow_up_count']}"}
