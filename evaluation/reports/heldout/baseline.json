@@ -1,0 +1,372 @@
+{
+  "created_at_utc": "2026-12-10T10:12:27.621473+00:00",
+  "split": "heldout",
+  "model": "openai/gpt-oss-20b",
+  "live_status": "disabled",
+  "python": "3.13.3",
+  "versions": {
+    "groq": "1.7.0",
+    "langgraph": "1.3.1",
+    "pytest": "9.2.0"
+  },
+  "settings": {
+    "repeats": 3,
+    "provider_timeout_seconds": 45,
+    "provider_retries": 0,
+    "model_sampling": "production call arguments and provider defaults",
+    "annotation_sha256": null
+  },
+  "source_sha256": {
+    "backend/agents/prompts.py": "2672521194914e2da443bea8ef6a7b18b4dedd603c5c0463837ffc7f763015fa",
+    "backend/agents/graph.py": "ce9fb4b48bc79291ed7f364b98db8e64fa7372206f2e65a533330f71c4cfe5e9",
+    "backend/main.py": "a83c7ad9c1750b093dce6d3dafdfbc74ebebaa7e93902feab42e734c20ffb2bb",
+    "backend/agents/manager.py": "4050969ce39fb2055f99c42be448d78046d64feed5ad5e8a37cec142e7dcf5be",
+    "evaluation/metrics.py": "1695820f53bbbeb89181f0958726078b3cd6fe2d3bc35e6af78fa5854bdd968e",
+    "evaluation/run.py": "7d8256225195e475cb8480fd332b5c91b57c2db3147dbe8531464462f9174daa",
+    "evaluation/source.py": "fa1d0582f1db658500fb2ca205a255aa5c3d830089cf92edea29aab86fe04d7a",
+    "tests/conftest.py": "8474c00d9a0f6b7a8f7f1b1c9325d9c63d0d90e8f2c17b971dc1750336665da8",
+    "tests/test_workflow_baseline.py": "4b26177e8695c66a06c8a3b09875e8d5eadf1c3640f581e28e218ebf0f6c337c",
+    "tests/test_evaluation.py": "5af5366cb74a0de7b5654f16945557232de58bba499352f6a763a9b32e768d1c",
+    "evaluation/fixtures/heldout/cases.json": "83f82ab12c415550d96bc4fe621a34cecf4e72f0389958af0aa2a4653b0e0e4d",
+    "evaluation/fixtures/heldout/scenarios.json": "33d14dbbac6b183d3811c779e0e9c6acad8e1ea7bf1a1d0f599cd8055be4a5a9"
+  },
+  "fixtures": {
+    "cases": [
+      "ml-2-1",
+      "ml-2-2",
+      "ml-8-1",
+      "ml-8-2",
+      "ml-9-1",
+      "ml-9-2",
+      "ml-10-1",
+      "ml-10-2",
+      "python-4-1",
+      "python-4-2",
+      "python-6-1",
+      "python-6-2",
+      "python-8-1",
+      "python-8-2",
+      "python-9-1",
+      "python-9-2",
+      "se-2-1",
+      "se-2-2",
+      "se-8-1",
+      "se-8-2",
+      "se-9-1",
+      "se-9-2",
+      "se-10-1",
+      "se-10-2"
+    ],
+    "scenarios": [
+      "scenario-5",
+      "scenario-6",
+      "scenario-7",
+      "scenario-12",
+      "scenario-13",
+      "scenario-14",
+      "scenario-19",
+      "scenario-20"
+    ]
+  },
+  "metrics": {
+    "score_attempts": 0,
+    "valid_scores": 0,
+    "repeat_mean_score_range": null,
+    "paraphrase_mean_absolute_delta": null,
+    "structured_output_validity": null,
+    "question_relevance": null,
+    "competency_coverage": null,
+    "follow_up_appropriateness": null,
+    "routing_accuracy": null,
+    "context_retention_accuracy": null,
+    "unsupported_premise_rate": null,
+    "hallucination_rate": null,
+    "graph_completion_rate": null,
+    "graph_turn_alignment_rate": null,
+    "persisted_report_integrity": null,
+    "provider_calls": 0,
+    "provider_api_errors": null,
+    "token_usage_call_count": 0,
+    "total_observed_tokens": null,
+    "provisional_score_pairs": 0,
+    "provisional_mae": null,
+    "provisional_quadratic_kappa": null,
+    "human_reviewed_score_pairs": 0,
+    "human_reviewed_mae": null,
+    "human_reviewed_quadratic_kappa": null,
+    "score_p50_ms": null,
+    "score_p95_ms": null,
+    "graph_turn_p50_ms": null,
+    "graph_turn_p95_ms": null,
+    "provider_p50_ms": null,
+    "provider_p95_ms": null
+  },
+  "regressions": [
+    {
+      "test": "test_scorecard_validation[{\"technical_correctness_rating\": 8, \"feedback\": \"Synthetic feedback\", \"requires_followup\": false}-8]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[{\"technical_correctness_rating\": true, \"feedback\": \"Synthetic feedback\", \"requires_followup\": false}-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[{\"technical_correctness_rating\": 0, \"feedback\": \"Synthetic feedback\", \"requires_followup\": false}-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[{\"technical_correctness_rating\": 11, \"feedback\": \"Synthetic feedback\", \"requires_followup\": false}-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[{\"technical_correctness_rating\": 4.5, \"feedback\": \"Synthetic feedback\", \"requires_followup\": false}-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[{\"technical_correctness_rating\": 8, \"feedback\": \"Synthetic feedback\", \"requires_followup\": \"false\"}-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[{-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[[]-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.006
+    },
+    {
+      "test": "test_metrics_use_measured_pairs_and_preserve_missing_values",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.002
+    },
+    {
+      "test": "test_fixture_inventory_and_split_isolation",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.003
+    },
+    {
+      "test": "test_scripted_replay_captures_model_routes_and_question_context",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.532
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-1]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.027
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-2]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.025
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-3]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.065
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-4]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.024
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-8]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.024
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-9]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.026
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-10]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.024
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-11]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.027
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-15]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.058
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-16]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.024
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-17]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.031
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-18]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.026
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-5]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.031
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-6]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.027
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-7]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.028
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-12]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.04
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-13]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.042
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-14]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.035
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-19]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.04
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-20]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.034
+    },
+    {
+      "test": "test_timeout_is_not_scored",
+      "outcome": "known_failure",
+      "detail": "Timeout control messages enter the evaluator and final average",
+      "seconds": 0.022
+    },
+    {
+      "test": "test_invalid_json_is_unscored",
+      "outcome": "known_failure",
+      "detail": "Invalid JSON becomes a zero in the scoring history",
+      "seconds": 0.02
+    },
+    {
+      "test": "test_out_of_range_rating_is_rejected[-1]",
+      "outcome": "known_failure",
+      "detail": "A parseable out-of-range rating reaches the final report",
+      "seconds": 0.063
+    },
+    {
+      "test": "test_out_of_range_rating_is_rejected[11]",
+      "outcome": "known_failure",
+      "detail": "A parseable out-of-range rating reaches the final report",
+      "seconds": 0.018
+    },
+    {
+      "test": "test_follow_up_increments_counter",
+      "outcome": "known_failure",
+      "detail": "The graph never increments follow_up_count",
+      "seconds": 0.024
+    },
+    {
+      "test": "test_duplicate_submission_is_idempotent",
+      "outcome": "known_failure",
+      "detail": "Repeating the same submission creates a second scored turn",
+      "seconds": 0.034
+    },
+    {
+      "test": "test_failed_turn_preserves_alignment",
+      "outcome": "known_failure",
+      "detail": "A failed graph invocation leaves the answer appended",
+      "seconds": 0.043
+    },
+    {
+      "test": "test_failed_start_keeps_link_retryable",
+      "outcome": "known_failure",
+      "detail": "Initialization failure consumes the interview link",
+      "seconds": 0.032
+    },
+    {
+      "test": "test_provider_failure_can_be_retried_once",
+      "outcome": "known_failure",
+      "detail": "After a provider failure, retry duplicates the accepted answer",
+      "seconds": 0.03
+    },
+    {
+      "test": "test_session_recovers_after_worker_restart",
+      "outcome": "known_failure",
+      "detail": "An active session cannot resume after the process-local state is lost",
+      "seconds": 0.032
+    },
+    {
+      "test": "test_report_retains_the_successful_answer_after_failure",
+      "outcome": "known_failure",
+      "detail": "Report zip drops unmatched turns and pairs scores with the wrong answer",
+      "seconds": 0.029
+    },
+    {
+      "test": "test_report_normal_completion_persists_score_and_transcript",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.023
+    }
+  ],
+  "mocked_metrics": {
+    "report_integrity_checks": 2,
+    "report_integrity_pass_rate": 0.5
+  },
+  "score_runs": [],
+  "scenario_turns": [],
+  "scenario_runs": [],
+  "provider_calls": []
+}

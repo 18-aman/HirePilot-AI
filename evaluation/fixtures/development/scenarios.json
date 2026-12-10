@@ -1,0 +1,422 @@
+[
+  {
+    "id": "scenario-1",
+    "split": "development",
+    "domain": "python",
+    "label_status": "provisional",
+    "job_description": "Assess mutability and copying in a python interview.",
+    "competencies": [
+      "mutability",
+      "copying"
+    ],
+    "turns": [
+      {
+        "question": "Why is a list default argument risky in Python?",
+        "answer": "I would start by checking shared list.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "mutability",
+        "context_cue": "shared list"
+      },
+      {
+        "question": "How does new allocation affect your explanation of shared list?",
+        "answer": "It is created once at function definition and reused. Use None and allocate inside.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "copying",
+        "context_cue": null
+      },
+      {
+        "question": "How does a shallow copy behave with nested lists?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-2",
+    "split": "development",
+    "domain": "python",
+    "label_status": "provisional",
+    "job_description": "Assess iterators and exceptions in a python interview.",
+    "competencies": [
+      "iterators",
+      "exceptions"
+    ],
+    "turns": [
+      {
+        "question": "What does next() do when a generator is exhausted?",
+        "answer": "I would start by checking StopIteration.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "iterators",
+        "context_cue": "StopIteration"
+      },
+      {
+        "question": "How does iterator protocol affect your explanation of StopIteration?",
+        "answer": "It raises StopIteration.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "exceptions",
+        "context_cue": null
+      },
+      {
+        "question": "When does a try/finally cleanup run?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-3",
+    "split": "development",
+    "domain": "python",
+    "label_status": "provisional",
+    "job_description": "Assess exceptions and context-managers in a python interview.",
+    "competencies": [
+      "exceptions",
+      "context-managers"
+    ],
+    "turns": [
+      {
+        "question": "When does a try/finally cleanup run?",
+        "answer": "I would start by checking cleanup.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "exceptions",
+        "context_cue": "cleanup"
+      },
+      {
+        "question": "How does exception unwinding affect your explanation of cleanup?",
+        "answer": "I am unsure which part of my earlier example matters.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "exceptions",
+        "context_cue": "cleanup"
+      },
+      {
+        "question": "Using your earlier point about cleanup, what concrete behavior would you expect?",
+        "answer": "It runs whether the try body returns normally or raises an exception.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "context-managers",
+        "context_cue": null
+      },
+      {
+        "question": "How does a with statement help manage a file?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-4",
+    "split": "development",
+    "domain": "python",
+    "label_status": "provisional",
+    "job_description": "Assess copying and hashing in a python interview.",
+    "competencies": [
+      "copying",
+      "hashing"
+    ],
+    "turns": [
+      {
+        "question": "How does a shallow copy behave with nested lists?",
+        "answer": "It creates a new outer list.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "hashing",
+        "context_cue": null
+      },
+      {
+        "question": "Why must dict keys be hashable?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-8",
+    "split": "development",
+    "domain": "ml",
+    "label_status": "provisional",
+    "job_description": "Assess leakage and validation in a ml interview.",
+    "competencies": [
+      "leakage",
+      "validation"
+    ],
+    "turns": [
+      {
+        "question": "Where should feature scaling be fitted during cross-validation?",
+        "answer": "Fit on each fold's training subset and apply that transform to its validation subset.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "validation",
+        "context_cue": null
+      },
+      {
+        "question": "Why use a time-based split for forecasting?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-9",
+    "split": "development",
+    "domain": "ml",
+    "label_status": "provisional",
+    "job_description": "Assess imbalance and metrics in a ml interview.",
+    "competencies": [
+      "imbalance",
+      "metrics"
+    ],
+    "turns": [
+      {
+        "question": "Why can accuracy mislead on imbalanced classification?",
+        "answer": "I would start by checking majority class.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "imbalance",
+        "context_cue": "majority class"
+      },
+      {
+        "question": "How does minority recall affect your explanation of majority class?",
+        "answer": "The majority class can dominate accuracy.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "metrics",
+        "context_cue": null
+      },
+      {
+        "question": "What does precision measure?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-10",
+    "split": "development",
+    "domain": "ml",
+    "label_status": "provisional",
+    "job_description": "Assess regularization and overfitting in a ml interview.",
+    "competencies": [
+      "regularization",
+      "overfitting"
+    ],
+    "turns": [
+      {
+        "question": "How does L2 regularization affect coefficients?",
+        "answer": "I would start by checking squared penalty.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "regularization",
+        "context_cue": "squared penalty"
+      },
+      {
+        "question": "How does coefficient shrinkage affect your explanation of squared penalty?",
+        "answer": "It typically shrinks coefficients by penalizing their squared magnitude.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "overfitting",
+        "context_cue": null
+      },
+      {
+        "question": "What does high training accuracy and much lower validation accuracy suggest?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-11",
+    "split": "development",
+    "domain": "ml",
+    "label_status": "provisional",
+    "job_description": "Assess calibration and baselines in a ml interview.",
+    "competencies": [
+      "calibration",
+      "baselines"
+    ],
+    "turns": [
+      {
+        "question": "What does a calibrated probability of 0.8 mean?",
+        "answer": "I would start by checking predicted probability.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "calibration",
+        "context_cue": "predicted probability"
+      },
+      {
+        "question": "How does observed frequency affect your explanation of predicted probability?",
+        "answer": "I am unsure which part of my earlier example matters.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "calibration",
+        "context_cue": "predicted probability"
+      },
+      {
+        "question": "Using your earlier point about predicted probability, what concrete behavior would you expect?",
+        "answer": "It means the classifier is very confident.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "baselines",
+        "context_cue": null
+      },
+      {
+        "question": "Why compare to a majority-class classifier?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-15",
+    "split": "development",
+    "domain": "se",
+    "label_status": "provisional",
+    "job_description": "Assess idempotency and transactions in a se interview.",
+    "competencies": [
+      "idempotency",
+      "transactions"
+    ],
+    "turns": [
+      {
+        "question": "How can an API handle retries for a create operation?",
+        "answer": "I would start by checking request key.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "idempotency",
+        "context_cue": "request key"
+      },
+      {
+        "question": "How does atomic commit affect your explanation of request key?",
+        "answer": "I am unsure which part of my earlier example matters.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "idempotency",
+        "context_cue": "request key"
+      },
+      {
+        "question": "Using your earlier point about request key, what concrete behavior would you expect?",
+        "answer": "Persist an idempotency key and the outcome atomically and return that outcome on retries.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "transactions",
+        "context_cue": null
+      },
+      {
+        "question": "What do you need to prevent lost updates?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-16",
+    "split": "development",
+    "domain": "se",
+    "label_status": "provisional",
+    "job_description": "Assess transactions and indexes in a se interview.",
+    "competencies": [
+      "transactions",
+      "indexes"
+    ],
+    "turns": [
+      {
+        "question": "What do you need to prevent lost updates?",
+        "answer": "Use a transaction.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "indexes",
+        "context_cue": null
+      },
+      {
+        "question": "Why can an index slow inserts?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-17",
+    "split": "development",
+    "domain": "se",
+    "label_status": "provisional",
+    "job_description": "Assess caching and observability in a se interview.",
+    "competencies": [
+      "caching",
+      "observability"
+    ],
+    "turns": [
+      {
+        "question": "What risk appears when a cache outlives a database update?",
+        "answer": "I would start by checking stale value.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "caching",
+        "context_cue": "stale value"
+      },
+      {
+        "question": "How does invalidation affect your explanation of stale value?",
+        "answer": "Clients may read stale values unless the cache entry is updated, invalidated, or expires.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "observability",
+        "context_cue": null
+      },
+      {
+        "question": "How can a request be followed across services?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-18",
+    "split": "development",
+    "domain": "se",
+    "label_status": "provisional",
+    "job_description": "Assess timeouts and retries in a se interview.",
+    "competencies": [
+      "timeouts",
+      "retries"
+    ],
+    "turns": [
+      {
+        "question": "Does a client timeout prove a server-side write failed?",
+        "answer": "I would start by checking client timeout.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "timeouts",
+        "context_cue": "client timeout"
+      },
+      {
+        "question": "How does ambiguous write affect your explanation of client timeout?",
+        "answer": "Yes. If the client times out the server must roll back.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "retries",
+        "context_cue": null
+      },
+      {
+        "question": "Why add jitter to exponential backoff?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  }
+]

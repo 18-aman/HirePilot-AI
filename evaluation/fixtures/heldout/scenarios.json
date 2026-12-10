@@ -1,0 +1,282 @@
+[
+  {
+    "id": "scenario-5",
+    "split": "heldout",
+    "domain": "python",
+    "label_status": "provisional",
+    "job_description": "Assess hashing and typing in a python interview.",
+    "competencies": [
+      "hashing",
+      "typing"
+    ],
+    "turns": [
+      {
+        "question": "Why must dict keys be hashable?",
+        "answer": "I would start by checking stable hash.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "hashing",
+        "context_cue": "stable hash"
+      },
+      {
+        "question": "How does equality contract affect your explanation of stable hash?",
+        "answer": "The dictionary uses their hash to find entries.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "typing",
+        "context_cue": null
+      },
+      {
+        "question": "Do annotations enforce runtime types by default?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-6",
+    "split": "heldout",
+    "domain": "python",
+    "label_status": "provisional",
+    "job_description": "Assess asyncio and scope in a python interview.",
+    "competencies": [
+      "asyncio",
+      "scope"
+    ],
+    "turns": [
+      {
+        "question": "What happens if an async coroutine calls time.sleep?",
+        "answer": "I would start by checking blocking call.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "asyncio",
+        "context_cue": "blocking call"
+      },
+      {
+        "question": "How does event loop affect your explanation of blocking call?",
+        "answer": "It yields to other coroutines during the sleep.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "scope",
+        "context_cue": null
+      },
+      {
+        "question": "What does nonlocal do inside a nested function?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-7",
+    "split": "heldout",
+    "domain": "python",
+    "label_status": "provisional",
+    "job_description": "Assess scope and sorting in a python interview.",
+    "competencies": [
+      "scope",
+      "sorting"
+    ],
+    "turns": [
+      {
+        "question": "What does nonlocal do inside a nested function?",
+        "answer": "I would start by checking enclosing function.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "scope",
+        "context_cue": "enclosing function"
+      },
+      {
+        "question": "How does binding affect your explanation of enclosing function?",
+        "answer": "I am unsure which part of my earlier example matters.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "scope",
+        "context_cue": "enclosing function"
+      },
+      {
+        "question": "Using your earlier point about enclosing function, what concrete behavior would you expect?",
+        "answer": "It makes an assignment refer to a module global.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "sorting",
+        "context_cue": null
+      },
+      {
+        "question": "What does a stable sort preserve?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-12",
+    "split": "heldout",
+    "domain": "ml",
+    "label_status": "provisional",
+    "job_description": "Assess thresholds and metrics in a ml interview.",
+    "competencies": [
+      "thresholds",
+      "metrics"
+    ],
+    "turns": [
+      {
+        "question": "What usually happens to recall when a binary decision threshold decreases?",
+        "answer": "It falls because fewer items become positive.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "metrics",
+        "context_cue": null
+      },
+      {
+        "question": "What does precision measure?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-13",
+    "split": "heldout",
+    "domain": "ml",
+    "label_status": "provisional",
+    "job_description": "Assess validation and drift in a ml interview.",
+    "competencies": [
+      "validation",
+      "drift"
+    ],
+    "turns": [
+      {
+        "question": "Why use a time-based split for forecasting?",
+        "answer": "I would start by checking future data.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "validation",
+        "context_cue": "future data"
+      },
+      {
+        "question": "How does chronological split affect your explanation of future data?",
+        "answer": "It keeps the order of observations.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "drift",
+        "context_cue": null
+      },
+      {
+        "question": "Does a change in feature distribution prove model quality has declined?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-14",
+    "split": "heldout",
+    "domain": "ml",
+    "label_status": "provisional",
+    "job_description": "Assess metrics and imbalance in a ml interview.",
+    "competencies": [
+      "metrics",
+      "imbalance"
+    ],
+    "turns": [
+      {
+        "question": "What does precision measure?",
+        "answer": "I would start by checking positive predictions.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "metrics",
+        "context_cue": "positive predictions"
+      },
+      {
+        "question": "How does false positives affect your explanation of positive predictions?",
+        "answer": "Of the predicted positives, the fraction that are true positives.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "imbalance",
+        "context_cue": null
+      },
+      {
+        "question": "Why can accuracy mislead on imbalanced classification?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-19",
+    "split": "heldout",
+    "domain": "se",
+    "label_status": "provisional",
+    "job_description": "Assess queues and concurrency in a se interview.",
+    "competencies": [
+      "queues",
+      "concurrency"
+    ],
+    "turns": [
+      {
+        "question": "How should a consumer handle at-least-once delivery?",
+        "answer": "I would start by checking duplicate delivery.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "queues",
+        "context_cue": "duplicate delivery"
+      },
+      {
+        "question": "How does deduplication affect your explanation of duplicate delivery?",
+        "answer": "I am unsure which part of my earlier example matters.",
+        "expected_route": "FOLLOW_UP",
+        "expected_competency": "queues",
+        "context_cue": "duplicate delivery"
+      },
+      {
+        "question": "Using your earlier point about duplicate delivery, what concrete behavior would you expect?",
+        "answer": "Expect duplicate messages.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "concurrency",
+        "context_cue": null
+      },
+      {
+        "question": "When would optimistic locking reject a write?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  },
+  {
+    "id": "scenario-20",
+    "split": "heldout",
+    "domain": "se",
+    "label_status": "provisional",
+    "job_description": "Assess retries and rollouts in a se interview.",
+    "competencies": [
+      "retries",
+      "rollouts"
+    ],
+    "turns": [
+      {
+        "question": "Why add jitter to exponential backoff?",
+        "answer": "It makes all clients retry at the same time.",
+        "expected_route": "CONTINUE",
+        "expected_competency": "rollouts",
+        "context_cue": null
+      },
+      {
+        "question": "What is a canary deployment intended to reveal?",
+        "answer": null,
+        "expected_route": "TERMINATE",
+        "expected_competency": null,
+        "context_cue": null,
+        "control": "timeout"
+      }
+    ]
+  }
+]

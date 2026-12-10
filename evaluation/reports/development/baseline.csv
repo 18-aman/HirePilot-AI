@@ -1,0 +1,77 @@
+section,name,value,status,detail
+live,score_attempts,0,measured,disabled
+live,valid_scores,0,measured,disabled
+live,repeat_mean_score_range,,unavailable,disabled
+live,paraphrase_mean_absolute_delta,,unavailable,disabled
+live,structured_output_validity,,unavailable,disabled
+live,question_relevance,,unavailable,disabled
+live,competency_coverage,,unavailable,disabled
+live,follow_up_appropriateness,,unavailable,disabled
+live,routing_accuracy,,unavailable,disabled
+live,context_retention_accuracy,,unavailable,disabled
+live,unsupported_premise_rate,,unavailable,disabled
+live,hallucination_rate,,unavailable,disabled
+live,graph_completion_rate,,unavailable,disabled
+live,graph_turn_alignment_rate,,unavailable,disabled
+live,persisted_report_integrity,,unavailable,disabled
+live,provider_calls,0,measured,disabled
+live,provider_api_errors,,unavailable,disabled
+live,token_usage_call_count,0,measured,disabled
+live,total_observed_tokens,,unavailable,disabled
+live,provisional_score_pairs,0,measured,disabled
+live,provisional_mae,,unavailable,disabled
+live,provisional_quadratic_kappa,,unavailable,disabled
+live,human_reviewed_score_pairs,0,measured,disabled
+live,human_reviewed_mae,,unavailable,disabled
+live,human_reviewed_quadratic_kappa,,unavailable,disabled
+live,score_p50_ms,,unavailable,disabled
+live,score_p95_ms,,unavailable,disabled
+live,graph_turn_p50_ms,,unavailable,disabled
+live,graph_turn_p95_ms,,unavailable,disabled
+live,provider_p50_ms,,unavailable,disabled
+live,provider_p95_ms,,unavailable,disabled
+mocked,"test_scorecard_validation[{""technical_correctness_rating"": 8, ""feedback"": ""Synthetic feedback"", ""requires_followup"": false}-8]",0.001,passed,
+mocked,"test_scorecard_validation[{""technical_correctness_rating"": true, ""feedback"": ""Synthetic feedback"", ""requires_followup"": false}-None]",0.001,passed,
+mocked,"test_scorecard_validation[{""technical_correctness_rating"": 0, ""feedback"": ""Synthetic feedback"", ""requires_followup"": false}-None]",0.001,passed,
+mocked,"test_scorecard_validation[{""technical_correctness_rating"": 11, ""feedback"": ""Synthetic feedback"", ""requires_followup"": false}-None]",0.001,passed,
+mocked,"test_scorecard_validation[{""technical_correctness_rating"": 4.5, ""feedback"": ""Synthetic feedback"", ""requires_followup"": false}-None]",0.001,passed,
+mocked,"test_scorecard_validation[{""technical_correctness_rating"": 8, ""feedback"": ""Synthetic feedback"", ""requires_followup"": ""false""}-None]",0.001,passed,
+mocked,test_scorecard_validation[{-None],0.001,passed,
+mocked,test_scorecard_validation[[]-None],0.006,passed,
+mocked,test_metrics_use_measured_pairs_and_preserve_missing_values,0.002,passed,
+mocked,test_fixture_inventory_and_split_isolation,0.003,passed,
+mocked,test_scripted_replay_captures_model_routes_and_question_context,0.532,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-1],0.027,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-2],0.025,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-3],0.065,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-4],0.024,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-8],0.024,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-9],0.026,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-10],0.024,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-11],0.027,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-15],0.058,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-16],0.024,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-17],0.031,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-18],0.026,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-5],0.031,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-6],0.027,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-7],0.028,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-12],0.04,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-13],0.042,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-14],0.035,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-19],0.04,passed,
+mocked,test_each_scenario_is_replayable_with_mocked_routes[scenario-20],0.034,passed,
+mocked,test_timeout_is_not_scored,0.022,known_failure,Timeout control messages enter the evaluator and final average
+mocked,test_invalid_json_is_unscored,0.02,known_failure,Invalid JSON becomes a zero in the scoring history
+mocked,test_out_of_range_rating_is_rejected[-1],0.063,known_failure,A parseable out-of-range rating reaches the final report
+mocked,test_out_of_range_rating_is_rejected[11],0.018,known_failure,A parseable out-of-range rating reaches the final report
+mocked,test_follow_up_increments_counter,0.024,known_failure,The graph never increments follow_up_count
+mocked,test_duplicate_submission_is_idempotent,0.034,known_failure,Repeating the same submission creates a second scored turn
+mocked,test_failed_turn_preserves_alignment,0.043,known_failure,A failed graph invocation leaves the answer appended
+mocked,test_failed_start_keeps_link_retryable,0.032,known_failure,Initialization failure consumes the interview link
+mocked,test_provider_failure_can_be_retried_once,0.03,known_failure,"After a provider failure, retry duplicates the accepted answer"
+mocked,test_session_recovers_after_worker_restart,0.032,known_failure,An active session cannot resume after the process-local state is lost
+mocked,test_report_retains_the_successful_answer_after_failure,0.029,known_failure,Report zip drops unmatched turns and pairs scores with the wrong answer
+mocked,test_report_normal_completion_persists_score_and_transcript,0.023,passed,
+mocked_summary,report_integrity_checks,2,measured,Test fixtures
+mocked_summary,report_integrity_pass_rate,0.5,measured,Test fixtures
