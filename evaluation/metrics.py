@@ -1,9 +1,10 @@
 """Metrics return None when their denominator or required labels are missing."""
 
-import json
 import math
 from collections import defaultdict
 from statistics import mean, pstdev
+
+from backend.agents.scorecards import Scorecard
 
 
 def average(values):
@@ -31,17 +32,9 @@ def quadratic_kappa(pairs):
 
 def checked_score(raw):
     try:
-        value = json.loads(raw)
+        return Scorecard.from_provider_json(raw).technical_correctness_rating
     except (ValueError, TypeError):
         return None
-    if (isinstance(value, dict)
-        and set(value) == {"technical_correctness_rating", "feedback", "requires_followup"}
-        and type(value["technical_correctness_rating"]) is int
-        and 1 <= value["technical_correctness_rating"] <= 10
-        and isinstance(value["feedback"], str) and value["feedback"].strip()
-        and type(value["requires_followup"]) is bool):
-        return value["technical_correctness_rating"]
-    return None
 
 
 def summarize(scores, turns, sessions, calls):

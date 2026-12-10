@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
@@ -27,10 +27,12 @@ class CandidateUploadRequest(BaseModel):
 
 class ProctorUpdatePayload(BaseModel):
     session_id: str
-    trust_penalty: float
+    trust_penalty: float = Field(ge=0, le=100)
     flags: List[str]
 
 class SessionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     session_id: str
     role_name: Optional[str] = None
     job_description: Optional[str] = None
@@ -42,6 +44,3 @@ class SessionResponse(BaseModel):
     transcript: Optional[List[Dict[str, Any]]] = None
     trust_score: float
     proctor_flags: List[str]
-
-    class Config:
-        from_attributes = True

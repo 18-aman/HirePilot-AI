@@ -1,48 +1,38 @@
-from typing import Dict, Any, List
+from contextlib import contextmanager
+from threading import Lock
+
 
 class InterviewStateManager:
-    """
-    Deterministic Pure-Python session state registry tracker.
-    Contains zero LLM logic.
-    """
+    """Process-local interview state and per-session serialization."""
+
     def __init__(self):
-        # In a real app, this would be backed by Redis for persistence across requests
-        self.sessions: Dict[str, Dict[str, Any]] = {}
+        self.sessions = {}
+        self._locks = {}
+        self._registry_lock = Lock()
 
-    def create_session(self, session_id: str, candidate_info: dict, job_description: str, resume_text: str):
-        self.sessions[session_id] = {
-            "session_id": session_id,
-            "resume_text": resume_text,
-            "job_description": job_description,
-            "candidate_profile": {},
-            "match_analysis": "",
-            "interview_strategy": "",
-            "current_question": "",
-            "questions_history": [],
-            "current_answer": "",
-            "answers_history": [],
-            "last_evaluation": {},
-            "evaluations_history": [],
-            "route_token": "",
-            "follow_up_count": 0,
-            
-            # Non-graph metadata
-            "candidate_info": candidate_info,
-            "trust_score": 100.0,
-            "proctoring_flags": [],
-            "status": "INITIALIZED"
-        }
+    @contextmanager
+    def lock(self, session_id):
+        with self._registry_lock:
+            lock, users = self._locks.get(session_id, (None, 0))
+            if lock is None:
+                lock = Lock()
+            self._locks[session_id] = (lock, users + 1)
+        try:
+            with lock:
+                yield
+        finally:
+            with self._registry_lock:
+                _, users = self._locks[session_id]
+                if users == 1:
+                    del self._locks[session_id]
+                else:
+                    self._locks[session_id] = (lock, users - 1)
 
-    def get_state(self, session_id: str) -> dict:
-        return self.sessions.get(session_id, {})
+    def get_state(self, session_id):
+        return self.sessions.get(session_id)
 
-    def update_state(self, session_id: str, key: str, value: Any):
-        if session_id in self.sessions:
-            self.sessions[session_id][key] = value
+    def save(self, session_id, state):
+        self.sessions[session_id] = state
 
-    def append_list_state(self, session_id: str, key: str, value: Any):
-        if session_id in self.sessions and isinstance(self.sessions[session_id].get(key), list):
-            self.sessions[session_id][key].append(value)
 
-# Singleton instance for the app
 state_manager = InterviewStateManager()

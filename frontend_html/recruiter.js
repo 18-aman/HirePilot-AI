@@ -111,7 +111,7 @@ async function fetchSessions() {
         <td>${session.final_score || "N/A"}</td>
         <td><span class="badge ${badgeClass}">${trustScore}%</span></td>
         <td>
-          ${session.status === "COMPLETED" 
+          ${Array.isArray(session.transcript)
             ? `<button class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="viewTranscript(` + "`" + session.session_id + "`" + `)">View</button>` 
             : "-"}
         </td>
@@ -192,24 +192,29 @@ function viewTranscript(sessionId) {
   const modal = document.getElementById("transcript-modal");
   const content = document.getElementById("transcript-content");
   
-  document.getElementById("modal-title").innerText = `Transcript: ${session.email} - Score: ${session.final_score}`;
+  document.getElementById("modal-title").innerText =
+    `Transcript: ${session.email} · ${session.status} · Score: ${session.final_score || "N/A"}`;
   content.innerHTML = "";
   
   if (!session.transcript || session.transcript.length === 0) {
     content.innerHTML = "<p>No transcript data available.</p>";
   } else {
     session.transcript.forEach((turn, idx) => {
-      content.innerHTML += `
-        <div class="chat-bubble chat-ai">
-          <strong>Q${idx+1}:</strong> ${turn.question}
-        </div>
-        <div class="chat-bubble chat-user">
-          <strong>Answer:</strong> ${turn.answer}
-        </div>
-        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1rem; align-self: flex-end;">
-          Score: ${turn.evaluation.technical_correctness_rating}/10
-        </div>
-      `;
+      const question = document.createElement("div");
+      question.className = "chat-bubble chat-ai";
+      question.textContent = `Q${idx + 1}${turn.competency ? " · " + turn.competency : ""}: ${turn.question}`;
+      const answer = document.createElement("div");
+      answer.className = "chat-bubble chat-user";
+      answer.textContent = turn.answer == null ? "Unanswered" : `Answer: ${turn.answer}`;
+      const result = document.createElement("p");
+      if (turn.evaluation?.technical_correctness_rating != null) {
+        const weight = turn.parent_turn_id ? " · Follow-up, excluded from final score" : "";
+        result.textContent = `Score: ${turn.evaluation.technical_correctness_rating}/10${weight}`;
+        if (turn.evaluation.feedback) result.textContent += ` · ${turn.evaluation.feedback}`;
+      } else {
+        result.textContent = turn.status === "unscored" ? "Evaluation unavailable" : "No evaluation";
+      }
+      content.append(question, answer, result);
     });
   }
   

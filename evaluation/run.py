@@ -78,7 +78,8 @@ def live_scores(client, nodes, fixtures, repeats):
             try:
                 output = nodes["evaluate_response"]({
                     "job_description": f"Assess {case['domain']} competency in {case['competency']}.",
-                    "current_question": case["question"], "current_answer": case["answer"],
+                    "active_turn_id": case["id"],
+                    "turns": {case["id"]: {**case, "parent_turn_id": None}},
                 })
                 production_rating = output["last_evaluation"].get("technical_correctness_rating") \
                     if isinstance(output["last_evaluation"], dict) else None
@@ -103,26 +104,33 @@ def replay(client, graph, fixture):
     state = dict(
         session_id=fixture["id"], resume_text="", job_description=fixture["job_description"],
         candidate_profile={}, job_profile={}, match_analysis="",
-        interview_strategy=f"Assess these competencies in order: {', '.join(fixture['competencies'])}",
-        current_question="", current_answer="", questions_history=[], answers_history=[],
-        last_evaluation={}, evaluations_history=[], route_token="", follow_up_count=0,
+        competencies=fixture["competencies"], competency_index=0, follow_up_count=0, turns={},
     )
     completed = False
+    parent_turn_id = None
     for index, scripted in enumerate(fixture["turns"], 1):
-        answer = ("[SYSTEM] The interview time limit of 40 minutes has been reached."
-                  if scripted.get("control") == "timeout" else scripted["answer"])
-        state.update(current_question=scripted["question"], current_answer=answer)
-        state["questions_history"].append(scripted["question"])
-        state["answers_history"].append(answer)
         client.fixture_id, client.step = fixture["id"], f"turn-{index}"
         client.outputs.clear()
         started = perf_counter()
         route, question, error = None, None, None
         try:
-            state = graph.invoke(state)
-            route = state["route_token"]
-            if route != "TERMINATE":
-                question = state["questions_history"].pop()
+            if scripted.get("control") == "timeout":
+                route = "TERMINATE"
+            else:
+                turn_id = f"{fixture['id']}-{index}"
+                turn = {
+                    "turn_id": turn_id, "competency": state["competencies"][state["competency_index"]],
+                    "parent_turn_id": parent_turn_id, "question": scripted["question"],
+                    "answer": scripted["answer"],
+                }
+                state["turns"][turn_id] = turn
+                assessed = graph.invoke({**state, "active_turn_id": turn_id, "phase": "ASSESS"})
+                turn["evaluation"] = assessed["last_evaluation"]
+                state = graph.invoke({**assessed, "turns": state["turns"], "phase": "NEXT"})
+                route = state["route_token"]
+                if route != "TERMINATE":
+                    question = state["current_question"]
+                parent_turn_id = turn_id if route == "FOLLOW_UP" else None
         except Exception as exc:
             error = type(exc).__name__
         latency = timed_ms(started)
@@ -142,8 +150,8 @@ def replay(client, graph, fixture):
         fixture_id=fixture["id"], completed=completed,
         competencies=sorted({turn["expected_competency"] for turn in fixture["turns"]
                              if turn["expected_competency"]}),
-        turn_alignment=(len(state["questions_history"]) == len(state["answers_history"])
-                        == len(state["evaluations_history"])),
+        turn_alignment=all(key == turn["turn_id"] and "evaluation" in turn
+                           for key, turn in state["turns"].items()),
         competency_coverage=None,
     )
 
@@ -215,7 +223,7 @@ def write_reports(output, report):
                              "measured" if row["route"] else "unavailable",
                              row["error"] or f"Expected {row['expected_route']}"])
     lines = [
-        "# HirePilot evaluation baseline", "",
+        "# HirePilot evaluation report", "",
         f"Split **{report['split']}** · model **{report['model']}** · live status **{report['live_status']}**",
         "", "Reference labels are provisional unless explicitly marked human-reviewed.",
         "", "Zero sample counts describe the run inventory. Missing quality and latency results are unavailable.", "",
@@ -292,9 +300,10 @@ def main():
                 calls = client.calls
                 status = "completed_with_errors" if any(row["error"] for row in scores + turns + calls) else "completed"
     files = ["backend/agents/prompts.py", "backend/agents/graph.py", "backend/main.py",
-             "backend/agents/manager.py", "evaluation/metrics.py", "evaluation/run.py",
+             "backend/agents/manager.py", "backend/agents/scorecards.py", "backend/services/interview.py",
+             "evaluation/metrics.py", "evaluation/run.py",
              "evaluation/source.py", "tests/conftest.py", "tests/test_workflow_baseline.py",
-             "tests/test_evaluation.py",
+             "tests/test_evaluation.py", "tests/test_interview_integrity.py",
              *(f"evaluation/fixtures/{args.split}/{kind}.json" for kind in ("cases", "scenarios"))]
     installed = {dist.metadata["Name"].lower(): dist.version for dist in importlib.metadata.distributions()}
     regressions = regression_results(args.pytest_xml)
@@ -304,7 +313,8 @@ def main():
     report = dict(
         created_at_utc=datetime.now(timezone.utc).isoformat(), split=args.split, model=MODEL,
         live_status=status, python=platform.python_version(),
-        versions={package: installed.get(package) for package in ("groq", "langgraph", "pytest")},
+        versions={package: installed.get(package)
+                  for package in ("fastapi", "groq", "langgraph", "pydantic", "pytest")},
         settings=dict(repeats=args.repeats, provider_timeout_seconds=45, provider_retries=0,
                       model_sampling="production call arguments and provider defaults",
                       annotation_sha256=None),

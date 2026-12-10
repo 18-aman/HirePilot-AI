@@ -55,13 +55,13 @@ def test_scripted_replay_captures_model_routes_and_question_context(app):
     client = MeteredClient(app.provider)
     graph = graph_namespace(client, compiled=True)["interview_graph"]
     fixture = load_fixtures("development", "scenarios")[0]
-    app.provider.replies[:] = [score(), "FOLLOW_UP", "How would you avoid a shared list?",
-                               score(), "CONTINUE", "What does a shallow copy do?", score()]
+    app.provider.replies[:] = [score(followup=True), "How would you avoid a shared list?",
+                               score(), "What does a shallow copy do?"]
     turns, session = replay(client, graph, fixture)
     assert [r["route"] for r in turns] == ["FOLLOW_UP", "CONTINUE", "TERMINATE"]
     assert session["completed"] and session["turn_alignment"]
     assert session["competency_coverage"] is None
-    question_prompt = app.provider.calls[5]["messages"][-1]["content"]
+    question_prompt = app.provider.calls[3]["messages"][-1]["content"]
     assert fixture["turns"][0]["answer"] in question_prompt
     assert json.loads(turns[0]["raw_scorecard"])["technical_correctness_rating"] == 8
     report = dict(score_runs=[], scenario_turns=turns, scenario_runs=[session], provider_calls=client.calls)
@@ -84,9 +84,8 @@ def test_each_scenario_is_replayable_with_mocked_routes(app, fixture):
     graph = graph_namespace(client, compiled=True)["interview_graph"]
     for turn in fixture["turns"]:
         route = turn["expected_route"]
-        app.provider.replies.append(score(followup=route == "FOLLOW_UP"))
         if not turn.get("control"):
-            app.provider.replies.append(route)
+            app.provider.replies.append(score(followup=route == "FOLLOW_UP"))
             if route != "TERMINATE":
                 app.provider.replies.append("What concrete technical behavior would you expect?")
     turns, session = replay(client, graph, fixture)

@@ -12,7 +12,7 @@ langgraph
 langchain-core
 python-dotenv
 requests
-pydantic
+pydantic>=2,<3
 PyPDF2==3.0.1
 python-multipart
 

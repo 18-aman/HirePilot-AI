@@ -2,6 +2,11 @@ const API_BASE_URL = "https://hirepilot-backend-jlaw.onrender.com";
 const urlParams = new URLSearchParams(window.location.search);
 const token = urlParams.get('token');
 let isInterviewRunning = false;
+let activeTurnId = null;
+let isSubmitting = false;
+let isStartingRecording = false;
+let retryAudio = null;
+let discardRecordedAudio = false;
 
 // Proctoring
 let videoStream = null;
@@ -130,6 +135,7 @@ document.getElementById('start-form').addEventListener('submit', async (e) => {
     document.getElementById('current-question-text').innerText = data.question;
     
     isInterviewRunning = true;
+    activeTurnId = data.turn_id;
     startProctoring();
     
     // Start 40-Minute Timer
@@ -159,7 +165,7 @@ document.getElementById('start-form').addEventListener('submit', async (e) => {
 
 async function handleTimeUp() {
   isInterviewRunning = false;
-  addChat('ai', "⏱️ **TIME IS UP** ⏱️<br>The 40-minute maximum interview duration has been reached. Your session is now concluding and saving.");
+  addChat('ai', "Time is up. Your interview is being saved.");
   document.getElementById('mic-btn').disabled = true;
   document.getElementById('text-submit').disabled = true;
   document.getElementById('text-answer').disabled = true;
@@ -167,18 +173,23 @@ async function handleTimeUp() {
   if (videoStream) videoStream.getTracks().forEach(t => t.stop());
   stopRecording();
   
-  // Submit a final system answer so backend finalizes state
-  try {
-    const res = await fetch(API_BASE_URL + '/interview/answer', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ session_id: token, answer_text: "[SYSTEM] The interview time limit of 40 minutes has been reached." })
-    });
-    const data = await res.json();
-    handleBackendResponse(data);
-  } catch (err) {
-    console.error(err);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(API_BASE_URL + '/interview/event', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: token, event: 'timeout' })
+      });
+      if (res.ok) {
+        document.getElementById('mic-status').innerText = "Interview saved.";
+        return;
+      }
+    } catch (err) {
+      console.error("Could not save interview timeout", err);
+    }
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1000));
   }
+  document.getElementById('mic-status').innerText = "Could not confirm that the interview was saved.";
 }
 
 function addChat(role, text) {
@@ -186,7 +197,9 @@ function addChat(role, text) {
   const box = document.getElementById('chat-box');
   const bubble = document.createElement('div');
   bubble.className = `chat-bubble chat-${role}`;
-  bubble.innerHTML = `<strong>${role === 'ai' ? 'AI' : 'You'}:</strong> ${text}`;
+  const label = document.createElement('strong');
+  label.textContent = role === 'ai' ? 'AI:' : 'You:';
+  bubble.append(label, ' ' + text);
   box.appendChild(bubble);
   box.scrollTop = box.scrollHeight;
 }
@@ -224,7 +237,7 @@ async function startProctoring() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_id: token, image_data: dataUrl })
       }).then(r => r.json()).then(d => {
-        if (d.status === "terminated") {
+        if (d.reason === "proctoring") {
           terminateDueToProctoring();
         }
       }).catch(e => console.error("Proctor API Error", e));
@@ -253,8 +266,9 @@ async function startProctoring() {
 }
 
 function terminateDueToProctoring() {
+  if (!isInterviewRunning) return;
   isInterviewRunning = false;
-  addChat('ai', "🚨 **INTERVIEW TERMINATED** 🚨<br>Multiple severe proctoring violations were detected. Your session has been automatically closed.");
+  addChat('ai', "Multiple severe proctoring violations were detected. Your session has been closed.");
   document.getElementById('mic-btn').disabled = true;
   document.getElementById('text-submit').disabled = true;
   document.getElementById('text-answer').disabled = true;
@@ -272,7 +286,7 @@ async function sendProctorData(penalty, flags) {
       body: JSON.stringify({ session_id: token, trust_penalty: penalty, flags: flags })
     });
     const d = await res.json();
-    if (d.trust_score !== undefined && d.trust_score < 50) {
+    if (d.reason === "proctoring") {
       terminateDueToProctoring();
     }
   } catch(e) {
@@ -282,14 +296,23 @@ async function sendProctorData(penalty, flags) {
 
 // MICROPHONE
 document.getElementById('mic-btn').addEventListener('click', () => {
-  if (!isRecording) startRecording();
+  if (retryAudio) submitRecording(retryAudio);
+  else if (!isRecording) startRecording();
   else stopRecording();
 });
 
 async function startRecording() {
+  if (!isInterviewRunning || !activeTurnId || isSubmitting || isRecording || isStartingRecording || retryAudio) return;
+  const turnId = activeTurnId;
+  isStartingRecording = true;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (!isInterviewRunning || isSubmitting || turnId !== activeTurnId) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
     audioChunks = [];
+    discardRecordedAudio = false;
     hasSpoken = false;
     recordingStartTime = Date.now();
     silenceStartTime = Date.now();
@@ -299,7 +322,7 @@ async function startRecording() {
       if (e.data.size > 0) audioChunks.push(e.data);
     };
     
-    mediaRecorder.onstop = onStop;
+    mediaRecorder.onstop = () => onStop(turnId);
     
     // Audio Context for Silence
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -326,6 +349,8 @@ async function startRecording() {
     
   } catch (e) {
     alert("Microphone access denied.");
+  } finally {
+    isStartingRecording = false;
   }
 }
 
@@ -370,67 +395,84 @@ function monitorSilence() {
   }
 }
 
-function stopRecording() {
+function stopRecording(discard = false) {
+  if (discard) discardRecordedAudio = true;
   if (mediaRecorder && mediaRecorder.state !== "inactive") {
     mediaRecorder.stop();
   }
 }
 
-async function onStop() {
+async function onStop(turnId) {
   isRecording = false;
   document.getElementById('mic-btn').classList.remove('recording');
-  document.getElementById('mic-status').innerText = "Processing Audio...";
   document.getElementById('mic-timer').classList.add('hidden');
-  
   clearTimeout(maxTimeout);
   clearInterval(silenceInterval);
   clearInterval(timerInterval);
-  
   if (audioContext && audioContext.state !== 'closed') audioContext.close();
-  mediaRecorder.stream.getTracks().forEach(t => t.stop());
-  
-  // Submit Audio
-  const blob = new Blob(audioChunks, { type: 'audio/wav' });
+  mediaRecorder.stream.getTracks().forEach(track => track.stop());
+
+  if (discardRecordedAudio || !isInterviewRunning || isSubmitting || turnId !== activeTurnId) return;
+  const mime = mediaRecorder.mimeType || audioChunks[0]?.type || 'audio/webm';
+  const extension = mime.includes('mp4') ? 'mp4' : mime.includes('ogg') ? 'ogg' :
+    mime.includes('wav') ? 'wav' : 'webm';
+  const blob = new Blob(audioChunks, { type: mime });
+  if (blob.size) await submitRecording({ turnId, blob, extension });
+}
+
+async function submitRecording(recording) {
+  if (!isInterviewRunning || isSubmitting || recording.turnId !== activeTurnId) return;
+  isSubmitting = true;
+  document.getElementById('mic-status').innerText = "Processing audio…";
   const formData = new FormData();
   formData.append('session_id', token);
-  formData.append('audio', blob, 'answer.wav');
-  
+  formData.append('turn_id', recording.turnId);
+  formData.append('audio', recording.blob, 'answer.' + recording.extension);
   try {
-    const res = await fetch(API_BASE_URL + '/interview/answer/audio', {
-      method: 'POST',
-      body: formData
-    });
-    
+    const res = await fetch(API_BASE_URL + '/interview/answer/audio', { method: 'POST', body: formData });
     const data = await res.json();
+    if (!res.ok) {
+      retryAudio = res.status >= 500 ? recording : null;
+      document.getElementById('mic-status').innerText = retryAudio ?
+        "Audio was not accepted. Press the mic to retry." : (data.detail || "Could not accept audio.");
+      return;
+    }
+    retryAudio = null;
     handleBackendResponse(data);
-    
   } catch (err) {
-    console.error(err);
-    document.getElementById('mic-status').innerText = "Failed to upload.";
+    retryAudio = recording;
+    document.getElementById('mic-status').innerText = "Audio was not accepted. Press the mic to retry.";
+  } finally {
+    isSubmitting = false;
   }
 }
 
-// TEXT INPUT
 document.getElementById('text-submit').addEventListener('click', async () => {
   const input = document.getElementById('text-answer');
   const txt = input.value.trim();
-  if (!txt) return;
-  input.value = '';
-  
-  addChat('user', txt);
-  document.getElementById('mic-status').innerText = "Sending text...";
-  
+  if (!txt || !isInterviewRunning || isSubmitting || !activeTurnId) return;
+  isSubmitting = true;
+  stopRecording(true);
+  document.getElementById('mic-status').innerText = "Sending text…";
   try {
     const res = await fetch(API_BASE_URL + '/interview/answer', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ session_id: token, answer_text: txt })
+      body: JSON.stringify({ session_id: token, turn_id: activeTurnId, answer_text: txt })
     });
     const data = await res.json();
+    if (!res.ok) {
+      document.getElementById('mic-status').innerText = data.detail || "Could not accept text. Retry this answer.";
+      return;
+    }
+    retryAudio = null;
+    if (input.value.trim() === txt) input.value = '';
+    if (isInterviewRunning && data.answered_turn_id) addChat('user', txt);
     handleBackendResponse(data);
   } catch (err) {
-    console.error(err);
-    document.getElementById('mic-status').innerText = "Failed to send text.";
+    document.getElementById('mic-status').innerText = "Could not accept text. Retry this answer.";
+  } finally {
+    isSubmitting = false;
   }
 });
 
@@ -449,11 +491,14 @@ function handleBackendResponse(data) {
     document.getElementById('mic-btn').disabled = true;
     document.getElementById('text-submit').disabled = true;
     clearInterval(proctorInterval);
+    clearInterval(interviewTimerInterval);
+    stopRecording();
     if(videoStream) videoStream.getTracks().forEach(t => t.stop());
     return;
   }
   
   if (data.question) {
+    activeTurnId = data.turn_id;
     addChat('ai', data.question);
     document.getElementById('current-question-text').innerText = data.question;
     playTTS(data.question, data.audio_url);

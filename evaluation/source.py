@@ -5,7 +5,10 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+from groq import APIError
+
 from backend.agents import prompts
+from backend.agents.scorecards import InterviewPlan, Scorecard
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,7 +27,8 @@ def source_namespace(path, bindings, select, *, remove_decorators=False):
 def graph_namespace(client, *, compiled=False):
     path = "backend/agents/graph.py"
     bindings = {
-        "groq_client": client, "json": json,
+        "groq_client": client, "json": json, "APIError": APIError,
+        "Scorecard": Scorecard, "InterviewPlan": InterviewPlan,
         **{name: value for name, value in vars(prompts).items() if name.endswith("_PROMPT")},
     }
     if compiled:
