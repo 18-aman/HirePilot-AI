@@ -1,0 +1,364 @@
+"""Real storage tests. Only the dedicated synthetic database on loopback is supported."""
+
+import multiprocessing
+import os
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from threading import Event
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+from fastapi import HTTPException
+from redis import Redis
+from sqlalchemy import create_engine, event, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from backend.db_migrations import upgrade
+from backend.models import CandidateSession
+from backend.orm import Base
+from backend.services.interview import InterviewWorkflow
+from backend.services.interview_repository import (
+    InterviewLeaseConflict, PostgresInterviewRepository, interview_states,
+)
+from backend.services.question_audio import QuestionAudio
+from conftest import Provider
+from evaluation.source import graph_namespace
+from test_workflow_baseline import score
+
+
+pytestmark = pytest.mark.integration
+
+
+def engine_for(port, schema=None):
+    options = {"options": f"-c search_path={schema}"} if schema else {}
+    return create_engine(f"postgresql+psycopg2://hirepilot_test@127.0.0.1:{port}/hirepilot_test",
+                         connect_args={**options, "connect_timeout": 3}, hide_parameters=True)
+
+
+class Worker:
+    def __init__(self, port, schema, replies=(), cache=None):
+        self.engine = engine_for(port, schema)
+        self.repository = PostgresInterviewRepository(CandidateSession.__table__)
+        self.provider = Provider()
+        self.provider.replies = list(replies)
+        self.audio_calls = 0
+        graph = graph_namespace(self.provider, compiled=True)["interview_graph"]
+        self.workflow = InterviewWorkflow(
+            self.repository, graph, CandidateSession, SimpleNamespace(),
+            QuestionAudio(SimpleNamespace(generate_audio=self.synthesize), cache),
+        )
+
+    async def synthesize(self, question):
+        self.audio_calls += 1
+        with NamedTemporaryFile(suffix=".mp3", delete=False) as file:
+            file.write(b"synthetic-media")
+            return Path(file.name)
+
+    def call(self, method, *args):
+        with Session(self.engine) as db:
+            return getattr(self.workflow, method)(*args, db)
+
+    def start(self, session_id):
+        request = SimpleNamespace(session_id=session_id, name="Synthetic Candidate",
+                                  email="case@example.invalid", resume_text="Synthetic resume.")
+        return self.call("start", request)
+
+    def read(self, session_id):
+        with Session(self.engine) as db:
+            return self.repository.read(db, session_id)
+
+
+@pytest.fixture
+def database():
+    port = os.getenv("HIREPILOT_TEST_POSTGRES_PORT")
+    if not port:
+        pytest.skip("Isolated PostgreSQL was not configured")
+    port = int(port)
+    schema = "hp_phase4_" + uuid4().hex
+    engine = engine_for(port)
+    with engine.begin() as connection:
+        connection.exec_driver_sql(f"CREATE SCHEMA {schema}")
+    engine.dispose()
+    worker = Worker(port, schema)
+    # Seed a pre-migration record, then verify that migration neither rewrites nor removes it.
+    Base.metadata.create_all(worker.engine)
+    with Session(worker.engine) as db:
+        db.add(CandidateSession(session_id="historical", role_name="Historical fixture",
+                                job_description="Synthetic historical metadata",
+                                status="COMPLETED", final_score="7.0/10", is_used=True,
+                                transcript=[{"question": "Historical fixture?", "answer": "Historical answer."}]))
+        db.commit()
+    upgrade(worker.engine, Base.metadata)
+    upgrade(worker.engine, Base.metadata)
+    with Session(worker.engine) as db:
+        historical = db.get(CandidateSession, "historical")
+        assert historical.final_score == "7.0/10" and len(historical.transcript) == 1
+    yield port, schema, worker
+    worker.engine.dispose()
+
+
+def invite(worker):
+    session_id = str(uuid4())
+    with Session(worker.engine) as db:
+        db.add(CandidateSession(session_id=session_id, role_name="Synthetic role",
+                                job_description="Synthetic Python role", email="case@example.invalid"))
+        db.commit()
+    return session_id
+
+
+def begin(worker):
+    session_id = invite(worker)
+    worker.provider.replies[:] = ["{}", "{}", "Synthetic match",
+                                 '{"competencies":["A","B","C","D","E"]}', "First question?"]
+    return session_id, worker.start(session_id)
+
+
+def process_resume_and_answer(port, schema, session_id, turn_id, queue):
+    worker = Worker(port, schema, [score(7), "Third question?"])
+    try:
+        restored = worker.call("resume", session_id)
+        response = worker.call("answer_text", session_id, turn_id, "Second answer.")
+        queue.put((restored, response))
+    finally:
+        worker.engine.dispose()
+
+
+def test_worker_restart_preserves_question_duration_order_and_report(database):
+    port, schema, first = database
+    session_id, initial = begin(first)
+    first.provider.calls.clear()
+    first.provider.replies[:] = [score(8), "Second question?"]
+    second = first.call("answer_text", session_id, initial["turn_id"], "First answer.")
+    before_restart = first.read(session_id)
+    first.engine.dispose()
+
+    context = multiprocessing.get_context("spawn")
+    queue = context.Queue()
+    process = context.Process(target=process_resume_and_answer,
+                              args=(port, schema, session_id, second["turn_id"], queue))
+    process.start()
+    try:
+        restored, third = queue.get(timeout=20)
+    finally:
+        process.join(timeout=5)
+        if process.is_alive():
+            process.terminate()
+            process.join(timeout=5)
+        queue.close()
+    assert process.exitcode == 0
+    assert restored["turn_id"] == second["turn_id"]
+    assert restored["question"] == "Second question?"
+    assert restored["expires_at"] == before_restart.expires_at.isoformat()
+    assert 0 < restored["remaining_seconds"] <= 2400
+    assert [t["answer"] for t in restored["completed_turns"]] == ["First answer."]
+
+    final = Worker(port, schema)
+    try:
+        assert final.call("resume", session_id)["turn_id"] == third["turn_id"]
+        assert final.call("answer_text", session_id, initial["turn_id"], "First answer.") == second
+        assert not final.provider.calls
+        final.call("event", session_id, "termination")
+        with Session(final.engine) as db:
+            row = db.get(CandidateSession, session_id)
+            assert row.status == "INCOMPLETE" and row.final_score == "7.5/10"
+            assert [(t["turn_id"], t["answer"]) for t in row.transcript] == [
+                (initial["turn_id"], "First answer."), (second["turn_id"], "Second answer."),
+                (third["turn_id"], None),
+            ]
+        assert final.read(session_id).version > before_restart.version
+    finally:
+        final.engine.dispose()
+
+
+def test_workers_serialize_concurrent_submissions_without_open_llm_transactions(database):
+    port, schema, first = database
+    session_id, initial = begin(first)
+    first.provider.calls.clear()
+    first.provider.replies[:] = [score(8), "Next question?"]
+    entered = Event()
+    release = Event()
+    blocked = Event()
+    create = first.provider.create
+
+    def delayed(**kwargs):
+        if not entered.is_set():
+            entered.set()
+            assert release.wait(timeout=5)
+        return create(**kwargs)
+
+    first.provider.chat.completions.create = delayed
+    second = Worker(port, schema)
+
+    @event.listens_for(second.engine, "after_cursor_execute")
+    def observe_claim_hit(connection, cursor, statement, parameters, context, executemany):
+        if statement.startswith("UPDATE interview_states") and "RETURNING" in statement and cursor.rowcount == 0:
+            blocked.set()
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            args = ("answer_text", session_id, initial["turn_id"], "Same answer.")
+            a = pool.submit(first.call, *args)
+            try:
+                assert entered.wait(timeout=5)
+                with first.engine.connect() as connection:
+                    idle = connection.exec_driver_sql(
+                        "SELECT count(*) FROM pg_stat_activity "
+                        "WHERE datname = current_database() AND state = 'idle in transaction'"
+                    ).scalar_one()
+                assert idle == 0
+                b = pool.submit(second.call, *args)
+                assert blocked.wait(timeout=5)
+            finally:
+                release.set()
+            assert a.result(timeout=10) == b.result(timeout=10)
+        assert len(first.provider.calls) == 2 and not second.provider.calls
+    finally:
+        second.engine.dispose()
+
+
+def test_expired_and_stale_owners_cannot_overwrite_or_release_new_claim(database):
+    _, _, worker = database
+    session_id, _ = begin(worker)
+    with Session(worker.engine) as old, Session(worker.engine) as new, ExitStack() as replacement:
+        with worker.repository.claim(old, session_id) as stale:
+            with worker.engine.begin() as connection:
+                connection.execute(update(interview_states).where(interview_states.c.session_id == session_id)
+                                   .values(lease_until=datetime.now(timezone.utc) - timedelta(seconds=1)))
+            fresh = replacement.enter_context(worker.repository.claim(new, session_id))
+            superseded = fresh.version
+            worker.repository.save(new, fresh, {**fresh.state, "follow_up_count": 1})
+            with pytest.raises(InterviewLeaseConflict):
+                worker.repository.save(old, stale, {**stale.state, "follow_up_count": 2})
+            with pytest.raises(InterviewLeaseConflict):
+                worker.repository.save(new, replace(fresh, version=superseded), fresh.state)
+        with worker.engine.connect() as connection:
+            owner = connection.execute(select(interview_states.c.lease_owner)
+                                       .where(interview_states.c.session_id == session_id)).scalar_one()
+        assert owner == fresh.owner
+        assert worker.read(session_id).state["follow_up_count"] == 1
+
+
+def test_failed_final_report_transaction_can_reuse_checkpoint(database):
+    port, schema, first = database
+    session_id, initial = begin(first)
+    with Session(first.engine) as db:
+        with first.repository.claim(db, session_id) as claim:
+            first.repository.save(db, claim, {**claim.state, "competencies": ["A"]})
+    first.provider.replies[:] = [score()]
+    with first.engine.begin() as connection:
+        connection.exec_driver_sql(
+            "ALTER TABLE candidate_sessions ADD CONSTRAINT synthetic_report_failure CHECK "
+            "(status <> 'COMPLETED' OR final_score <> '8.0/10' OR "
+            "current_setting('hirepilot.test_fail_report', true) IS DISTINCT FROM 'on')"
+        )
+    with first.engine.connect() as connection:
+        connection.exec_driver_sql("SET hirepilot.test_fail_report = 'on'")
+        connection.commit()
+        with Session(bind=connection) as db, pytest.raises(IntegrityError):
+            first.workflow.answer_text(session_id, initial["turn_id"], "Candidate answer.", db)
+        connection.exec_driver_sql("RESET hirepilot.test_fail_report")
+        connection.commit()
+    assert first.read(session_id).state["status"] == "IN_PROGRESS"
+    with Session(first.engine) as db:
+        assert db.get(CandidateSession, session_id).transcript is None
+    second = Worker(port, schema)
+    try:
+        assert second.call("resume", session_id)["pending_submission"]
+        assert second.call("resume_pending", session_id, initial["turn_id"])["status"] == "terminated"
+        assert not second.provider.calls
+        with Session(second.engine) as db:
+            row = db.get(CandidateSession, session_id)
+            assert row.status == "COMPLETED" and len(row.transcript) == 1
+    finally:
+        second.engine.dispose()
+
+
+def test_recovery_after_question_provider_timeout(database):
+    port, schema, first = database
+    session_id, initial = begin(first)
+    first.provider.replies[:] = [score(followup=True), TimeoutError("synthetic provider timeout")]
+    with pytest.raises(HTTPException) as failure:
+        first.call("answer_text", session_id, initial["turn_id"], "Candidate answer.")
+    assert failure.value.status_code == 503
+    second = Worker(port, schema, ["Follow-up question?"])
+    try:
+        restored = second.call("resume", session_id)
+        assert restored["pending_submission"] and restored["turn_id"] == initial["turn_id"]
+        answer = second.call("resume_pending", session_id, initial["turn_id"])
+        assert answer["turn_id"] != initial["turn_id"]
+        assert second.read(session_id).state["follow_up_count"] == 1
+        assert len(second.provider.calls) == 1 and "response_format" not in second.provider.calls[0]
+    finally:
+        second.engine.dispose()
+
+
+def test_expiration_sweep_finalizes_without_scoring_or_deleting(database):
+    _, _, worker = database
+    expired_invite = invite(worker)
+    with worker.engine.begin() as connection:
+        connection.execute(update(CandidateSession).where(CandidateSession.session_id == expired_invite)
+                           .values(created_at=datetime.now(timezone.utc) - timedelta(days=2)))
+    with pytest.raises(HTTPException) as expired:
+        worker.call("resume", expired_invite)
+    assert expired.value.status_code == 410
+
+    session_id, initial = begin(worker)
+    with worker.engine.begin() as connection:
+        connection.execute(update(interview_states).where(interview_states.c.session_id == session_id)
+                           .values(expires_at=datetime.now(timezone.utc) - timedelta(seconds=1)))
+    worker.call("expire_due")
+    assert worker.call("resume", session_id)["reason"] == "timeout"
+    assert worker.call("answer_text", session_id, initial["turn_id"], "Too late.")["status"] == "terminated"
+    assert len(worker.provider.calls) == 5
+    with Session(worker.engine) as db:
+        assert db.get(CandidateSession, expired_invite).status == "PENDING"
+        assert db.get(CandidateSession, session_id).transcript[0]["status"] == "unanswered"
+
+
+def test_unknown_token_and_foreign_turn_cannot_access_session(database):
+    _, _, worker = database
+    first_id, first = begin(worker)
+    second_id, second = begin(worker)
+    for method, args in (
+        ("resume", ("unknown",)),
+        ("resume_pending", ("unknown", first["turn_id"])),
+        ("question_audio", (second_id, first["turn_id"])),
+    ):
+        with pytest.raises(HTTPException) as denied:
+            worker.call(method, *args)
+        assert denied.value.status_code == 404
+    with pytest.raises(HTTPException) as mismatch:
+        worker.call("answer_text", first_id, second["turn_id"], "Foreign answer.")
+    assert mismatch.value.status_code == 409
+    assert worker.call("resume", first_id)["turn_id"] == first["turn_id"]
+
+
+def test_redis_cache_loss_leaves_postgres_session_unchanged(database):
+    redis_port = os.getenv("HIREPILOT_TEST_REDIS_PORT")
+    if not redis_port:
+        pytest.skip("Isolated Redis was not configured")
+    port, schema, first = database
+    session_id, initial = begin(first)
+    cache = Redis(host="127.0.0.1", port=int(redis_port), socket_timeout=1, socket_connect_timeout=1)
+    second = Worker(port, schema, cache=cache)
+    key = f"hirepilot:question-audio:v1:{session_id}:{initial['turn_id']}"
+    try:
+        assert second.call("question_audio", session_id, initial["turn_id"]) == b"synthetic-media"
+        assert 0 < cache.ttl(key) <= 900
+        assert second.call("question_audio", session_id, initial["turn_id"]) == b"synthetic-media"
+        assert second.audio_calls == 1
+        version = first.read(session_id).version
+        cache.delete(key)
+        assert second.call("resume", session_id)["turn_id"] == initial["turn_id"]
+        assert second.call("question_audio", session_id, initial["turn_id"]) == b"synthetic-media"
+        assert second.audio_calls == 2 and first.read(session_id).version == version
+    finally:
+        cache.delete(key)
+        cache.close()
+        second.engine.dispose()

@@ -1,0 +1,602 @@
+{
+  "created_at_utc": "2026-12-10T11:10:39.096685+00:00",
+  "split": "development",
+  "model": "openai/gpt-oss-20b",
+  "live_status": "disabled",
+  "python": "3.13.3",
+  "versions": {
+    "fastapi": "0.166.0",
+    "groq": "1.7.0",
+    "langgraph": "1.3.1",
+    "pydantic": "2.14.4",
+    "pytest": "9.2.0",
+    "redis": "8.2.0",
+    "sqlalchemy": "2.1.10",
+    "psycopg2-binary": "2.9.13"
+  },
+  "settings": {
+    "repeats": 3,
+    "provider_timeout_seconds": 45,
+    "provider_retries": 0,
+    "model_sampling": "production call arguments and provider defaults",
+    "annotation_sha256": null
+  },
+  "source_sha256": {
+    "backend/agents/prompts.py": "7440e89962c92c67c7a6766794b0327d7e0a98acaada60f4b5b1d59604253e14",
+    "backend/agents/graph.py": "a267fee0682bc3a19a9a3ba5fcfcb390768e45744e9a958574eb44bb35ca9434",
+    "backend/main.py": "63ea5f67b19e6c7d2a57887fd5621bfcf27daa659d3732333c3c9240afb00737",
+    "backend/agents/scorecards.py": "def136b6120da4ae70c00f7563e0595a5f4abc1cee68d7fb383748f80f2d0b10",
+    "backend/services/interview.py": "6d2a2b867dc609042a91e94f88a6faaff0586f9e382156f1cddb9d202db63f81",
+    "backend/services/interview_repository.py": "2778fdf60723fd32c564dbaf26031472e6db2fdc4388a5fe4ec6e3cf633605ed",
+    "backend/services/question_audio.py": "38b335c6fe72518a1e4f1e806ea6ebb5f88cdced6c1faaceb7db198bf5f047cd",
+    "backend/migrations/0001_interview_states.sql": "0ac09502e982bf9f8f0b3ba92d0883b5ed3cfe997785ae7a9c2400666cf40c53",
+    "backend/db_migrations.py": "e123dcd7410ce21536ce6db289907504b22ded1df4d8094431660d43f501eb73",
+    "backend/orm.py": "ba865de6a0f2545bebef4aab753823a6b32f9390db728a2d07b3341436ff8871",
+    "evaluation/metrics.py": "4eba0390ffe4e40ecfa97446a0c7373a486e4dc73413017fa24c1be5ebebc980",
+    "evaluation/run.py": "e74579f7caf1fd805b57ce87b7585f3dc24728e3df0c16d1c6ff3d8b04f61ff1",
+    "evaluation/source.py": "f4f28fa036e5db0d96ed406255f48e179b66647a679b73ab677e99d1171dd401",
+    "tests/conftest.py": "cc414bf8cad3fc285bd8cc87969b6e51ded2c7be3c2f32b01eb5dff906e19f79",
+    "tests/test_workflow_baseline.py": "983fb5a597a7f0d5902d002b9102a8b3f8b1eb58a2ec72c1fb65082c3226fe7b",
+    "tests/test_evaluation.py": "a84f897e019c5bd5f7d0d5af840cfda66caf033a3bd346dec4050aa26b8b5454",
+    "tests/test_interview_integrity.py": "aca89686bcb47560abb94d2a59f9126bc0f94f4a910d56f5e964d72189427c08",
+    "tests/test_recovery.py": "a3c990639fd0f246938d68a794d70a55f70981002fa408acd1af61a75108f952",
+    "tests/integration/test_persistent_sessions.py": "de4d277466c21b382e068b954c6807f0522737730ddeb6f7a9932aaf49a084f5",
+    "evaluation/fixtures/development/cases.json": "ae76a48194d05b9b73162d4348c1924b230e07e67b9da97a3730c849f648a52a",
+    "evaluation/fixtures/development/scenarios.json": "798fb28bc7a794b893369db9880705ffc0489f644b56a1eadfb1ad7a0aaaff95"
+  },
+  "fixtures": {
+    "cases": [
+      "ml-1-1",
+      "ml-1-2",
+      "ml-3-1",
+      "ml-3-2",
+      "ml-4-1",
+      "ml-4-2",
+      "ml-5-1",
+      "ml-5-2",
+      "ml-6-1",
+      "ml-6-2",
+      "ml-7-1",
+      "ml-7-2",
+      "python-1-1",
+      "python-1-2",
+      "python-2-1",
+      "python-2-2",
+      "python-3-1",
+      "python-3-2",
+      "python-5-1",
+      "python-5-2",
+      "python-7-1",
+      "python-7-2",
+      "python-10-1",
+      "python-10-2",
+      "se-1-1",
+      "se-1-2",
+      "se-3-1",
+      "se-3-2",
+      "se-4-1",
+      "se-4-2",
+      "se-5-1",
+      "se-5-2",
+      "se-6-1",
+      "se-6-2",
+      "se-7-1",
+      "se-7-2"
+    ],
+    "scenarios": [
+      "scenario-1",
+      "scenario-2",
+      "scenario-3",
+      "scenario-4",
+      "scenario-8",
+      "scenario-9",
+      "scenario-10",
+      "scenario-11",
+      "scenario-15",
+      "scenario-16",
+      "scenario-17",
+      "scenario-18"
+    ]
+  },
+  "metrics": {
+    "score_attempts": 0,
+    "valid_scores": 0,
+    "repeat_mean_score_range": null,
+    "paraphrase_mean_absolute_delta": null,
+    "structured_output_validity": null,
+    "question_relevance": null,
+    "competency_coverage": null,
+    "follow_up_appropriateness": null,
+    "routing_accuracy": null,
+    "context_retention_accuracy": null,
+    "unsupported_premise_rate": null,
+    "hallucination_rate": null,
+    "graph_completion_rate": null,
+    "graph_turn_alignment_rate": null,
+    "persisted_report_integrity": null,
+    "provider_calls": 0,
+    "provider_api_errors": null,
+    "token_usage_call_count": 0,
+    "total_observed_tokens": null,
+    "provisional_score_pairs": 0,
+    "provisional_mae": null,
+    "provisional_quadratic_kappa": null,
+    "human_reviewed_score_pairs": 0,
+    "human_reviewed_mae": null,
+    "human_reviewed_quadratic_kappa": null,
+    "score_p50_ms": null,
+    "score_p95_ms": null,
+    "graph_turn_p50_ms": null,
+    "graph_turn_p95_ms": null,
+    "provider_p50_ms": null,
+    "provider_p95_ms": null
+  },
+  "regressions": [
+    {
+      "test": "test_scorecard_validation[{\"technical_correctness_rating\": 8, \"feedback\": \"Synthetic feedback\", \"requires_followup\": false}-8]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[{\"technical_correctness_rating\": true, \"feedback\": \"Synthetic feedback\", \"requires_followup\": false}-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[{\"technical_correctness_rating\": 0, \"feedback\": \"Synthetic feedback\", \"requires_followup\": false}-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[{\"technical_correctness_rating\": 11, \"feedback\": \"Synthetic feedback\", \"requires_followup\": false}-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[{\"technical_correctness_rating\": 4.5, \"feedback\": \"Synthetic feedback\", \"requires_followup\": false}-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[{\"technical_correctness_rating\": 8, \"feedback\": \"Synthetic feedback\", \"requires_followup\": \"false\"}-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[{-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_validation[[]-None]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_metrics_use_measured_pairs_and_preserve_missing_values",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_fixture_inventory_and_split_isolation",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.002
+    },
+    {
+      "test": "test_scripted_replay_captures_model_routes_and_question_context",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.541
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-1]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.033
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-2]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.033
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-3]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.032
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-4]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.029
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-8]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.028
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-9]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.031
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-10]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.03
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-11]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.032
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-15]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.033
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-16]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.031
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-17]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.031
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-18]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.031
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-5]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.03
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-6]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.032
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-7]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.034
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-12]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.03
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-13]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.031
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-14]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.03
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-19]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.034
+    },
+    {
+      "test": "test_each_scenario_is_replayable_with_mocked_routes[scenario-20]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.03
+    },
+    {
+      "test": "test_scorecard_rejects_type_coercion[8]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_rejects_type_coercion[True]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_rejects_type_coercion[8.0]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_rejects_invalid_fields[patch0]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_rejects_invalid_fields[patch1]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_rejects_invalid_fields[patch2]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_duplicate_rating_field_is_rejected",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.001
+    },
+    {
+      "test": "test_scorecard_accepts_valid_bounded_retry[invalid]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.023
+    },
+    {
+      "test": "test_scorecard_accepts_valid_bounded_retry[first_reply1]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.024
+    },
+    {
+      "test": "test_provider_timeout_exhaustion_is_unscored_and_preserves_previous_turn",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.023
+    },
+    {
+      "test": "test_follow_up_cap_context_and_competency_weights",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.028
+    },
+    {
+      "test": "test_concurrent_duplicate_requests_score_one_answer",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.026
+    },
+    {
+      "test": "test_turn_identity_distinguishes_replay_from_a_new_answer",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.024
+    },
+    {
+      "test": "test_audio_replay_does_not_retranscribe_or_rescore",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.024
+    },
+    {
+      "test": "test_fastapi_routes_enforce_event_and_turn_contracts",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.043
+    },
+    {
+      "test": "test_system_event_finalizes_once_and_preserves_completed_turns[timeout]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.024
+    },
+    {
+      "test": "test_system_event_finalizes_once_and_preserves_completed_turns[termination]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.022
+    },
+    {
+      "test": "test_system_event_finalizes_once_and_preserves_completed_turns[proctoring]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.025
+    },
+    {
+      "test": "test_system_event_finalizes_once_and_preserves_completed_turns[deadline]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.022
+    },
+    {
+      "test": "test_finalization_retry_after_commit_failure_reuses_evaluation",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.023
+    },
+    {
+      "test": "test_question_remains_available_if_tts_fails",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.041
+    },
+    {
+      "test": "test_start_replays_the_original_response_until_the_first_answer",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.028
+    },
+    {
+      "test": "test_timeout_preserves_staged_assessment_after_question_provider_failure",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.022
+    },
+    {
+      "test": "test_cached_question_audio_regenerates_without_changing_interview_state",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.088
+    },
+    {
+      "test": "test_recovery_endpoint_does_not_return_internal_plan_or_scores",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.035
+    },
+    {
+      "test": "test_timeout_is_not_scored",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.021
+    },
+    {
+      "test": "test_invalid_json_is_unscored",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.023
+    },
+    {
+      "test": "test_out_of_range_rating_is_rejected[-1]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.023
+    },
+    {
+      "test": "test_out_of_range_rating_is_rejected[11]",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.025
+    },
+    {
+      "test": "test_follow_up_increments_counter",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.102
+    },
+    {
+      "test": "test_duplicate_submission_is_idempotent",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.031
+    },
+    {
+      "test": "test_failed_turn_preserves_alignment",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.028
+    },
+    {
+      "test": "test_failed_start_keeps_link_retryable",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.039
+    },
+    {
+      "test": "test_provider_failure_can_be_retried_once",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.041
+    },
+    {
+      "test": "test_session_recovers_after_worker_restart",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.036
+    },
+    {
+      "test": "test_report_retains_the_successful_answer_after_failure",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.046
+    },
+    {
+      "test": "test_report_normal_completion_persists_score_and_transcript",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.041
+    }
+  ],
+  "integration": [
+    {
+      "test": "test_worker_restart_preserves_question_duration_order_and_report",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 4.269
+    },
+    {
+      "test": "test_workers_serialize_concurrent_submissions_without_open_llm_transactions",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.47
+    },
+    {
+      "test": "test_expired_and_stale_owners_cannot_overwrite_or_release_new_claim",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.222
+    },
+    {
+      "test": "test_failed_final_report_transaction_can_reuse_checkpoint",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.308
+    },
+    {
+      "test": "test_recovery_after_question_provider_timeout",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.376
+    },
+    {
+      "test": "test_expiration_sweep_finalizes_without_scoring_or_deleting",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.22
+    },
+    {
+      "test": "test_unknown_token_and_foreign_turn_cannot_access_session",
+      "outcome": "passed",
+      "detail": "",
+      "seconds": 0.213
+    },
+    {
+      "test": "test_redis_cache_loss_leaves_postgres_session_unchanged",
+      "outcome": "skipped",
+      "detail": "Isolated Redis was not configured",
+      "seconds": 0.203
+    }
+  ],
+  "mocked_metrics": {
+    "report_integrity_checks": 2,
+    "report_integrity_pass_rate": 1
+  },
+  "score_runs": [],
+  "scenario_turns": [],
+  "scenario_runs": [],
+  "provider_calls": []
+}

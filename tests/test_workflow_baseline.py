@@ -3,10 +3,6 @@ import json
 import pytest
 
 
-def known_failure(reason):
-    return pytest.mark.xfail(strict=True, raises=AssertionError, reason=reason)
-
-
 def score(value=8, followup=False):
     return json.dumps(dict(technical_correctness_rating=value, feedback="Synthetic feedback",
                            requires_followup=followup))
@@ -45,7 +41,7 @@ def test_follow_up_increments_counter(app):
     app.seed()
     app.provider.replies[:] = [score(followup=True), "What about a second call?"]
     app.answer()
-    assert app.manager.get_state(app.session_id)["follow_up_count"] == 1
+    assert app.repository.get_state(app.session_id)["follow_up_count"] == 1
 
 
 def test_duplicate_submission_is_idempotent(app):
@@ -53,7 +49,7 @@ def test_duplicate_submission_is_idempotent(app):
     app.provider.replies[:] = [score(), "Next question?"]
     first = app.answer(turn_id=turn_id)
     assert app.answer(turn_id=turn_id) == first
-    turns = app.manager.get_state(app.session_id)["turns"]
+    turns = app.repository.get_state(app.session_id)["turns"]
     assert sum(turn["evaluation"] is not None for turn in turns.values()) == 1
     assert len(app.provider.calls) == 2
 
@@ -63,7 +59,7 @@ def test_failed_turn_preserves_alignment(app):
     app.provider.replies[:] = [RuntimeError("synthetic provider failure")]
     with pytest.raises(app.HTTPError) as error:
         app.answer()
-    state = app.manager.get_state(app.session_id)
+    state = app.repository.get_state(app.session_id)
     assert error.value.status_code == 503
     assert state["turns"][turn_id]["answer"] is None
     assert state["turns"][turn_id]["evaluation"] is None
@@ -75,7 +71,7 @@ def test_failed_start_keeps_link_retryable(app):
         app.start()
     assert error.value.status_code == 503
     assert not app.row.is_used
-    assert app.manager.get_state(app.session_id) is None
+    assert app.repository.get_state(app.session_id) is None
     app.provider.replies[:] = ["{}", "{}", "Synthetic match",
                                '{"competencies":["A","B","C","D","E"]}', "First question?"]
     assert app.start()["status"] == "success"
@@ -92,17 +88,17 @@ def test_provider_failure_can_be_retried_once(app):
         app.answer("Changed while the first assessment is staged.")
     assert different.value.status_code == 409
     assert app.answer()["status"] == "success"
-    assert sum(turn["answer"] is not None for turn in app.manager.get_state(app.session_id)["turns"].values()) == 1
+    assert sum(turn["answer"] is not None for turn in app.repository.get_state(app.session_id)["turns"].values()) == 1
     assert sum(call.get("response_format") is not None for call in app.provider.calls) == 1
     assert app.answer("Second answer.")["status"] == "terminated"
 
 
-@known_failure("An active session cannot resume after the process-local state is lost")
 def test_session_recovers_after_worker_restart(app):
     app.seed()
     app.provider.replies[:] = [score(), "Next question?", score()]
     next_turn = app.answer()["turn_id"]
-    app.manager.sessions.clear()
+    app.restart()
+    assert app.workflow.resume(app.session_id, app.db)["turn_id"] == next_turn
     try:
         response = app.answer(turn_id=next_turn)
     except app.HTTPError as error:

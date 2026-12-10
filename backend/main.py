@@ -1,42 +1,44 @@
-from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Form, BackgroundTasks, status
+from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Form, BackgroundTasks, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from .database import engine, Base, get_db
+from .db_migrations import upgrade
 from . import models, schemas, auth
 import uuid
 import os
 import asyncio
+import logging
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timedelta, timezone
 
-# Create DB tables
-Base.metadata.create_all(bind=engine)
+def finalize_expired_interviews():
+    with Session(engine) as db:
+        interview_workflow.expire_due(db)
 
-async def cleanup_old_sessions():
-    """Background task to delete sessions older than 5 days"""
+
+async def sweep_expired_interviews():
     while True:
         try:
-            # We must create a new database session in this thread/coroutine
-            db = next(get_db())
-            cutoff_date = datetime.now(timezone.utc) - timedelta(days=5)
-            # Delete sessions older than 5 days
-            db.query(models.CandidateSession).filter(
-                models.CandidateSession.created_at < cutoff_date
-            ).delete()
-            db.commit()
-            db.close()
-        except Exception as e:
-            print(f"Error in cleanup task: {e}")
-        
-        # Sleep for 24 hours (86400 seconds)
-        await asyncio.sleep(86400)
+            await asyncio.to_thread(finalize_expired_interviews)
+        except Exception:
+            logging.getLogger(__name__).warning("Could not finalize expired interviews; will retry")
+        await asyncio.sleep(30)
 
-app = FastAPI(title="AI Interview Platform API")
 
-@app.on_event("startup")
-async def startup_event():
-    # Start the background task
-    asyncio.create_task(cleanup_old_sessions())
+@asynccontextmanager
+async def lifespan(app):
+    await asyncio.to_thread(upgrade, engine, Base.metadata)
+    sweeper = asyncio.create_task(sweep_expired_interviews())
+    try:
+        yield
+    finally:
+        sweeper.cancel()
+        with suppress(asyncio.CancelledError):
+            await sweeper
+
+
+app = FastAPI(title="AI Interview Platform API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -142,13 +144,16 @@ def get_session(session_id: str, db: Session = Depends(get_db)):
 
 from pydantic import BaseModel
 from typing import Literal
-from .agents.manager import state_manager
 from .agents.graph import interview_graph
 from .services import stt_engine, tts_engine
 from .services.interview import InterviewWorkflow
+from .services.interview_repository import PostgresInterviewRepository
+from .services.question_audio import QuestionAudio
 
 interview_workflow = InterviewWorkflow(
-    state_manager, interview_graph, models.CandidateSession, stt_engine, tts_engine
+    PostgresInterviewRepository(models.CandidateSession.__table__),
+    interview_graph, models.CandidateSession, stt_engine,
+    QuestionAudio.from_url(tts_engine, os.getenv("REDIS_URL")),
 )
 
 
@@ -168,6 +173,11 @@ class AnswerRequest(BaseModel):
 class InterviewEventRequest(BaseModel):
     session_id: str
     event: Literal["timeout", "termination"]
+
+
+class ResumePendingRequest(BaseModel):
+    session_id: str
+    turn_id: str
 
 import PyPDF2
 from io import BytesIO
@@ -213,6 +223,24 @@ def submit_audio_answer(
 @app.post("/interview/event")
 def record_interview_event(req: InterviewEventRequest, db: Session = Depends(get_db)):
     return interview_workflow.event(req.session_id, req.event, db)
+
+
+@app.get("/session/{session_id}/resume")
+def resume_interview(session_id: str, response: Response, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    return interview_workflow.resume(session_id, db)
+
+
+@app.post("/interview/resume-pending")
+def resume_pending_answer(req: ResumePendingRequest, response: Response, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    return interview_workflow.resume_pending(req.session_id, req.turn_id, db)
+
+
+@app.get("/session/{session_id}/audio/{turn_id}")
+def get_question_audio(session_id: str, turn_id: str, db: Session = Depends(get_db)):
+    return Response(interview_workflow.question_audio(session_id, turn_id, db),
+                    media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 class ProctorFramePayload(BaseModel):
     session_id: str

@@ -1,17 +1,19 @@
 from copy import deepcopy
-from datetime import datetime, timezone
-from time import monotonic
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from threading import Lock
 from types import SimpleNamespace as NS
 from typing import Literal
 
 import pytest
-from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from backend import schemas
-from backend.agents.manager import InterviewStateManager
 from backend.services.interview import InterviewWorkflow, new_turn
+from backend.services.interview_repository import InterviewClaim, InterviewSnapshot
+from backend.services.question_audio import QuestionAudio
 from evaluation.source import completion, graph_namespace, source_namespace
 
 
@@ -57,6 +59,46 @@ class DB:
         vars(self.row).update(deepcopy(self.saved))
 
 
+class FakeRepository:
+    """Simulates durable responses for unit tests. PostgreSQL claims are tested separately."""
+
+    def __init__(self, session_id, storage=None):
+        self.session_id = session_id
+        self.storage = storage if storage is not None else {}
+        self.lock = Lock()
+
+    def read(self, db, session_id):
+        return deepcopy(self.storage.get(session_id))
+
+    def get_state(self, session_id):
+        snapshot = self.storage.get(session_id)
+        return snapshot.state if snapshot else None
+
+    @contextmanager
+    def claim(self, db, session_id, *, create=False, wait_seconds=None):
+        with self.lock:
+            snapshot = self.read(db, session_id)
+            if snapshot is None and create and session_id == self.session_id:
+                snapshot = InterviewSnapshot(None, 0, None)
+                self.storage[session_id] = snapshot
+            if snapshot is None:
+                yield None
+            else:
+                yield InterviewClaim(snapshot.state, snapshot.version, snapshot.expires_at, session_id, "mock")
+
+    def save(self, db, claim, state, *, started_at=None, expires_at=None):
+        if vars(db.row) != db.saved:
+            try:
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+        claim.version += 1
+        claim.state = state
+        claim.expires_at = expires_at or claim.expires_at
+        self.storage[claim.session_id] = InterviewSnapshot(deepcopy(state), claim.version, claim.expires_at)
+
+
 @pytest.fixture
 def app(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
@@ -64,8 +106,8 @@ def app(tmp_path, monkeypatch):
     audio_dir.mkdir(parents=True)
     provider = Provider()
     graph = graph_namespace(provider, compiled=True)["interview_graph"]
-    manager = InterviewStateManager()
     session_id = "synthetic-session"
+    repository = FakeRepository(session_id)
     row = NS(created_at=datetime.now(timezone.utc), is_used=False,
              job_description="Assess synthetic Python skills.", status="PENDING",
              transcript=None, final_score=None, trust_score=100.0, proctor_flags=[])
@@ -82,18 +124,20 @@ def app(tmp_path, monkeypatch):
         audio_paths.append(path)
         return "The list is allocated once."
 
-    workflow = InterviewWorkflow(manager, graph, NS(session_id=None), NS(transcribe_audio=transcribe),
-                                 NS(generate_audio=synthesize))
+    audio = QuestionAudio(NS(generate_audio=synthesize))
+    workflow = InterviewWorkflow(repository, graph, NS(session_id=None), NS(transcribe_audio=transcribe), audio)
     web_app = FastAPI()
     bindings = dict(
         app=web_app, interview_workflow=workflow, Session=object, UploadFile=UploadFile, schemas=schemas,
         BaseModel=BaseModel, Literal=Literal, Form=Form, Depends=Depends, File=File, get_db=lambda: db,
+        Response=Response,
     )
     api = source_namespace(
         "backend/main.py", bindings,
         lambda node: getattr(node, "name", None) in {
             "start_interview", "submit_answer", "submit_audio_answer", "record_interview_event",
             "log_proctoring_data", "StartInterviewRequest", "AnswerRequest", "InterviewEventRequest",
+            "resume_interview", "resume_pending_answer", "get_question_audio", "ResumePendingRequest",
         },
     )
 
@@ -102,8 +146,8 @@ def app(tmp_path, monkeypatch):
         state = dict(session_id=session_id, job_description=row.job_description, status="IN_PROGRESS",
                      competencies=list(competencies), competency_index=0, follow_up_count=0,
                      turns={turn["turn_id"]: turn}, active_turn_id=turn["turn_id"], responses={},
-                     pending_attempt=None, deadline=monotonic() + 2400)
-        manager.save(session_id, state)
+                     pending_attempt=None)
+        repository.storage[session_id] = InterviewSnapshot(state, 1, datetime.now(timezone.utc) + timedelta(minutes=40))
         row.is_used = True
         row.status = "IN_PROGRESS"
         db.commit()
@@ -116,10 +160,17 @@ def app(tmp_path, monkeypatch):
 
     def answer(text="The list is allocated once.", *, turn_id=...):
         if turn_id is ...:
-            state = manager.get_state(session_id)
+            state = app.repository.get_state(session_id)
             turn_id = state["active_turn_id"] if state else "unavailable"
         return api["submit_answer"](NS(session_id=session_id, turn_id=turn_id, answer_text=text), db)
 
-    return NS(provider=provider, manager=manager, row=row, db=db, seed=seed,
-              start=start, answer=answer, session_id=session_id, api=api, workflow=workflow,
-              HTTPError=HTTPException, audio_paths=audio_paths, http=TestClient(web_app))
+    def restart():
+        replacement = FakeRepository(session_id, app.repository.storage)
+        worker = InterviewWorkflow(replacement, graph, NS(session_id=None), NS(transcribe_audio=transcribe), audio)
+        app.repository, app.workflow = replacement, worker
+        api["interview_workflow"] = worker
+
+    app = NS(provider=provider, repository=repository, row=row, db=db, seed=seed,
+             start=start, answer=answer, session_id=session_id, api=api, workflow=workflow,
+             restart=restart, HTTPError=HTTPException, audio_paths=audio_paths, http=TestClient(web_app))
+    return app

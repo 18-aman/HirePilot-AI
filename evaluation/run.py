@@ -121,7 +121,7 @@ def replay(client, graph, fixture):
                 turn = {
                     "turn_id": turn_id, "competency": state["competencies"][state["competency_index"]],
                     "parent_turn_id": parent_turn_id, "question": scripted["question"],
-                    "answer": scripted["answer"],
+                    "answer": scripted["answer"], "position": index,
                 }
                 state["turns"][turn_id] = turn
                 assessed = graph.invoke({**state, "active_turn_id": turn_id, "phase": "ASSESS"})
@@ -211,6 +211,8 @@ def write_reports(output, report):
             writer.writerow(["live", name, value, status, report["live_status"]])
         for row in report["regressions"]:
             writer.writerow(["mocked", row["test"], row["seconds"], row["outcome"], row["detail"]])
+        for row in report.get("integration", []):
+            writer.writerow(["integration", row["test"], row["seconds"], row["outcome"], row["detail"]])
         for name, value in report["mocked_metrics"].items():
             writer.writerow(["mocked_summary", name, value,
                              "unavailable" if value is None else "measured", "Test fixtures"])
@@ -248,6 +250,11 @@ def write_reports(output, report):
     for row in report["regressions"]:
         detail = row["detail"].splitlines()[0] if row["detail"] else ""
         lines.append(f"- **{row['outcome']}** `{row['test']}` {detail}")
+    if report.get("integration"):
+        lines += ["", "## Isolated service integration", ""]
+        for row in report["integration"]:
+            detail = row["detail"].splitlines()[0] if row["detail"] else ""
+            lines.append(f"- **{row['outcome']}** `{row['test']}` {detail}")
     lines += ["", "See the JSON report for run settings, fixture IDs, provider calls, and source hashes.", ""]
     (output / "baseline.md").write_text("\n".join(lines), encoding="utf-8")
 
@@ -257,6 +264,7 @@ def main():
     parser.add_argument("--split", choices=["development", "heldout"], required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--pytest-xml", type=Path)
+    parser.add_argument("--integration-xml", type=Path)
     parser.add_argument("--annotations", type=Path)
     parser.add_argument("--review-report", type=Path, help="Apply reviews to an existing JSON run")
     parser.add_argument("--repeats", type=int, default=3)
@@ -300,10 +308,13 @@ def main():
                 calls = client.calls
                 status = "completed_with_errors" if any(row["error"] for row in scores + turns + calls) else "completed"
     files = ["backend/agents/prompts.py", "backend/agents/graph.py", "backend/main.py",
-             "backend/agents/manager.py", "backend/agents/scorecards.py", "backend/services/interview.py",
+             "backend/agents/scorecards.py", "backend/services/interview.py",
+             "backend/services/interview_repository.py", "backend/services/question_audio.py",
+             "backend/migrations/0001_interview_states.sql", "backend/db_migrations.py", "backend/orm.py",
              "evaluation/metrics.py", "evaluation/run.py",
              "evaluation/source.py", "tests/conftest.py", "tests/test_workflow_baseline.py",
-             "tests/test_evaluation.py", "tests/test_interview_integrity.py",
+             "tests/test_evaluation.py", "tests/test_interview_integrity.py", "tests/test_recovery.py",
+             "tests/integration/test_persistent_sessions.py",
              *(f"evaluation/fixtures/{args.split}/{kind}.json" for kind in ("cases", "scenarios"))]
     installed = {dist.metadata["Name"].lower(): dist.version for dist in importlib.metadata.distributions()}
     regressions = regression_results(args.pytest_xml)
@@ -314,7 +325,8 @@ def main():
         created_at_utc=datetime.now(timezone.utc).isoformat(), split=args.split, model=MODEL,
         live_status=status, python=platform.python_version(),
         versions={package: installed.get(package)
-                  for package in ("fastapi", "groq", "langgraph", "pydantic", "pytest")},
+                  for package in ("fastapi", "groq", "langgraph", "pydantic", "pytest",
+                                  "redis", "sqlalchemy", "psycopg2-binary")},
         settings=dict(repeats=args.repeats, provider_timeout_seconds=45, provider_retries=0,
                       model_sampling="production call arguments and provider defaults",
                       annotation_sha256=None),
@@ -322,6 +334,7 @@ def main():
         fixtures=dict(cases=[case["id"] for case in cases], scenarios=[case["id"] for case in scenarios]),
         metrics=summarize(scores, turns, sessions, calls),
         regressions=regressions,
+        integration=regression_results(args.integration_xml),
         mocked_metrics=dict(report_integrity_checks=len(report_checks),
                             report_integrity_pass_rate=average(report_checks)),
         score_runs=scores, scenario_turns=turns, scenario_runs=sessions, provider_calls=calls,

@@ -1,0 +1,13 @@
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: hirepilot_test
+      POSTGRES_USER: hirepilot_test
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:55475:5432"
+  redis:
+    image: redis:7
+    ports:
+      - "127.0.0.1:56379:6379"

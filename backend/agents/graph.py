@@ -101,7 +101,7 @@ def generate_question(state: InterviewState):
         "candidate_profile": state.get("candidate_profile", {}),
         "history": [
             {key: turn[key] for key in ("turn_id", "competency", "question", "answer")}
-            for turn in turns.values() if turn["answer"] is not None
+            for turn in sorted(turns.values(), key=lambda item: item["position"]) if turn["answer"] is not None
         ],
     }
     response = groq_client.chat.completions.create(

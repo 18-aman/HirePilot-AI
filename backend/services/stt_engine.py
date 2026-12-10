@@ -1,9 +1,7 @@
-import os
-import httpx
 from groq import Groq
 
 # Initialize the model using Groq API for ultra-fast Whisper STT
-groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"), http_client=httpx.Client(verify=False))
+groq_client = Groq(max_retries=0, timeout=25)
 
 def transcribe_audio(audio_path: str) -> str:
     """

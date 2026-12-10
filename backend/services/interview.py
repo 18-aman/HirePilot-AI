@@ -1,16 +1,18 @@
-import asyncio
 import hashlib
 import json
 import shutil
 import tempfile
 import uuid
-from contextlib import suppress
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from math import ceil
 from pathlib import Path
 from statistics import mean
-from time import monotonic
+from urllib.parse import quote
 
 from fastapi import HTTPException
+
+from .interview_repository import InterviewLeaseConflict
 
 
 LEGACY_TIMEOUTS = {
@@ -22,10 +24,10 @@ INTERVIEW_DURATION_SECONDS = 40 * 60
 AUDIO_SUFFIXES = {".wav", ".webm", ".ogg", ".mp4", ".m4a", ".mp3"}
 
 
-def new_turn(question, competency, parent_turn_id=None):
+def new_turn(question, competency, parent_turn_id=None, position=1):
     return {
         "turn_id": str(uuid.uuid4()), "competency": competency, "question": question,
-        "parent_turn_id": parent_turn_id, "answer": None, "evaluation": None,
+        "parent_turn_id": parent_turn_id, "position": position, "answer": None, "evaluation": None,
         "status": "pending", "evaluation_error": None,
     }
 
@@ -38,12 +40,12 @@ def assessed_turn(attempt):
 
 
 class InterviewWorkflow:
-    def __init__(self, manager, graph, session_model, stt, tts):
-        self.manager = manager
+    def __init__(self, repository, graph, session_model, stt, audio):
+        self.repository = repository
         self.graph = graph
         self.session_model = session_model
         self.stt = stt
-        self.tts = tts
+        self.audio = audio
 
     def _row(self, db, session_id):
         row = db.query(self.session_model).filter(self.session_model.session_id == session_id).first()
@@ -51,88 +53,134 @@ class InterviewWorkflow:
             raise HTTPException(404, "Session not found")
         return row
 
-    @staticmethod
-    def _commit(db):
+    @contextmanager
+    def _claim(self, db, session_id, **options):
         try:
-            db.commit()
-        except Exception:
-            db.rollback()
-            raise
+            with self.repository.claim(db, session_id, **options) as claim:
+                yield claim
+        except InterviewLeaseConflict as exc:
+            raise HTTPException(503, "Another request is processing this interview. Retry shortly.",
+                                headers={"Retry-After": "2"}) from exc
 
-    def _audio_url(self, turn):
-        async def synthesize():
-            return await asyncio.wait_for(self.tts.generate_audio(turn["question"]), timeout=12)
-
-        source = None
-        name = f"{turn['turn_id']}.mp3"
+    def _session_info(self, db, session_id):
         try:
-            source = Path(asyncio.run(synthesize()))
-            shutil.move(source, Path("backend/static/audio") / name)
-        except Exception:
-            # The candidate can proceed using the text question.
-            return None
+            row = self._row(db, session_id)
+            return row.is_used, row.status, row.created_at, row.job_description
         finally:
-            if source is not None:
-                with suppress(OSError):
-                    source.unlink(missing_ok=True)
-        return f"/static/audio/{name}"
+            db.rollback()
 
-    def _question_response(self, turn):
+    @staticmethod
+    def _invitation_valid(created):
+        if created is not None:
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) >= created + timedelta(hours=24):
+                raise HTTPException(410, "This interview link has expired.")
+
+    @staticmethod
+    def _question_response(session_id, turn):
         return {"status": "success", "turn_id": turn["turn_id"], "question": turn["question"],
-                "audio_url": self._audio_url(turn)}
+                "audio_url": f"/session/{quote(session_id, safe='')}/audio/{turn['turn_id']}"}
+
+    def _without_snapshot(self, db, session_id, *, allow_ready=False):
+        used, status, created, _ = self._session_info(db, session_id)
+        if status in FINAL_STATUSES:
+            return self._terminal()
+        if used:
+            raise HTTPException(410, "This interview started before session recovery was available.")
+        self._invitation_valid(created)
+        if allow_ready:
+            return {"status": "ready"}
+        raise HTTPException(404, "Session not found")
+
+    def resume(self, session_id, db):
+        snapshot = self.repository.read(db, session_id)
+        if snapshot is None or snapshot.state is None:
+            return self._without_snapshot(db, session_id, allow_ready=True)
+        state = snapshot.state
+        if state["status"] == "TERMINATED":
+            return self._terminal(state["terminal_reason"])
+        remaining = ceil((snapshot.expires_at - datetime.now(timezone.utc)).total_seconds())
+        if remaining <= 0:
+            return self.event(session_id, "timeout", db)
+        turn = state["turns"][state["active_turn_id"]]
+        return {
+            **self._question_response(session_id, turn),
+            "expires_at": snapshot.expires_at.isoformat(),
+            "remaining_seconds": remaining,
+            "pending_submission": state["pending_attempt"] is not None,
+            "completed_turns": [
+                {key: previous[key] for key in ("turn_id", "question", "answer")}
+                for previous in sorted(state["turns"].values(), key=lambda item: item["position"])
+                if previous["answer"] is not None
+            ],
+        }
+
+    def question_audio(self, session_id, turn_id, db):
+        snapshot = self.repository.read(db, session_id)
+        if snapshot is None or snapshot.state is None or turn_id not in snapshot.state["turns"]:
+            raise HTTPException(404, "Question not found")
+        if snapshot.state["status"] == "TERMINATED" or snapshot.expires_at <= datetime.now(timezone.utc):
+            raise HTTPException(410, "The interview is no longer active.")
+        try:
+            return self.audio.render(session_id, snapshot.state["turns"][turn_id])
+        except Exception as exc:
+            raise HTTPException(503, "Question audio is unavailable. You can use the text question.") from exc
+
+    def resume_pending(self, session_id, turn_id, db):
+        return self._answer(session_id, turn_id, None, None, db)
 
     def start(self, req, db):
         payload = json.dumps([req.name, req.email, req.resume_text]).encode()
         start_key = hashlib.sha256(payload).hexdigest()
-        with self.manager.lock(req.session_id):
-            row = self._row(db, req.session_id)
-            if row.is_used:
-                state = self.manager.get_state(req.session_id)
+        with self._claim(db, req.session_id, create=True) as claim:
+            if claim is None:
+                raise HTTPException(404, "Session not found")
+            used, _, created, job_description = self._session_info(db, req.session_id)
+            if used:
+                state = claim.state
                 if (state and state["status"] == "IN_PROGRESS" and state.get("start_key") == start_key
-                        and monotonic() < state["deadline"]):
+                        and datetime.now(timezone.utc) < claim.expires_at):
                     return state["start_response"]
                 raise HTTPException(403, "This interview link has already been used.")
-            if row.created_at:
-                created = row.created_at
-                if created.tzinfo is None:
-                    created = created.replace(tzinfo=timezone.utc)
-                if datetime.now(timezone.utc) > created + timedelta(hours=24):
-                    raise HTTPException(410, "This interview link has expired.")
+            self._invitation_valid(created)
 
             try:
                 state = self.graph.invoke({
                     "phase": "START", "session_id": req.session_id, "resume_text": req.resume_text,
-                    "job_description": row.job_description, "turns": {}, "follow_up_count": 0,
+                    "job_description": job_description, "turns": {}, "follow_up_count": 0,
                 })
             except Exception as exc:
                 raise HTTPException(503, "Interview setup failed. You can retry this link.") from exc
 
             turn = new_turn(state["current_question"], state["target_competency"])
-            response = {**self._question_response(turn), "match_analysis": state["match_analysis"]}
+            started_at = datetime.now(timezone.utc)
+            expires_at = started_at + timedelta(seconds=INTERVIEW_DURATION_SECONDS)
+            response = {**self._question_response(req.session_id, turn), "match_analysis": state["match_analysis"],
+                        "expires_at": expires_at.isoformat()}
             state.update(turns={turn["turn_id"]: turn}, active_turn_id=turn["turn_id"],
                          responses={}, pending_attempt=None, status="IN_PROGRESS",
-                         deadline=monotonic() + INTERVIEW_DURATION_SECONDS,
                          start_key=start_key, start_response=response)
+            row = self._row(db, req.session_id)
             row.name = req.name
             row.resume_text = req.resume_text
             row.is_used = True
             row.status = "IN_PROGRESS"
-            self._commit(db)
-            self.manager.save(req.session_id, state)
+            self.repository.save(db, claim, state, started_at=started_at, expires_at=expires_at)
             return response
 
     @staticmethod
     def _terminal(reason=None):
         return {"status": "terminated", "reason": reason, "message": "Interview complete."}
 
-    def _finalize(self, db, row, state, reason):
+    def _finalize(self, row, state, reason):
         transcript = []
         primary_scores = {}
         turns = state["turns"]
         if state["pending_attempt"] is not None:
             staged = assessed_turn(state["pending_attempt"])
             turns = {**turns, staged["turn_id"]: staged}
-        for turn in turns.values():
+        for turn in sorted(turns.values(), key=lambda item: item["position"]):
             entry = dict(turn)
             if turn["status"] == "pending":
                 entry["status"] = "unanswered"
@@ -145,35 +193,57 @@ class InterviewWorkflow:
         row.status = "COMPLETED" if complete else "INCOMPLETE"
         row.final_score = f"{mean(primary_scores.values()):.1f}/10" if primary_scores else "N/A"
         row.transcript = transcript
-        self._commit(db)
         state.update(turns=turns, status="TERMINATED", terminal_reason=reason, pending_attempt=None)
         return self._terminal(reason)
 
-    def event(self, session_id, event, db):
-        with self.manager.lock(session_id):
-            row = self._row(db, session_id)
-            state = self.manager.get_state(session_id)
-            if row.status in FINAL_STATUSES:
-                return self._terminal(state.get("terminal_reason") if state else None)
-            if not state:
-                raise HTTPException(404, "Session not found")
-            return self._finalize(db, row, state, event)
+    def event(self, session_id, event, db, *, wait_seconds=None):
+        with self._claim(db, session_id, wait_seconds=wait_seconds) as claim:
+            if claim is None or claim.state is None:
+                return self._without_snapshot(db, session_id)
+            state = claim.state
+            if state["status"] == "TERMINATED":
+                return self._terminal(state["terminal_reason"])
+            response = self._finalize(self._row(db, session_id), state, event)
+            self.repository.save(db, claim, state)
+            return response
+
+    def expire_due(self, db):
+        for session_id in self.repository.due_sessions(db):
+            try:
+                self.event(session_id, "timeout", db, wait_seconds=0)
+            except HTTPException as exc:
+                if exc.status_code != 503:
+                    raise
 
     def proctor(self, session_id, penalty, flags, db):
-        with self.manager.lock(session_id):
+        with self._claim(db, session_id) as claim:
             row = self._row(db, session_id)
-            state = self.manager.get_state(session_id)
+            state = claim.state if claim else None
             if row.status in FINAL_STATUSES:
-                return {**self._terminal(state.get("terminal_reason") if state else None),
-                        "trust_score": row.trust_score}
+                response = {**self._terminal(state.get("terminal_reason") if state else None),
+                            "trust_score": row.trust_score}
+                db.rollback()
+                return response
             if not state:
+                db.rollback()
                 raise HTTPException(404, "Session not found")
+            if claim.expires_at <= datetime.now(timezone.utc):
+                response = self._finalize(row, state, "timeout")
+                self.repository.save(db, claim, state)
+                return response
+            if not penalty and not flags:
+                response = {"status": "success", "trust_score": row.trust_score}
+                db.rollback()
+                return response
             row.trust_score = max(0.0, row.trust_score - penalty)
             row.proctor_flags = list(dict.fromkeys([*(row.proctor_flags or []), *flags]))
             if row.trust_score < 50:
-                return {**self._finalize(db, row, state, "proctoring"), "trust_score": row.trust_score}
-            self._commit(db)
-            return {"status": "success", "trust_score": row.trust_score}
+                response = self._finalize(row, state, "proctoring")
+            else:
+                response = {"status": "success"}
+            response["trust_score"] = row.trust_score
+            self.repository.save(db, claim, state)
+            return response
 
     def answer_text(self, session_id, turn_id, answer, db):
         answer = answer.strip()
@@ -182,7 +252,7 @@ class InterviewWorkflow:
         if not answer or answer.startswith("[SYSTEM]"):
             raise HTTPException(422, "A candidate answer is required. Use the event endpoint for interview events.")
         fingerprint = hashlib.sha256(answer.encode()).hexdigest()
-        return self._answer(session_id, turn_id, ("text", fingerprint), lambda: answer, db)
+        return self._answer(session_id, turn_id, ["text", fingerprint], lambda: answer, db)
 
     def answer_audio(self, session_id, turn_id, audio, db):
         fingerprint = hashlib.file_digest(audio.file, "sha256").hexdigest()
@@ -198,28 +268,34 @@ class InterviewWorkflow:
                     shutil.copyfileobj(audio.file, target)
                 return self.stt.transcribe_audio(str(path)).strip()
 
-        return self._answer(session_id, turn_id, ("audio", fingerprint), transcribe, db)
+        return self._answer(session_id, turn_id, ["audio", fingerprint], transcribe, db)
 
     def _answer(self, session_id, turn_id, key, read_answer, db):
         if not turn_id:
             raise HTTPException(422, "A turn ID is required.")
-        with self.manager.lock(session_id):
-            state = self.manager.get_state(session_id)
-            if not state:
-                raise HTTPException(404, "Session not found")
+        with self._claim(db, session_id) as claim:
+            if claim is None or claim.state is None:
+                return self._without_snapshot(db, session_id)
+            state = claim.state
             previous = state["responses"].get(turn_id)
             if previous:
-                if previous["key"] != key:
+                if key is not None and previous["key"] != key:
                     raise HTTPException(409, "This turn already has a different answer.")
                 return previous["response"]
             if state["status"] == "TERMINATED":
                 return self._terminal(state["terminal_reason"])
             if state["active_turn_id"] != turn_id:
                 raise HTTPException(409, "The submitted turn is no longer active.")
-            if monotonic() >= state["deadline"]:
-                return self._finalize(db, self._row(db, session_id), state, "timeout")
+            if claim.expires_at <= datetime.now(timezone.utc):
+                response = self._finalize(self._row(db, session_id), state, "timeout")
+                self.repository.save(db, claim, state)
+                return response
 
             pending = state["pending_attempt"]
+            if key is None:
+                if pending is None:
+                    raise HTTPException(409, "There is no staged submission for this turn.")
+                key = pending["key"]
             if pending and pending["key"] != key:
                 raise HTTPException(409, "This turn has a pending answer. Retry the original submission.")
             try:
@@ -232,30 +308,32 @@ class InterviewWorkflow:
                     assessment = self.graph.invoke({**state, "turns": turns, "phase": "ASSESS"})
                     evaluation = assessment["last_evaluation"]
                     pending = {"key": key, "turn": turn, "evaluation": evaluation}
-                    state["pending_attempt"] = pending
+                    state = {**state, "pending_attempt": pending}
+                    self.repository.save(db, claim, state)
 
                 evaluation = pending["evaluation"]
                 turn = assessed_turn(pending)
                 turns = {**state["turns"], turn_id: turn}
                 updated = self.graph.invoke({**state, "turns": turns, "phase": "NEXT",
                                              "last_evaluation": evaluation})
-            except HTTPException:
+            except (HTTPException, InterviewLeaseConflict):
                 raise
             except Exception as exc:
                 raise HTTPException(503, "This turn could not be processed. Retry the same turn.") from exc
 
-            updated.update(turns=turns, pending_attempt=None, status="IN_PROGRESS", deadline=state["deadline"])
+            updated.update(turns=turns, pending_attempt=None, status="IN_PROGRESS")
             if updated["route_token"] == "TERMINATE":
-                response = self._finalize(db, self._row(db, session_id), updated, "completed")
+                response = self._finalize(self._row(db, session_id), updated, "completed")
             else:
                 parent_id = turn_id if updated["route_token"] == "FOLLOW_UP" else None
-                next_turn = new_turn(updated["current_question"], updated["target_competency"], parent_id)
+                next_turn = new_turn(updated["current_question"], updated["target_competency"],
+                                     parent_id, position=len(turns) + 1)
                 turns[next_turn["turn_id"]] = next_turn
                 updated["active_turn_id"] = next_turn["turn_id"]
-                response = self._question_response(next_turn)
+                response = self._question_response(session_id, next_turn)
             response.update(evaluation=evaluation, answered_turn_id=turn_id)
             if key[0] == "audio":
                 response["transcript"] = turn["answer"]
             updated["responses"] = {**state["responses"], turn_id: {"key": key, "response": response}}
-            self.manager.save(session_id, updated)
+            self.repository.save(db, claim, updated)
             return response

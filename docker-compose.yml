@@ -11,6 +11,11 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ai_user} -d ${POSTGRES_DB:-interview_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   redis:
     image: redis:7
@@ -27,17 +32,17 @@ services:
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-ai_user}:${POSTGRES_PASSWORD:-ai_password}@db:5432/${POSTGRES_DB:-interview_db}
       - REDIS_URL=redis://redis:6379/0
+      - WEB_CONCURRENCY=${WEB_CONCURRENCY:-1}
       - GROQ_API_KEY=${GROQ_API_KEY}
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
     ports:
       - "8000:8000"
     command: >
       bash -c "apt-get update && apt-get install -y libgl1 libglib2.0-0 ffmpeg &&
       pip install --default-timeout=1000 --retries=10 --no-cache-dir -r requirements.txt &&
-      python -c 'from faster_whisper import WhisperModel; WhisperModel(\"small\", compute_type=\"int8\")' &&
-      uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload"
+      uvicorn backend.main:app --host 0.0.0.0 --port 8000"
 
 volumes:
   postgres_data:

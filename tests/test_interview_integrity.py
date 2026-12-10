@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
@@ -77,14 +78,14 @@ def test_follow_up_cap_context_and_competency_weights(app):
     app.answer("It may persist between calls.")
     second_assessment = json.loads(app.provider.calls[2]["messages"][-1]["content"])
     assert second_assessment["previous_answer"] == "I would check the shared list."
-    assert app.manager.get_state(app.session_id)["follow_up_count"] == 2
+    assert app.repository.get_state(app.session_id)["follow_up_count"] == 2
 
     app.answer("Use a sentinel and allocate inside.")
     advance_prompt = json.loads(app.provider.calls[5]["messages"][-1]["content"])
     assert advance_prompt["route"] == "CONTINUE"
     assert advance_prompt["target_competency"] == "copying"
     assert len(advance_prompt["history"]) == 3
-    assert app.manager.get_state(app.session_id)["follow_up_count"] == 0
+    assert app.repository.get_state(app.session_id)["follow_up_count"] == 0
 
     assert app.answer("The outer list is copied.")["status"] == "terminated"
     primary, probe_one, probe_two, other = app.row.transcript
@@ -108,7 +109,7 @@ def test_concurrent_duplicate_requests_score_one_answer(app):
         first, second = [future.result(timeout=10) for future in futures]
     assert first == second
     assert len(app.provider.calls) == 2
-    assert sum(turn["status"] == "scored" for turn in app.manager.get_state(app.session_id)["turns"].values()) == 1
+    assert sum(turn["status"] == "scored" for turn in app.repository.get_state(app.session_id)["turns"].values()) == 1
 
 
 def test_turn_identity_distinguishes_replay_from_a_new_answer(app):
@@ -174,7 +175,7 @@ def test_system_event_finalizes_once_and_preserves_completed_turns(app, event):
         )
         assert app.row.trust_score == 40
     elif event == "deadline":
-        app.manager.get_state(app.session_id)["deadline"] = 0
+        app.repository.storage[app.session_id].expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
         result = app.answer("Late answer.")
     else:
         result = app.api["record_interview_event"](SimpleNamespace(session_id=app.session_id, event=event), app.db)
@@ -209,14 +210,16 @@ def test_question_remains_available_if_tts_fails(app):
     async def failed_tts(question):
         raise TimeoutError("synthetic speech service timeout")
 
-    app.workflow.tts.generate_audio = failed_tts
+    app.workflow.audio.synthesizer.generate_audio = failed_tts
     app.provider.replies[:] = ["{}", "{}", "Synthetic match",
                                '{"competencies":["A","B","C","D","E"]}', "First question?", score(), "Next?"]
     start = app.start()
-    assert start["turn_id"] and start["question"] == "First question?" and start["audio_url"] is None
+    assert start["turn_id"] and start["question"] == "First question?"
+    assert app.http.get(start["audio_url"]).status_code == 503
     next_question = app.answer()
-    assert next_question["question"] == "Next?" and next_question["audio_url"] is None
-    assert app.manager.get_state(app.session_id)["turns"][start["turn_id"]]["status"] == "scored"
+    assert next_question["question"] == "Next?"
+    assert app.http.get(next_question["audio_url"]).status_code == 503
+    assert app.repository.get_state(app.session_id)["turns"][start["turn_id"]]["status"] == "scored"
 
 
 def test_start_replays_the_original_response_until_the_first_answer(app):

@@ -16,7 +16,23 @@ python -m pytest -q -rxX --junitxml=.venv/phase3-pytest.xml
 python -m evaluation.run --split development --pytest-xml .venv/phase3-pytest.xml --output .venv/eval-phase3
 ```
 
-The Phase 2 reports are archived in `evaluation/reports/development/` and `evaluation/reports/heldout/`. The Phase 3 comparison is in `evaluation/reports/phase3/`. To run the original regressions and surface the remaining restart defect as an ordinary failure, use `python -m pytest tests/test_workflow_baseline.py --runxfail --tb=short`.
+The Phase 2 reports are archived in `evaluation/reports/development/` and `evaluation/reports/heldout/`. The Phase 3 comparison is in `evaluation/reports/phase3/` and the current comparison is in `evaluation/reports/phase4/`.
+
+## Phase 4 storage tests
+
+Run the mocked suite with `python -m pytest -q -m "not integration" --junitxml=.venv/phase4-unit.xml`. The opt-in tests in `tests/integration/` connect only to the fixed synthetic PostgreSQL database and role on loopback, using a unique schema per case. They use synthetic language and speech providers. A Docker Compose file in that directory starts dedicated test services. Run Compose from that directory so the project's environment file is not loaded.
+
+```powershell
+Push-Location tests/integration
+docker compose -p hirepilot-phase4-test up -d
+Pop-Location
+$env:HIREPILOT_TEST_POSTGRES_PORT = "55475"
+$env:HIREPILOT_TEST_REDIS_PORT = "56379"
+python -m pytest -q -m integration -rs --junitxml=.venv/phase4-integration.xml
+python -m evaluation.run --split development --pytest-xml .venv/phase4-unit.xml --integration-xml .venv/phase4-integration.xml --output .venv/eval-phase4
+```
+
+The integration tests do not read a production connection URL. Set the PostgreSQL port only to a dedicated test cluster. Leave the Redis variable unset if an isolated Redis instance is unavailable.
 
 ## Live evaluation
 

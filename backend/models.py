@@ -1,6 +1,6 @@
 from sqlalchemy import Column, String, Text, DateTime, JSON, Boolean, Float
 from sqlalchemy.sql import func
-from .database import Base
+from .orm import Base
 
 class Recruiter(Base):
     __tablename__ = "recruiters"

@@ -2,6 +2,7 @@ const API_BASE_URL = "https://hirepilot-backend-jlaw.onrender.com";
 const urlParams = new URLSearchParams(window.location.search);
 const token = urlParams.get('token');
 let isInterviewRunning = false;
+let resumeAvailable = false;
 let activeTurnId = null;
 let isSubmitting = false;
 let isStartingRecording = false;
@@ -35,23 +36,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     return;
   }
   
-  // Auto-fill candidate email
   try {
-    const res = await fetch(API_BASE_URL + `/session/${token}`);
+    const res = await fetch(API_BASE_URL + `/session/${encodeURIComponent(token)}/resume`, { cache: 'no-store' });
+    const recovery = await res.json();
     
     if (res.status === 410 || res.status === 404 || res.status === 403) {
-      const errData = await res.json().catch(() => ({}));
-      document.getElementById('setup-view').innerHTML = `
-        <div class="glass-panel" style="max-width: 600px; margin: 0 auto; text-align: center; border-left: 4px solid var(--danger);">
-          <h2 style="color: var(--danger); margin-bottom: 1rem;">Access Denied</h2>
-          <p style="font-size: 1.1rem;">${errData.detail || "This interview link has expired or is invalid."}</p>
-        </div>
-      `;
-      return; // Stop execution
+      showClosedInterview(recovery.detail || "This interview link has expired or is invalid.");
+      return;
     }
-    
-    if (res.ok) {
-      const session = await res.json();
+
+    if (res.ok && recovery.status === 'terminated') {
+      showClosedInterview("This interview has ended.");
+      return;
+    }
+    if (res.ok && recovery.status === 'success') {
+      const form = document.getElementById('start-form');
+      form.noValidate = true;
+      for (const input of form.querySelectorAll('input')) input.disabled = true;
+      form.querySelector('button').innerText = "Resume Interview";
+      document.getElementById('setup-subtitle').innerText = "Your interview is in progress.";
+      resumeAvailable = true;
+    } else if (res.ok && recovery.status === 'ready') {
+      const invitation = await fetch(API_BASE_URL + `/session/${encodeURIComponent(token)}`, { cache: 'no-store' });
+      if (!invitation.ok) throw new Error("Could not load the invitation.");
+      const session = await invitation.json();
       const emailInput = document.getElementById('email');
       emailInput.value = session.email;
       if (session.role_name) {
@@ -84,11 +92,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 document.getElementById('start-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const btn = e.target.querySelector('button');
+  if (resumeAvailable) {
+    await resumeInterview(btn);
+    return;
+  }
   
   const name = document.getElementById('name').value;
   const email = document.getElementById('email').value;
   const fileInput = document.getElementById('resume-file');
-  const btn = e.target.querySelector('button');
   
   if (!fileInput.files.length) {
     alert("Please upload your resume (PDF)");
@@ -127,34 +139,7 @@ document.getElementById('start-form').addEventListener('submit', async (e) => {
       return;
     }
     
-    document.getElementById('setup-view').classList.add('hidden');
-    document.getElementById('interview-view').classList.remove('hidden');
-    
-    // Removed match_analysis from candidate chat
-    addChat("ai", data.question);
-    document.getElementById('current-question-text').innerText = data.question;
-    
-    isInterviewRunning = true;
-    activeTurnId = data.turn_id;
-    startProctoring();
-    
-    // Start 40-Minute Timer
-    document.getElementById('interview-timer').style.display = 'block';
-    timeRemaining = 40 * 60;
-    
-    interviewTimerInterval = setInterval(() => {
-      timeRemaining--;
-      const m = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
-      const s = (timeRemaining % 60).toString().padStart(2, '0');
-      document.getElementById('interview-timer').innerText = `${m}:${s}`;
-      
-      if (timeRemaining <= 0) {
-        clearInterval(interviewTimerInterval);
-        handleTimeUp();
-      }
-    }, 1000);
-    
-    playTTS(data.question, data.audio_url); // Mic will auto-start when this finishes playing
+    beginInterview(data);
     
   } catch (err) {
     alert("Connection error: " + err.message);
@@ -162,6 +147,76 @@ document.getElementById('start-form').addEventListener('submit', async (e) => {
     btn.innerText = "Start Interview";
   }
 });
+
+function showClosedInterview(message) {
+  document.getElementById('setup-subtitle').textContent = message;
+  document.getElementById('start-form').classList.add('hidden');
+}
+
+async function resumeInterview(button) {
+  button.disabled = true;
+  button.textContent = "Restoring Interview…";
+  const endpoint = API_BASE_URL + `/session/${encodeURIComponent(token)}/resume`;
+  try {
+    let response = await fetch(endpoint, { cache: 'no-store' });
+    let data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Could not restore the interview.");
+    if (data.status === 'success' && data.pending_submission) {
+      const pending = await fetch(API_BASE_URL + '/interview/resume-pending', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: token, turn_id: data.turn_id })
+      });
+      if (!pending.ok) throw new Error("The last answer is still being processed. Please retry.");
+      response = await fetch(endpoint, { cache: 'no-store' });
+      data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Could not restore the interview.");
+    }
+    if (data.status === 'terminated') {
+      showClosedInterview("This interview has ended.");
+    } else if (data.status === 'success') {
+      beginInterview(data);
+    }
+  } catch (error) {
+    document.getElementById('setup-subtitle').textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Resume Interview";
+  }
+}
+
+function beginInterview(data) {
+  document.getElementById('setup-view').classList.add('hidden');
+  document.getElementById('interview-view').classList.remove('hidden');
+  for (const turn of data.completed_turns || []) {
+    addChat('ai', turn.question);
+    addChat('user', turn.answer);
+  }
+  addChat('ai', data.question);
+  document.getElementById('current-question-text').innerText = data.question;
+  isInterviewRunning = true;
+  activeTurnId = data.turn_id;
+  startProctoring();
+
+  const timer = document.getElementById('interview-timer');
+  timer.style.display = 'block';
+  const deadline = data.remaining_seconds == null
+    ? Date.parse(data.expires_at)
+    : Date.now() + 1000 * data.remaining_seconds;
+  const updateTimer = () => {
+    const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    const minutes = Math.floor(remaining / 60).toString().padStart(2, '0');
+    const seconds = (remaining % 60).toString().padStart(2, '0');
+    timer.innerText = `${minutes}:${seconds}`;
+    if (remaining === 0) {
+      clearInterval(interviewTimerInterval);
+      handleTimeUp();
+    }
+  };
+  interviewTimerInterval = setInterval(updateTimer, 1000);
+  updateTimer();
+  if (isInterviewRunning) playTTS(data.question, data.audio_url);
+}
 
 async function handleTimeUp() {
   isInterviewRunning = false;
