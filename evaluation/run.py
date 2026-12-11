@@ -57,7 +57,7 @@ class MeteredClient:
             for field in ("prompt_tokens", "completion_tokens", "total_tokens"):
                 call[field] = getattr(getattr(response, "usage", None), field, None)
             if kwargs.get("response_format") == {"type": "json_object"}:
-                self.outputs.append(response.choices[0].message.content)
+                self.outputs.append(response.choices[0].message.content if response.choices else None)
             return response
         except Exception as exc:
             call["error"] = type(exc).__name__
