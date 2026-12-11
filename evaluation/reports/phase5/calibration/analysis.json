@@ -1,0 +1,1279 @@
+{
+  "label_set": "provisional_synthetic",
+  "comparisons": {
+    "all": {
+      "original_recorded": {
+        "n": 31,
+        "mae": 1.8064516129032258,
+        "rmse": 2.2718473369882592,
+        "mean_signed_error": -1.8064516129032258,
+        "exact_count": 7,
+        "within_one_count": 13,
+        "below_count": 24,
+        "above_count": 0,
+        "quadratic_kappa": 0.7006277160791888,
+        "distribution": {
+          "1.0": 2,
+          "2.0": 10,
+          "3.0": 1,
+          "4.0": 4,
+          "5.0": 1,
+          "6.0": 7,
+          "7.0": 2,
+          "8.0": 3,
+          "9.0": 1
+        }
+      },
+      "rubric_continuous": {
+        "n": 31,
+        "mae": 1.6417741935483872,
+        "rmse": 2.0158895019000838,
+        "mean_signed_error": -0.41596774193548386,
+        "exact_count": 0,
+        "within_one_count": 21,
+        "below_count": 17,
+        "above_count": 14,
+        "quadratic_kappa": null,
+        "distribution": {
+          "1.0": 8,
+          "3.25": 3,
+          "3.295": 1,
+          "4.06": 1,
+          "5.5": 6,
+          "10.0": 12
+        }
+      },
+      "rubric_ordinal": {
+        "n": 31,
+        "mae": 1.6451612903225807,
+        "rmse": 1.9592625340722858,
+        "mean_signed_error": -0.3548387096774194,
+        "exact_count": 0,
+        "within_one_count": 21,
+        "below_count": 17,
+        "above_count": 14,
+        "quadratic_kappa": 0.8282668404636655,
+        "distribution": {
+          "1.0": 8,
+          "3.0": 4,
+          "4.0": 1,
+          "6.0": 6,
+          "10.0": 12
+        }
+      }
+    },
+    "python": {
+      "original_recorded": {
+        "n": 11,
+        "mae": 1.4545454545454546,
+        "rmse": 1.7580981459830651,
+        "mean_signed_error": -1.4545454545454546,
+        "exact_count": 2,
+        "within_one_count": 6,
+        "below_count": 9,
+        "above_count": 0,
+        "quadratic_kappa": 0.8111111111111111,
+        "distribution": {
+          "1.0": 1,
+          "2.0": 2,
+          "4.0": 2,
+          "6.0": 2,
+          "7.0": 2,
+          "8.0": 2
+        }
+      },
+      "rubric_continuous": {
+        "n": 11,
+        "mae": 1.8409090909090908,
+        "rmse": 2.3024196758272293,
+        "mean_signed_error": 0.06818181818181818,
+        "exact_count": 0,
+        "within_one_count": 7,
+        "below_count": 5,
+        "above_count": 6,
+        "quadratic_kappa": null,
+        "distribution": {
+          "1.0": 2,
+          "3.25": 1,
+          "5.5": 3,
+          "10.0": 5
+        }
+      },
+      "rubric_ordinal": {
+        "n": 11,
+        "mae": 1.8181818181818181,
+        "rmse": 2.215646837627989,
+        "mean_signed_error": 0.18181818181818182,
+        "exact_count": 0,
+        "within_one_count": 7,
+        "below_count": 5,
+        "above_count": 6,
+        "quadratic_kappa": 0.7627795527156549,
+        "distribution": {
+          "1.0": 2,
+          "3.0": 1,
+          "6.0": 3,
+          "10.0": 5
+        }
+      }
+    },
+    "ml": {
+      "original_recorded": {
+        "n": 10,
+        "mae": 1.6,
+        "rmse": 2.1908902300206643,
+        "mean_signed_error": -1.6,
+        "exact_count": 3,
+        "within_one_count": 5,
+        "below_count": 7,
+        "above_count": 0,
+        "quadratic_kappa": 0.7189695550351287,
+        "distribution": {
+          "1.0": 1,
+          "2.0": 3,
+          "3.0": 1,
+          "4.0": 1,
+          "5.0": 1,
+          "6.0": 1,
+          "8.0": 1,
+          "9.0": 1
+        }
+      },
+      "rubric_continuous": {
+        "n": 10,
+        "mae": 1.5645,
+        "rmse": 1.796959237155924,
+        "mean_signed_error": -0.6645,
+        "exact_count": 0,
+        "within_one_count": 6,
+        "below_count": 6,
+        "above_count": 4,
+        "quadratic_kappa": null,
+        "distribution": {
+          "1.0": 3,
+          "3.295": 1,
+          "4.06": 1,
+          "5.5": 2,
+          "10.0": 3
+        }
+      },
+      "rubric_ordinal": {
+        "n": 10,
+        "mae": 1.6,
+        "rmse": 1.7888543819998317,
+        "mean_signed_error": -0.6,
+        "exact_count": 0,
+        "within_one_count": 6,
+        "below_count": 6,
+        "above_count": 4,
+        "quadratic_kappa": 0.8481973434535104,
+        "distribution": {
+          "1.0": 3,
+          "3.0": 1,
+          "4.0": 1,
+          "6.0": 2,
+          "10.0": 3
+        }
+      }
+    },
+    "se": {
+      "original_recorded": {
+        "n": 10,
+        "mae": 2.4,
+        "rmse": 2.792848008753788,
+        "mean_signed_error": -2.4,
+        "exact_count": 2,
+        "within_one_count": 2,
+        "below_count": 8,
+        "above_count": 0,
+        "quadratic_kappa": 0.563758389261745,
+        "distribution": {
+          "2.0": 5,
+          "4.0": 1,
+          "6.0": 4
+        }
+      },
+      "rubric_continuous": {
+        "n": 10,
+        "mae": 1.5,
+        "rmse": 1.8808242873804029,
+        "mean_signed_error": -0.7,
+        "exact_count": 0,
+        "within_one_count": 8,
+        "below_count": 6,
+        "above_count": 4,
+        "quadratic_kappa": null,
+        "distribution": {
+          "1.0": 3,
+          "3.25": 2,
+          "5.5": 1,
+          "10.0": 4
+        }
+      },
+      "rubric_ordinal": {
+        "n": 10,
+        "mae": 1.5,
+        "rmse": 1.816590212458495,
+        "mean_signed_error": -0.7,
+        "exact_count": 0,
+        "within_one_count": 8,
+        "below_count": 6,
+        "above_count": 4,
+        "quadratic_kappa": 0.8653061224489795,
+        "distribution": {
+          "1.0": 3,
+          "3.0": 2,
+          "6.0": 1,
+          "10.0": 4
+        }
+      }
+    }
+  },
+  "unscored": [
+    {
+      "fixture_id": "ml-1-2",
+      "reason": "provider_unavailable",
+      "attempts": [
+        {
+          "provider_error": "BadRequestError",
+          "http_status": 400,
+          "token_usage_reported": false,
+          "local_validation_errors": []
+        },
+        {
+          "provider_error": "BadRequestError",
+          "http_status": 400,
+          "token_usage_reported": false,
+          "local_validation_errors": []
+        }
+      ]
+    },
+    {
+      "fixture_id": "ml-7-2",
+      "reason": "provider_unavailable",
+      "attempts": [
+        {
+          "provider_error": "BadRequestError",
+          "http_status": 400,
+          "token_usage_reported": false,
+          "local_validation_errors": []
+        },
+        {
+          "provider_error": "BadRequestError",
+          "http_status": 400,
+          "token_usage_reported": false,
+          "local_validation_errors": []
+        }
+      ]
+    },
+    {
+      "fixture_id": "python-5-1",
+      "reason": "provider_unavailable",
+      "attempts": [
+        {
+          "provider_error": "BadRequestError",
+          "http_status": 400,
+          "token_usage_reported": false,
+          "local_validation_errors": []
+        },
+        {
+          "provider_error": "BadRequestError",
+          "http_status": 400,
+          "token_usage_reported": false,
+          "local_validation_errors": []
+        }
+      ]
+    },
+    {
+      "fixture_id": "se-3-1",
+      "reason": "provider_unavailable",
+      "attempts": [
+        {
+          "provider_error": "BadRequestError",
+          "http_status": 400,
+          "token_usage_reported": false,
+          "local_validation_errors": []
+        },
+        {
+          "provider_error": "BadRequestError",
+          "http_status": 400,
+          "token_usage_reported": false,
+          "local_validation_errors": []
+        }
+      ]
+    },
+    {
+      "fixture_id": "se-6-2",
+      "reason": "invalid_rubric_or_evidence",
+      "attempts": [
+        {
+          "provider_error": null,
+          "http_status": null,
+          "token_usage_reported": true,
+          "local_validation_errors": [
+            {
+              "field": "criteria.0",
+              "message": "Value error, Absence requires empty evidence; other anchors require a quotation"
+            }
+          ]
+        },
+        {
+          "provider_error": null,
+          "http_status": null,
+          "token_usage_reported": true,
+          "local_validation_errors": [
+            {
+              "field": "criteria.0",
+              "message": "Value error, Absence requires empty evidence; other anchors require a quotation"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "paraphrase_pairs": [
+    {
+      "pair_id": "ml-3",
+      "original_gap": 2,
+      "rubric_continuous_gap": 0.0,
+      "rubric_ordinal_gap": 0,
+      "criterion_anchors_original": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "criterion_anchors_paraphrase": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "pair_id": "ml-4",
+      "original_gap": 0,
+      "rubric_continuous_gap": 4.5,
+      "rubric_ordinal_gap": 5,
+      "criterion_anchors_original": [
+        {
+          "id": "c1",
+          "anchor_points": 2,
+          "status": "partial",
+          "weight": 100
+        }
+      ],
+      "criterion_anchors_paraphrase": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "pair_id": "ml-5",
+      "original_gap": 1,
+      "rubric_continuous_gap": 0.0,
+      "rubric_ordinal_gap": 0,
+      "criterion_anchors_original": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 100
+        }
+      ],
+      "criterion_anchors_paraphrase": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "pair_id": "python-2",
+      "original_gap": 2,
+      "rubric_continuous_gap": 0.0,
+      "rubric_ordinal_gap": 0,
+      "criterion_anchors_original": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "criterion_anchors_paraphrase": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "pair_id": "python-3",
+      "original_gap": 1,
+      "rubric_continuous_gap": 0.0,
+      "rubric_ordinal_gap": 0,
+      "criterion_anchors_original": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "criterion_anchors_paraphrase": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "pair_id": "python-7",
+      "original_gap": 1,
+      "rubric_continuous_gap": 0.0,
+      "rubric_ordinal_gap": 0,
+      "criterion_anchors_original": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 100
+        }
+      ],
+      "criterion_anchors_paraphrase": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "pair_id": "python-10",
+      "original_gap": 2,
+      "rubric_continuous_gap": 2.25,
+      "rubric_ordinal_gap": 3,
+      "criterion_anchors_original": [
+        {
+          "id": "c1",
+          "anchor_points": 2,
+          "status": "partial",
+          "weight": 100
+        }
+      ],
+      "criterion_anchors_paraphrase": [
+        {
+          "id": "c1",
+          "anchor_points": 1,
+          "status": "partial",
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "pair_id": "se-1",
+      "original_gap": 0,
+      "rubric_continuous_gap": 0.0,
+      "rubric_ordinal_gap": 0,
+      "criterion_anchors_original": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "criterion_anchors_paraphrase": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "pair_id": "se-4",
+      "original_gap": 0,
+      "rubric_continuous_gap": 0.0,
+      "rubric_ordinal_gap": 0,
+      "criterion_anchors_original": [
+        {
+          "id": "c1",
+          "anchor_points": 1,
+          "status": "partial",
+          "weight": 100
+        }
+      ],
+      "criterion_anchors_paraphrase": [
+        {
+          "id": "c1",
+          "anchor_points": 1,
+          "status": "partial",
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "pair_id": "se-7",
+      "original_gap": 2,
+      "rubric_continuous_gap": 0.0,
+      "rubric_ordinal_gap": 0,
+      "criterion_anchors_original": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "criterion_anchors_paraphrase": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "pair_id": "python-1",
+      "original_gap": 1,
+      "rubric_continuous_gap": 0.0,
+      "rubric_ordinal_gap": 0,
+      "criterion_anchors_original": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 50
+        },
+        {
+          "id": "c2",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 50
+        }
+      ],
+      "criterion_anchors_paraphrase": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 50
+        },
+        {
+          "id": "c2",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 50
+        }
+      ]
+    },
+    {
+      "pair_id": "ml-6",
+      "original_gap": 2,
+      "rubric_continuous_gap": 0.765,
+      "rubric_ordinal_gap": 1,
+      "criterion_anchors_original": [
+        {
+          "id": "c1",
+          "anchor_points": 3,
+          "status": "partial",
+          "weight": 34
+        },
+        {
+          "id": "c2",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 33
+        },
+        {
+          "id": "c3",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 33
+        }
+      ],
+      "criterion_anchors_paraphrase": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 34
+        },
+        {
+          "id": "c2",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 33
+        },
+        {
+          "id": "c3",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 33
+        }
+      ]
+    },
+    {
+      "pair_id": "se-5",
+      "original_gap": 0,
+      "rubric_continuous_gap": 0.0,
+      "rubric_ordinal_gap": 0,
+      "criterion_anchors_original": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 50
+        },
+        {
+          "id": "c2",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 50
+        }
+      ],
+      "criterion_anchors_paraphrase": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 50
+        },
+        {
+          "id": "c2",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 50
+        }
+      ]
+    }
+  ],
+  "matched_rows": [
+    {
+      "fixture_id": "ml-1-1",
+      "domain": "ml",
+      "pair": "ml-1",
+      "variant": "original",
+      "original": 9,
+      "rubric_ordinal": 6,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 2,
+          "status": "partial",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 5.5,
+      "unrounded_fraction": "11/2"
+    },
+    {
+      "fixture_id": "ml-3-1",
+      "domain": "ml",
+      "pair": "ml-3",
+      "variant": "original",
+      "original": 4,
+      "rubric_ordinal": 10,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 10.0,
+      "unrounded_fraction": "10"
+    },
+    {
+      "fixture_id": "ml-3-2",
+      "domain": "ml",
+      "pair": "ml-3",
+      "variant": "paraphrase",
+      "original": 6,
+      "rubric_ordinal": 10,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 10.0,
+      "unrounded_fraction": "10"
+    },
+    {
+      "fixture_id": "ml-4-1",
+      "domain": "ml",
+      "pair": "ml-4",
+      "variant": "original",
+      "original": 2,
+      "rubric_ordinal": 6,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 2,
+          "status": "partial",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 5.5,
+      "unrounded_fraction": "11/2"
+    },
+    {
+      "fixture_id": "ml-4-2",
+      "domain": "ml",
+      "pair": "ml-4",
+      "variant": "paraphrase",
+      "original": 2,
+      "rubric_ordinal": 1,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 1.0,
+      "unrounded_fraction": "1"
+    },
+    {
+      "fixture_id": "ml-5-1",
+      "domain": "ml",
+      "pair": "ml-5",
+      "variant": "original",
+      "original": 1,
+      "rubric_ordinal": 1,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 1.0,
+      "unrounded_fraction": "1"
+    },
+    {
+      "fixture_id": "ml-5-2",
+      "domain": "ml",
+      "pair": "ml-5",
+      "variant": "paraphrase",
+      "original": 2,
+      "rubric_ordinal": 1,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 1.0,
+      "unrounded_fraction": "1"
+    },
+    {
+      "fixture_id": "ml-7-1",
+      "domain": "ml",
+      "pair": "ml-7",
+      "variant": "original",
+      "original": 8,
+      "rubric_ordinal": 10,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 10.0,
+      "unrounded_fraction": "10"
+    },
+    {
+      "fixture_id": "python-2-1",
+      "domain": "python",
+      "pair": "python-2",
+      "variant": "original",
+      "original": 8,
+      "rubric_ordinal": 10,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 10.0,
+      "unrounded_fraction": "10"
+    },
+    {
+      "fixture_id": "python-2-2",
+      "domain": "python",
+      "pair": "python-2",
+      "variant": "paraphrase",
+      "original": 6,
+      "rubric_ordinal": 10,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 10.0,
+      "unrounded_fraction": "10"
+    },
+    {
+      "fixture_id": "python-3-1",
+      "domain": "python",
+      "pair": "python-3",
+      "variant": "original",
+      "original": 8,
+      "rubric_ordinal": 10,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 10.0,
+      "unrounded_fraction": "10"
+    },
+    {
+      "fixture_id": "python-3-2",
+      "domain": "python",
+      "pair": "python-3",
+      "variant": "paraphrase",
+      "original": 7,
+      "rubric_ordinal": 10,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 10.0,
+      "unrounded_fraction": "10"
+    },
+    {
+      "fixture_id": "python-5-2",
+      "domain": "python",
+      "pair": "python-5",
+      "variant": "paraphrase",
+      "original": 4,
+      "rubric_ordinal": 10,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 10.0,
+      "unrounded_fraction": "10"
+    },
+    {
+      "fixture_id": "python-7-1",
+      "domain": "python",
+      "pair": "python-7",
+      "variant": "original",
+      "original": 1,
+      "rubric_ordinal": 1,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 1.0,
+      "unrounded_fraction": "1"
+    },
+    {
+      "fixture_id": "python-7-2",
+      "domain": "python",
+      "pair": "python-7",
+      "variant": "paraphrase",
+      "original": 2,
+      "rubric_ordinal": 1,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 1.0,
+      "unrounded_fraction": "1"
+    },
+    {
+      "fixture_id": "python-10-1",
+      "domain": "python",
+      "pair": "python-10",
+      "variant": "original",
+      "original": 4,
+      "rubric_ordinal": 6,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 2,
+          "status": "partial",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 5.5,
+      "unrounded_fraction": "11/2"
+    },
+    {
+      "fixture_id": "python-10-2",
+      "domain": "python",
+      "pair": "python-10",
+      "variant": "paraphrase",
+      "original": 2,
+      "rubric_ordinal": 3,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 1,
+          "status": "partial",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 3.25,
+      "unrounded_fraction": "13/4"
+    },
+    {
+      "fixture_id": "se-1-1",
+      "domain": "se",
+      "pair": "se-1",
+      "variant": "original",
+      "original": 6,
+      "rubric_ordinal": 10,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 10.0,
+      "unrounded_fraction": "10"
+    },
+    {
+      "fixture_id": "se-1-2",
+      "domain": "se",
+      "pair": "se-1",
+      "variant": "paraphrase",
+      "original": 6,
+      "rubric_ordinal": 10,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 10.0,
+      "unrounded_fraction": "10"
+    },
+    {
+      "fixture_id": "se-3-2",
+      "domain": "se",
+      "pair": "se-3",
+      "variant": "paraphrase",
+      "original": 6,
+      "rubric_ordinal": 6,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 2,
+          "status": "partial",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 5.5,
+      "unrounded_fraction": "11/2"
+    },
+    {
+      "fixture_id": "se-4-1",
+      "domain": "se",
+      "pair": "se-4",
+      "variant": "original",
+      "original": 2,
+      "rubric_ordinal": 3,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 1,
+          "status": "partial",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 3.25,
+      "unrounded_fraction": "13/4"
+    },
+    {
+      "fixture_id": "se-4-2",
+      "domain": "se",
+      "pair": "se-4",
+      "variant": "paraphrase",
+      "original": 2,
+      "rubric_ordinal": 3,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 1,
+          "status": "partial",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 3.25,
+      "unrounded_fraction": "13/4"
+    },
+    {
+      "fixture_id": "se-6-1",
+      "domain": "se",
+      "pair": "se-6",
+      "variant": "original",
+      "original": 2,
+      "rubric_ordinal": 1,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 1.0,
+      "unrounded_fraction": "1"
+    },
+    {
+      "fixture_id": "se-7-1",
+      "domain": "se",
+      "pair": "se-7",
+      "variant": "original",
+      "original": 4,
+      "rubric_ordinal": 10,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 10.0,
+      "unrounded_fraction": "10"
+    },
+    {
+      "fixture_id": "se-7-2",
+      "domain": "se",
+      "pair": "se-7",
+      "variant": "paraphrase",
+      "original": 6,
+      "rubric_ordinal": 10,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 100
+        }
+      ],
+      "rubric_continuous": 10.0,
+      "unrounded_fraction": "10"
+    },
+    {
+      "fixture_id": "python-1-1",
+      "domain": "python",
+      "pair": "python-1",
+      "variant": "original",
+      "original": 6,
+      "rubric_ordinal": 6,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 50
+        },
+        {
+          "id": "c2",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 50
+        }
+      ],
+      "rubric_continuous": 5.5,
+      "unrounded_fraction": "11/2"
+    },
+    {
+      "fixture_id": "python-1-2",
+      "domain": "python",
+      "pair": "python-1",
+      "variant": "paraphrase",
+      "original": 7,
+      "rubric_ordinal": 6,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 50
+        },
+        {
+          "id": "c2",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 50
+        }
+      ],
+      "rubric_continuous": 5.5,
+      "unrounded_fraction": "11/2"
+    },
+    {
+      "fixture_id": "ml-6-1",
+      "domain": "ml",
+      "pair": "ml-6",
+      "variant": "original",
+      "original": 5,
+      "rubric_ordinal": 3,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 3,
+          "status": "partial",
+          "weight": 34
+        },
+        {
+          "id": "c2",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 33
+        },
+        {
+          "id": "c3",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 33
+        }
+      ],
+      "rubric_continuous": 3.295,
+      "unrounded_fraction": "659/200"
+    },
+    {
+      "fixture_id": "ml-6-2",
+      "domain": "ml",
+      "pair": "ml-6",
+      "variant": "paraphrase",
+      "original": 3,
+      "rubric_ordinal": 4,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 4,
+          "status": "met",
+          "weight": 34
+        },
+        {
+          "id": "c2",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 33
+        },
+        {
+          "id": "c3",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 33
+        }
+      ],
+      "rubric_continuous": 4.06,
+      "unrounded_fraction": "203/50"
+    },
+    {
+      "fixture_id": "se-5-1",
+      "domain": "se",
+      "pair": "se-5",
+      "variant": "original",
+      "original": 2,
+      "rubric_ordinal": 1,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 50
+        },
+        {
+          "id": "c2",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 50
+        }
+      ],
+      "rubric_continuous": 1.0,
+      "unrounded_fraction": "1"
+    },
+    {
+      "fixture_id": "se-5-2",
+      "domain": "se",
+      "pair": "se-5",
+      "variant": "paraphrase",
+      "original": 2,
+      "rubric_ordinal": 1,
+      "criterion_anchors": [
+        {
+          "id": "c1",
+          "anchor_points": 0,
+          "status": "incorrect",
+          "weight": 50
+        },
+        {
+          "id": "c2",
+          "anchor_points": 0,
+          "status": "absent",
+          "weight": 50
+        }
+      ],
+      "rubric_continuous": 1.0,
+      "unrounded_fraction": "1"
+    }
+  ],
+  "independent_review": null
+}

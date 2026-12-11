@@ -1,0 +1,9 @@
+{
+  "test_session_id": "synthetic:python-2-1",
+  "mode": "isolated-shadow",
+  "affects_primary_score": false,
+  "evaluation": {
+    "status": "unscored",
+    "reason": "invalid_rubric_or_evidence"
+  }
+}

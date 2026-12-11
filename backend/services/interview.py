@@ -40,8 +40,11 @@ def new_turn(question, competency, parent_turn_id=None, position=1, rubric=None,
 def assessed_turn(attempt):
     evaluation = attempt["evaluation"]
     unscored = evaluation.get("status") == "unscored"
-    return {**attempt["turn"], "status": "unscored" if unscored else "scored",
+    turn = {**attempt["turn"], "status": "unscored" if unscored else "scored",
             "evaluation": None if unscored else evaluation, "evaluation_error": evaluation.get("reason")}
+    if "evaluator_version" in evaluation:
+        turn.update(scoring_version=evaluation["evaluator_version"], scoring_method=evaluation["evaluation_method"])
+    return turn
 
 
 class InterviewWorkflow:
@@ -190,6 +193,9 @@ class InterviewWorkflow:
             turns = {**turns, staged["turn_id"]: staged}
         for turn in sorted(turns.values(), key=lambda item: item["position"]):
             entry = dict(turn)
+            if state.get("evaluator_version"):
+                entry.update(interview_evaluator_mode=state["evaluator_mode"],
+                             interview_evaluator_version=state["evaluator_version"])
             if turn["status"] == "pending":
                 entry["status"] = "unanswered"
             elif turn["parent_turn_id"] is None and turn["status"] == "scored":

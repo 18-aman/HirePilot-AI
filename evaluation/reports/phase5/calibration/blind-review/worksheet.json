@@ -1,0 +1,1416 @@
+{
+  "split": "development",
+  "fixture_sha256": "ae76a48194d05b9b73162d4348c1924b230e07e67b9da97a3730c849f648a52a",
+  "cases": [
+    {
+      "fixture_id": "python-10-2",
+      "domain": "python",
+      "question": "What does a stable sort preserve?",
+      "answer": "The order stays the same.",
+      "required_concepts": [
+        "Relative order of items with equal sort keys"
+      ],
+      "accepted_alternatives": [
+        "Tied elements appear in the same relative order as the input"
+      ],
+      "optional_concepts": [],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Relative order of items with equal sort keys",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Says order is preserved without specifying which items",
+            "Mentions ties without saying what is preserved",
+            "Describes tied order with minor ambiguity",
+            "States that equal-key items keep their original relative order"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "se-4-2",
+      "domain": "se",
+      "question": "How can a request be followed across services?",
+      "answer": "Look through the services' log messages.",
+      "required_concepts": [
+        "Propagate and record a common request or trace identifier across service boundaries"
+      ],
+      "accepted_alternatives": [
+        "Propagate trace context and join child spans under the same trace ID",
+        "Log a correlation ID forwarded to every downstream service"
+      ],
+      "optional_concepts": [
+        "A specific tracing tool",
+        "Sampling policies"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Propagate and record a common request or trace identifier across service boundaries",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions logs or monitoring without linking events",
+            "Points to a request identifier without propagation",
+            "Describes cross-service correlation with minor ambiguity",
+            "Explains propagating a common ID and using correlated telemetry or distributed tracing"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "ml-7-2",
+      "domain": "ml",
+      "question": "What does precision measure?",
+      "answer": "Precision is true positives divided by all positive predictions.",
+      "required_concepts": [
+        "Precision is the fraction of predicted positives that are true positives"
+      ],
+      "accepted_alternatives": [
+        "TP / (TP + FP)",
+        "Of the items flagged positive, how many were actually positive"
+      ],
+      "optional_concepts": [],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Precision is the fraction of predicted positives that are true positives",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions positive predictions",
+            "Mentions correct positives without an unambiguous denominator",
+            "Communicates the ratio with minor imprecision",
+            "States true positives over all predicted positives"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "se-1-1",
+      "domain": "se",
+      "question": "How can an API handle retries for a create operation?",
+      "answer": "Persist an idempotency key and the outcome atomically and return that outcome on retries.",
+      "required_concepts": [
+        "Recognize a repeat request and avoid creating a second resource"
+      ],
+      "accepted_alternatives": [
+        "Store outcomes for an idempotency key and return the same result on retry",
+        "Use an idempotent PUT with a client-assigned resource ID",
+        "Use a durable unique operation identifier and atomically reuse the prior creation"
+      ],
+      "optional_concepts": [
+        "Key expiry",
+        "Same-key payload conflicts",
+        "Response caching details"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Recognize a repeat request and avoid creating a second resource",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions retry handling",
+            "Suggests a request identifier without showing deduplication",
+            "Explains deduplication with a minor ambiguity",
+            "Describes reusing an idempotency key or stable resource identity to prevent duplicate creation"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "se-3-1",
+      "domain": "se",
+      "question": "What risk appears when a cache outlives a database update?",
+      "answer": "Clients may read stale values unless the cache entry is updated, invalidated, or expires.",
+      "required_concepts": [
+        "Readers can receive stale values after the backing record changes"
+      ],
+      "accepted_alternatives": [
+        "The cache and source of truth can diverge",
+        "A cache hit may return the pre-update version"
+      ],
+      "optional_concepts": [
+        "Invalidate or refresh on write",
+        "TTL and eventual consistency"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Readers can receive stale values after the backing record changes",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions a cache inconsistency",
+            "Identifies old data without linking it to the database change",
+            "Explains stale reads with minor ambiguity",
+            "States that the old cached value can still be served after the update"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "ml-4-2",
+      "domain": "ml",
+      "question": "What does a calibrated probability of 0.8 mean?",
+      "answer": "The model is expressing strong confidence.",
+      "required_concepts": [
+        "Approximately 80 percent of comparable 0.8 predictions are positive"
+      ],
+      "accepted_alternatives": [
+        "Among many instances given score 0.8, about eight in ten should have the event",
+        "Observed event frequency near 0.8 should be close to 0.8"
+      ],
+      "optional_concepts": [],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Approximately 80 percent of comparable 0.8 predictions are positive",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions confidence without frequency",
+            "Connects probabilities to outcomes without the comparable group",
+            "States the frequency interpretation with a minor omission",
+            "States that roughly 80 percent of cases predicted near 0.8 are positive"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "python-2-1",
+      "domain": "python",
+      "question": "What does next() do when a generator is exhausted?",
+      "answer": "It raises StopIteration.",
+      "required_concepts": [
+        "A one-argument next call raises StopIteration"
+      ],
+      "accepted_alternatives": [
+        "The iterator signals exhaustion by raising StopIteration"
+      ],
+      "optional_concepts": [
+        "The explicit default argument to next is returned instead"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "A one-argument next call raises StopIteration",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Recognizes iteration ends",
+            "Mentions an exception without identifying it",
+            "Identifies StopIteration with minor ambiguity",
+            "States that next raises StopIteration once the generator is exhausted"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "se-4-1",
+      "domain": "se",
+      "question": "How can a request be followed across services?",
+      "answer": "Check the logs.",
+      "required_concepts": [
+        "Propagate and record a common request or trace identifier across service boundaries"
+      ],
+      "accepted_alternatives": [
+        "Propagate trace context and join child spans under the same trace ID",
+        "Log a correlation ID forwarded to every downstream service"
+      ],
+      "optional_concepts": [
+        "A specific tracing tool",
+        "Sampling policies"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Propagate and record a common request or trace identifier across service boundaries",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions logs or monitoring without linking events",
+            "Points to a request identifier without propagation",
+            "Describes cross-service correlation with minor ambiguity",
+            "Explains propagating a common ID and using correlated telemetry or distributed tracing"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "se-5-2",
+      "domain": "se",
+      "question": "Does a client timeout prove a server-side write failed?",
+      "answer": "A timeout guarantees that the write did not commit.",
+      "required_concepts": [
+        "The timeout does not establish write failure",
+        "A committed write can lack client acknowledgment"
+      ],
+      "accepted_alternatives": [
+        "The server might commit after the client stops waiting",
+        "The write may succeed and only its acknowledgment be lost"
+      ],
+      "optional_concepts": [
+        "Idempotent retries",
+        "Investigating the write outcome",
+        "Transaction isolation"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "The timeout does not establish write failure",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to uncertainty",
+            "Suggests timeout and failure may differ",
+            "States no proof with a minor ambiguity",
+            "Clearly states the server-side result is unknown"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        },
+        {
+          "id": "c2",
+          "dimension": "reasoning",
+          "concept": "A committed write can lack client acknowledgment",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to missing data",
+            "Mentions acknowledgment or commit in isolation",
+            "Connects a commit to missing acknowledgment with a minor ambiguity",
+            "Explains that the server can commit despite a delayed or lost response"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "se-1-2",
+      "domain": "se",
+      "question": "How can an API handle retries for a create operation?",
+      "answer": "Store the request key with the result in the same transaction so repeats reuse it.",
+      "required_concepts": [
+        "Recognize a repeat request and avoid creating a second resource"
+      ],
+      "accepted_alternatives": [
+        "Store outcomes for an idempotency key and return the same result on retry",
+        "Use an idempotent PUT with a client-assigned resource ID",
+        "Use a durable unique operation identifier and atomically reuse the prior creation"
+      ],
+      "optional_concepts": [
+        "Key expiry",
+        "Same-key payload conflicts",
+        "Response caching details"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Recognize a repeat request and avoid creating a second resource",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions retry handling",
+            "Suggests a request identifier without showing deduplication",
+            "Explains deduplication with a minor ambiguity",
+            "Describes reusing an idempotency key or stable resource identity to prevent duplicate creation"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "python-1-2",
+      "domain": "python",
+      "question": "Why is a list default argument risky in Python?",
+      "answer": "The same list is shared across calls because defaults are evaluated once. Use a sentinel and make a fresh list.",
+      "required_concepts": [
+        "Definition-time evaluation and reuse",
+        "Mutations can persist across calls"
+      ],
+      "accepted_alternatives": [
+        "One shared list can accumulate values between invocations",
+        "Mutating the default affects subsequent calls that omit the argument"
+      ],
+      "optional_concepts": [
+        "Fresh allocation as a mitigation",
+        "Concurrency implications"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Definition-time evaluation and reuse",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Identifies defaults",
+            "Identifies reuse without explaining when evaluated",
+            "Identifies one-time creation and repeated use with a minor ambiguity",
+            "Explains that the default object is created at function definition and reused"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        },
+        {
+          "id": "c2",
+          "dimension": "reasoning",
+          "concept": "Mutations can persist across calls",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to mutation",
+            "Identifies shared state with unclear consequences",
+            "Explains persistence with a minor ambiguity",
+            "Links mutations of the default to later calls"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "ml-7-1",
+      "domain": "ml",
+      "question": "What does precision measure?",
+      "answer": "Of the predicted positives, the fraction that are true positives.",
+      "required_concepts": [
+        "Precision is the fraction of predicted positives that are true positives"
+      ],
+      "accepted_alternatives": [
+        "TP / (TP + FP)",
+        "Of the items flagged positive, how many were actually positive"
+      ],
+      "optional_concepts": [],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Precision is the fraction of predicted positives that are true positives",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions positive predictions",
+            "Mentions correct positives without an unambiguous denominator",
+            "Communicates the ratio with minor imprecision",
+            "States true positives over all predicted positives"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "ml-1-1",
+      "domain": "ml",
+      "question": "Where should feature scaling be fitted during cross-validation?",
+      "answer": "Fit on each fold's training subset and apply that transform to its validation subset.",
+      "required_concepts": [
+        "Fit using only the training examples of each fold"
+      ],
+      "accepted_alternatives": [
+        "Place the scaler inside the cross-validated pipeline",
+        "Estimate scaling statistics from the training partition in each split"
+      ],
+      "optional_concepts": [
+        "Explain leakage from fitting on the full dataset",
+        "Apply the fitted transformation to the validation fold"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Fit using only the training examples of each fold",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions a training split",
+            "Uses training data but does not make fitting fold-specific",
+            "States per-fold fitting with a minor ambiguity",
+            "Fits a fresh scaler on each fold's training data only"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "ml-4-1",
+      "domain": "ml",
+      "question": "What does a calibrated probability of 0.8 mean?",
+      "answer": "It means the classifier is very confident.",
+      "required_concepts": [
+        "Approximately 80 percent of comparable 0.8 predictions are positive"
+      ],
+      "accepted_alternatives": [
+        "Among many instances given score 0.8, about eight in ten should have the event",
+        "Observed event frequency near 0.8 should be close to 0.8"
+      ],
+      "optional_concepts": [],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Approximately 80 percent of comparable 0.8 predictions are positive",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions confidence without frequency",
+            "Connects probabilities to outcomes without the comparable group",
+            "States the frequency interpretation with a minor omission",
+            "States that roughly 80 percent of cases predicted near 0.8 are positive"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "se-5-1",
+      "domain": "se",
+      "question": "Does a client timeout prove a server-side write failed?",
+      "answer": "Yes. If the client times out the server must roll back.",
+      "required_concepts": [
+        "The timeout does not establish write failure",
+        "A committed write can lack client acknowledgment"
+      ],
+      "accepted_alternatives": [
+        "The server might commit after the client stops waiting",
+        "The write may succeed and only its acknowledgment be lost"
+      ],
+      "optional_concepts": [
+        "Idempotent retries",
+        "Investigating the write outcome",
+        "Transaction isolation"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "The timeout does not establish write failure",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to uncertainty",
+            "Suggests timeout and failure may differ",
+            "States no proof with a minor ambiguity",
+            "Clearly states the server-side result is unknown"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        },
+        {
+          "id": "c2",
+          "dimension": "reasoning",
+          "concept": "A committed write can lack client acknowledgment",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to missing data",
+            "Mentions acknowledgment or commit in isolation",
+            "Connects a commit to missing acknowledgment with a minor ambiguity",
+            "Explains that the server can commit despite a delayed or lost response"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "se-3-2",
+      "domain": "se",
+      "question": "What risk appears when a cache outlives a database update?",
+      "answer": "A cached value can lag the database until invalidation or expiry.",
+      "required_concepts": [
+        "Readers can receive stale values after the backing record changes"
+      ],
+      "accepted_alternatives": [
+        "The cache and source of truth can diverge",
+        "A cache hit may return the pre-update version"
+      ],
+      "optional_concepts": [
+        "Invalidate or refresh on write",
+        "TTL and eventual consistency"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Readers can receive stale values after the backing record changes",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions a cache inconsistency",
+            "Identifies old data without linking it to the database change",
+            "Explains stale reads with minor ambiguity",
+            "States that the old cached value can still be served after the update"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "python-3-1",
+      "domain": "python",
+      "question": "When does a try/finally cleanup run?",
+      "answer": "It runs whether the try body returns normally or raises an exception.",
+      "required_concepts": [
+        "The finally block runs when leaving the try construct on normal or exceptional control flow"
+      ],
+      "accepted_alternatives": [
+        "It runs when the block finishes whether or not an exception occurs",
+        "Cleanup executes on regular completion and while an exception propagates"
+      ],
+      "optional_concepts": [
+        "Return, break, and continue paths",
+        "Abrupt process termination caveats"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "The finally block runs when leaving the try construct on normal or exceptional control flow",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions cleanup without saying when",
+            "Identifies only one exit path",
+            "Covers both normal and exceptional exits with minor ambiguity",
+            "Explains that finally executes during normal exit and exception unwinding"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "python-7-1",
+      "domain": "python",
+      "question": "What does nonlocal do inside a nested function?",
+      "answer": "It makes an assignment refer to a module global.",
+      "required_concepts": [
+        "Allows rebinding an existing name in an enclosing non-global function scope"
+      ],
+      "accepted_alternatives": [
+        "Makes assignment update the enclosing function's binding instead of creating a local"
+      ],
+      "optional_concepts": [
+        "Nearest matching enclosing function binding",
+        "Syntax error for no binding"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Allows rebinding an existing name in an enclosing non-global function scope",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions nested scope",
+            "Mentions an outer name without clearly identifying rebinding",
+            "Identifies enclosing-scope rebinding with minor ambiguity",
+            "States that assignment targets an existing name in an enclosing function scope"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "ml-3-1",
+      "domain": "ml",
+      "question": "How does L2 regularization affect coefficients?",
+      "answer": "It typically shrinks coefficients by penalizing their squared magnitude.",
+      "required_concepts": [
+        "L2 discourages large coefficient magnitudes"
+      ],
+      "accepted_alternatives": [
+        "Ridge penalizes the squared Euclidean norm of the coefficients",
+        "Larger weights increase the penalty, discouraging large magnitudes"
+      ],
+      "optional_concepts": [
+        "Closed-form ridge solution",
+        "Comparison with L1 sparsity"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "L2 discourages large coefficient magnitudes",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions regularization without its direction",
+            "Hints at shrinkage",
+            "Explains shrinkage with a minor imprecision",
+            "Explains that the squared-weight penalty favors smaller coefficients or shrinks them toward zero"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "ml-5-1",
+      "domain": "ml",
+      "question": "What usually happens to recall when a binary decision threshold decreases?",
+      "answer": "It falls because fewer items become positive.",
+      "required_concepts": [
+        "Recall increases or stays the same at a lower positive threshold"
+      ],
+      "accepted_alternatives": [
+        "Recall is nondecreasing as the threshold falls",
+        "More positives may be caught, and existing true positives remain"
+      ],
+      "optional_concepts": [
+        "Precision trade-off",
+        "Ties and threshold intervals"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Recall increases or stays the same at a lower positive threshold",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions a threshold trade-off",
+            "Recognizes more predicted positives with unclear impact on recall",
+            "States the correct direction with minor ambiguity",
+            "States recall increases or cannot decrease when more examples qualify as positive"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "python-7-2",
+      "domain": "python",
+      "question": "What does nonlocal do inside a nested function?",
+      "answer": "It directs writes into the module namespace.",
+      "required_concepts": [
+        "Allows rebinding an existing name in an enclosing non-global function scope"
+      ],
+      "accepted_alternatives": [
+        "Makes assignment update the enclosing function's binding instead of creating a local"
+      ],
+      "optional_concepts": [
+        "Nearest matching enclosing function binding",
+        "Syntax error for no binding"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Allows rebinding an existing name in an enclosing non-global function scope",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions nested scope",
+            "Mentions an outer name without clearly identifying rebinding",
+            "Identifies enclosing-scope rebinding with minor ambiguity",
+            "States that assignment targets an existing name in an enclosing function scope"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "ml-3-2",
+      "domain": "ml",
+      "question": "How does L2 regularization affect coefficients?",
+      "answer": "Adding a squared-weight penalty encourages smaller coefficients.",
+      "required_concepts": [
+        "L2 discourages large coefficient magnitudes"
+      ],
+      "accepted_alternatives": [
+        "Ridge penalizes the squared Euclidean norm of the coefficients",
+        "Larger weights increase the penalty, discouraging large magnitudes"
+      ],
+      "optional_concepts": [
+        "Closed-form ridge solution",
+        "Comparison with L1 sparsity"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "L2 discourages large coefficient magnitudes",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions regularization without its direction",
+            "Hints at shrinkage",
+            "Explains shrinkage with a minor imprecision",
+            "Explains that the squared-weight penalty favors smaller coefficients or shrinks them toward zero"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "python-3-2",
+      "domain": "python",
+      "question": "When does a try/finally cleanup run?",
+      "answer": "The finally block runs on normal exit and exception unwinding.",
+      "required_concepts": [
+        "The finally block runs when leaving the try construct on normal or exceptional control flow"
+      ],
+      "accepted_alternatives": [
+        "It runs when the block finishes whether or not an exception occurs",
+        "Cleanup executes on regular completion and while an exception propagates"
+      ],
+      "optional_concepts": [
+        "Return, break, and continue paths",
+        "Abrupt process termination caveats"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "The finally block runs when leaving the try construct on normal or exceptional control flow",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions cleanup without saying when",
+            "Identifies only one exit path",
+            "Covers both normal and exceptional exits with minor ambiguity",
+            "Explains that finally executes during normal exit and exception unwinding"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "ml-5-2",
+      "domain": "ml",
+      "question": "What usually happens to recall when a binary decision threshold decreases?",
+      "answer": "Lowering the cutoff reduces the number of predicted positives and recall.",
+      "required_concepts": [
+        "Recall increases or stays the same at a lower positive threshold"
+      ],
+      "accepted_alternatives": [
+        "Recall is nondecreasing as the threshold falls",
+        "More positives may be caught, and existing true positives remain"
+      ],
+      "optional_concepts": [
+        "Precision trade-off",
+        "Ties and threshold intervals"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Recall increases or stays the same at a lower positive threshold",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions a threshold trade-off",
+            "Recognizes more predicted positives with unclear impact on recall",
+            "States the correct direction with minor ambiguity",
+            "States recall increases or cannot decrease when more examples qualify as positive"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "python-1-1",
+      "domain": "python",
+      "question": "Why is a list default argument risky in Python?",
+      "answer": "It is created once at function definition and reused. Use None and allocate inside.",
+      "required_concepts": [
+        "Definition-time evaluation and reuse",
+        "Mutations can persist across calls"
+      ],
+      "accepted_alternatives": [
+        "One shared list can accumulate values between invocations",
+        "Mutating the default affects subsequent calls that omit the argument"
+      ],
+      "optional_concepts": [
+        "Fresh allocation as a mitigation",
+        "Concurrency implications"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Definition-time evaluation and reuse",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Identifies defaults",
+            "Identifies reuse without explaining when evaluated",
+            "Identifies one-time creation and repeated use with a minor ambiguity",
+            "Explains that the default object is created at function definition and reused"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        },
+        {
+          "id": "c2",
+          "dimension": "reasoning",
+          "concept": "Mutations can persist across calls",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to mutation",
+            "Identifies shared state with unclear consequences",
+            "Explains persistence with a minor ambiguity",
+            "Links mutations of the default to later calls"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "ml-6-1",
+      "domain": "ml",
+      "question": "Why use a time-based split for forecasting?",
+      "answer": "It keeps the order of observations.",
+      "required_concepts": [
+        "Preserve chronological order",
+        "Prevent future-to-past leakage",
+        "Simulate forecasting on unseen future data"
+      ],
+      "accepted_alternatives": [
+        "Train on past observations and test on later ones",
+        "Prevent look-ahead bias by avoiding exposure to future observations"
+      ],
+      "optional_concepts": [
+        "Concept drift",
+        "Walk-forward validation",
+        "Seasonality"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Preserve chronological order",
+          "weight": 34,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to time",
+            "Recognizes ordering with ambiguity",
+            "Describes a mostly clear chronological split",
+            "States or clearly describes chronological ordering"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        },
+        {
+          "id": "c2",
+          "dimension": "reasoning",
+          "concept": "Prevent future-to-past leakage",
+          "weight": 33,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to leakage",
+            "Names leakage without its direction",
+            "Explains the direction with a minor ambiguity",
+            "Explains why training cannot see future information"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        },
+        {
+          "id": "c3",
+          "dimension": "reasoning",
+          "concept": "Simulate forecasting on unseen future data",
+          "weight": 33,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to validation",
+            "Mentions unseen data without its temporal role",
+            "Describes forecasting simulation with a minor ambiguity",
+            "Connects training on past data and evaluating on later data to deployment"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "se-6-2",
+      "domain": "se",
+      "question": "How should a consumer handle at-least-once delivery?",
+      "answer": "The same message might arrive multiple times.",
+      "required_concepts": [
+        "Allow repeat deliveries without repeating harmful side effects"
+      ],
+      "accepted_alternatives": [
+        "Use a processed-message store transactionally with the side effect",
+        "Use an idempotent operation or upsert keyed by message identity"
+      ],
+      "optional_concepts": [
+        "Dead-letter queues",
+        "Retention of deduplication keys",
+        "Acknowledgment timing"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Allow repeat deliveries without repeating harmful side effects",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Recognizes duplicate deliveries without a handling strategy",
+            "Proposes duplicate tracking without its purpose or use",
+            "Describes idempotent handling with minor ambiguity",
+            "Explains idempotent processing or deduplication so a repeat does not repeat the effect"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "python-5-2",
+      "domain": "python",
+      "question": "Why must dict keys be hashable?",
+      "answer": "Keys need hashes for lookup.",
+      "required_concepts": [
+        "A dictionary uses a key's hash to locate its entry"
+      ],
+      "accepted_alternatives": [
+        "A dictionary is a hash table indexed using the key hash"
+      ],
+      "optional_concepts": [
+        "Stable hashes while stored",
+        "Equal keys must have equal hashes",
+        "Collision handling"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "A dictionary uses a key's hash to locate its entry",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions lookup",
+            "Connects hashes to dictionary implementation without explaining use",
+            "Explains hash lookup with minor ambiguity",
+            "Explains that a key needs a hash so the dictionary can find its entry"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "python-2-2",
+      "domain": "python",
+      "question": "What does next() do when a generator is exhausted?",
+      "answer": "Once the generator is done, another next call signals StopIteration.",
+      "required_concepts": [
+        "A one-argument next call raises StopIteration"
+      ],
+      "accepted_alternatives": [
+        "The iterator signals exhaustion by raising StopIteration"
+      ],
+      "optional_concepts": [
+        "The explicit default argument to next is returned instead"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "A one-argument next call raises StopIteration",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Recognizes iteration ends",
+            "Mentions an exception without identifying it",
+            "Identifies StopIteration with minor ambiguity",
+            "States that next raises StopIteration once the generator is exhausted"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "se-7-1",
+      "domain": "se",
+      "question": "Why can an index slow inserts?",
+      "answer": "Each insert may require index maintenance and extra storage writes.",
+      "required_concepts": [
+        "Inserts also maintain index entries, adding write work"
+      ],
+      "accepted_alternatives": [
+        "Each index entry adds writes to an insert",
+        "Index maintenance increases write amplification"
+      ],
+      "optional_concepts": [
+        "Page splits",
+        "Write-ahead logging",
+        "Index uniqueness checks"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Inserts also maintain index entries, adding write work",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions an index cost without tying it to writes",
+            "Mentions extra writes with an unclear cause",
+            "Connects insert cost to maintaining indexes with minor ambiguity",
+            "Explains that an insert updates applicable index structures as well as stored rows"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "ml-6-2",
+      "domain": "ml",
+      "question": "Why use a time-based split for forecasting?",
+      "answer": "It splits the examples chronologically.",
+      "required_concepts": [
+        "Preserve chronological order",
+        "Prevent future-to-past leakage",
+        "Simulate forecasting on unseen future data"
+      ],
+      "accepted_alternatives": [
+        "Train on past observations and test on later ones",
+        "Prevent look-ahead bias by avoiding exposure to future observations"
+      ],
+      "optional_concepts": [
+        "Concept drift",
+        "Walk-forward validation",
+        "Seasonality"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Preserve chronological order",
+          "weight": 34,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to time",
+            "Recognizes ordering with ambiguity",
+            "Describes a mostly clear chronological split",
+            "States or clearly describes chronological ordering"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        },
+        {
+          "id": "c2",
+          "dimension": "reasoning",
+          "concept": "Prevent future-to-past leakage",
+          "weight": 33,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to leakage",
+            "Names leakage without its direction",
+            "Explains the direction with a minor ambiguity",
+            "Explains why training cannot see future information"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        },
+        {
+          "id": "c3",
+          "dimension": "reasoning",
+          "concept": "Simulate forecasting on unseen future data",
+          "weight": 33,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to validation",
+            "Mentions unseen data without its temporal role",
+            "Describes forecasting simulation with a minor ambiguity",
+            "Connects training on past data and evaluating on later data to deployment"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "python-10-1",
+      "domain": "python",
+      "question": "What does a stable sort preserve?",
+      "answer": "It preserves order.",
+      "required_concepts": [
+        "Relative order of items with equal sort keys"
+      ],
+      "accepted_alternatives": [
+        "Tied elements appear in the same relative order as the input"
+      ],
+      "optional_concepts": [],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Relative order of items with equal sort keys",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Says order is preserved without specifying which items",
+            "Mentions ties without saying what is preserved",
+            "Describes tied order with minor ambiguity",
+            "States that equal-key items keep their original relative order"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "ml-1-2",
+      "domain": "ml",
+      "question": "Where should feature scaling be fitted during cross-validation?",
+      "answer": "Each fold learns scaling from its training split only, then reuses it on validation.",
+      "required_concepts": [
+        "Fit using only the training examples of each fold"
+      ],
+      "accepted_alternatives": [
+        "Place the scaler inside the cross-validated pipeline",
+        "Estimate scaling statistics from the training partition in each split"
+      ],
+      "optional_concepts": [
+        "Explain leakage from fitting on the full dataset",
+        "Apply the fitted transformation to the validation fold"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Fit using only the training examples of each fold",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions a training split",
+            "Uses training data but does not make fitting fold-specific",
+            "States per-fold fitting with a minor ambiguity",
+            "Fits a fresh scaler on each fold's training data only"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "se-7-2",
+      "domain": "se",
+      "question": "Why can an index slow inserts?",
+      "answer": "Writes also have to update the index, adding work per insert.",
+      "required_concepts": [
+        "Inserts also maintain index entries, adding write work"
+      ],
+      "accepted_alternatives": [
+        "Each index entry adds writes to an insert",
+        "Index maintenance increases write amplification"
+      ],
+      "optional_concepts": [
+        "Page splits",
+        "Write-ahead logging",
+        "Index uniqueness checks"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Inserts also maintain index entries, adding write work",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions an index cost without tying it to writes",
+            "Mentions extra writes with an unclear cause",
+            "Connects insert cost to maintaining indexes with minor ambiguity",
+            "Explains that an insert updates applicable index structures as well as stored rows"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "se-6-1",
+      "domain": "se",
+      "question": "How should a consumer handle at-least-once delivery?",
+      "answer": "Expect duplicate messages.",
+      "required_concepts": [
+        "Allow repeat deliveries without repeating harmful side effects"
+      ],
+      "accepted_alternatives": [
+        "Use a processed-message store transactionally with the side effect",
+        "Use an idempotent operation or upsert keyed by message identity"
+      ],
+      "optional_concepts": [
+        "Dead-letter queues",
+        "Retention of deduplication keys",
+        "Acknowledgment timing"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Allow repeat deliveries without repeating harmful side effects",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Recognizes duplicate deliveries without a handling strategy",
+            "Proposes duplicate tracking without its purpose or use",
+            "Describes idempotent handling with minor ambiguity",
+            "Explains idempotent processing or deduplication so a repeat does not repeat the effect"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    },
+    {
+      "fixture_id": "python-5-1",
+      "domain": "python",
+      "question": "Why must dict keys be hashable?",
+      "answer": "The dictionary uses their hash to find entries.",
+      "required_concepts": [
+        "A dictionary uses a key's hash to locate its entry"
+      ],
+      "accepted_alternatives": [
+        "A dictionary is a hash table indexed using the key hash"
+      ],
+      "optional_concepts": [
+        "Stable hashes while stored",
+        "Equal keys must have equal hashes",
+        "Collision handling"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "A dictionary uses a key's hash to locate its entry",
+          "weight": 100,
+          "anchors": [
+            "Absent or materially incorrect",
+            "Mentions lookup",
+            "Connects hashes to dictionary implementation without explaining use",
+            "Explains hash lookup with minor ambiguity",
+            "Explains that a key needs a hash so the dictionary can find its entry"
+          ],
+          "reviewer_anchor": null,
+          "reviewer_justification": null
+        }
+      ],
+      "reviewer_score_1_to_10": null,
+      "reviewer_rationale": null
+    }
+  ]
+}

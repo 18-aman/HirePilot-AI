@@ -21,6 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.db_migrations import upgrade
+from backend.agents.evaluator_config import ConfiguredEvaluator, ORIGINAL_VERSION
 from backend.agents.rubric_scoring import RubricInterviewGraph
 from backend.models import CandidateSession
 from backend.orm import Base
@@ -159,6 +160,29 @@ def test_rubric_and_evidence_survive_worker_switch_and_finalization(database):
             assert row.final_score == "10.0/10"
             assert saved["turn_id"] == saved["rubric"]["question_id"] == turn_id
             assert saved["evaluation"]["criterion_assessments"][0]["evidence"][0]["quote"] == answer
+    finally:
+        second.engine.dispose()
+
+
+def test_default_evaluator_version_survives_worker_switch_and_keeps_historical_report(database):
+    port, schema, first = database
+    first.workflow.graph = ConfiguredEvaluator(first.workflow.graph, first.provider)
+    session_id, started = begin(first)
+    second = Worker(port, schema, [score(8), "Follow-up synthetic question?"])
+    second.workflow.graph = ConfiguredEvaluator(second.workflow.graph, second.provider)
+    try:
+        assert second.read(session_id).state["evaluator_version"] == ORIGINAL_VERSION
+        result = second.call("answer_text", session_id, started["turn_id"], "Candidate answer.")
+        assert result["evaluation"]["evaluator_version"] == ORIGINAL_VERSION
+        second.call("event", session_id, "termination")
+        with Session(second.engine) as db:
+            new = db.get(CandidateSession, session_id)
+            assert new.transcript[0]["scoring_version"] == ORIGINAL_VERSION
+            assert new.transcript[0]["interview_evaluator_mode"] == "original"
+            assert new.final_score == "8.0/10"
+            old = db.get(CandidateSession, "historical")
+            assert old.final_score == "7.0/10"
+            assert "scoring_version" not in old.transcript[0]
     finally:
         second.engine.dispose()
 

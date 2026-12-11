@@ -215,6 +215,13 @@ function viewTranscript(sessionId) {
         result.textContent = turn.status === "unscored" ? "Evaluation unavailable" : "No evaluation";
       }
       content.append(question, answer, result);
+      const mode = turn.scoring_method || turn.evaluation?.evaluation_method;
+      const evaluatorVersion = turn.scoring_version || turn.evaluation?.evaluator_version;
+      if (mode || evaluatorVersion) {
+        const evaluator = document.createElement("p");
+        evaluator.textContent = [mode, evaluatorVersion].filter(Boolean).join(" · ");
+        content.append(evaluator);
+      }
       if (turn.rubric_status === "review_required") {
         const rubricStatus = document.createElement("p");
         rubricStatus.textContent = "Rubric review required. This turn uses the original evaluation method.";
