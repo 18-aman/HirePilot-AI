@@ -1,0 +1,29 @@
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from 'react-router'
+import { AuthProvider, useAuth } from '../features/auth'
+import { WorkspaceLayout } from '../layouts/workspace'
+import { AuthPage } from '../pages/auth'
+import { Overview } from '../pages/overview'
+import { History } from '../pages/history'
+import { InvitePage } from '../pages/invite'
+import { ReportPage } from '../pages/report'
+import { Empty } from '../components/ui'
+
+function Protected() {
+  return useAuth().token ? <Outlet /> : <Navigate replace to="/login" />
+}
+
+export function App() {
+  return <BrowserRouter basename="/app/"><AuthProvider><Routes>
+    <Route path="/login" element={<AuthPage key="login" mode="login" />} />
+    <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+    <Route element={<Protected />}>
+      <Route element={<WorkspaceLayout />}>
+        <Route index element={<Overview />} />
+        <Route path="interviews" element={<History />} />
+        <Route path="interviews/new" element={<InvitePage />} />
+        <Route path="interviews/:reference" element={<ReportPage />} />
+        <Route path="*" element={<Empty title="Page unavailable"><Link to="/">Return to overview</Link></Empty>} />
+      </Route>
+    </Route>
+  </Routes></AuthProvider></BrowserRouter>
+}

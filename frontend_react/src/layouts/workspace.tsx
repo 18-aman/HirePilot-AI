@@ -1,0 +1,37 @@
+import { ArrowUpRight, ClipboardList, LayoutDashboard, LogOut, Plus, ScanLine } from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { useAuth } from '../features/auth'
+
+export function Brand() {
+  return <div className="brand"><span aria-hidden="true"><ScanLine size={20} /></span><strong>HirePilot</strong></div>
+}
+
+export function WorkspaceLayout() {
+  const { signOut } = useAuth()
+  const { pathname } = useLocation()
+  const main = useRef<HTMLElement>(null)
+  useEffect(() => { main.current?.focus() }, [pathname])
+  const section = pathname === '/' ? 'Overview' : pathname.endsWith('/new') ? 'New invitation'
+    : pathname.split('/').filter(Boolean).length > 1 ? 'Assessment report' : 'Interviews'
+  return <div className="workspace">
+    <a className="skip-link" href="#main-content">Skip to main content</a>
+    <aside className="sidebar">
+      <div className="sidebar-top"><Link className="brand-link" to="/" aria-label="HirePilot overview"><Brand /></Link>
+        <div className="workspace-name">Recruiter workspace</div></div>
+      <nav className="navigation" aria-label="Workspace">
+        <NavLink end to="/"><LayoutDashboard size={17} aria-hidden="true" /> Overview</NavLink>
+        <NavLink end={pathname.endsWith('/new')} to="/interviews"><ClipboardList size={17} aria-hidden="true" /> Interviews</NavLink>
+        <NavLink to="/interviews/new"><Plus size={17} aria-hidden="true" /> New invitation</NavLink>
+      </nav>
+      <div className="sidebar-bottom">
+        <a href="/recruiter.html">Legacy workspace <ArrowUpRight size={14} aria-hidden="true" /></a>
+        <button type="button" onClick={signOut}><LogOut size={16} aria-hidden="true" /> Sign out</button>
+      </div>
+    </aside>
+    <div className="workspace-body">
+      <header className="topbar"><span>Recruiter workspace</span><span className="breadcrumb" aria-current="page">{section}</span></header>
+      <main id="main-content" tabIndex={-1} ref={main}><Outlet /></main>
+    </div>
+  </div>
+}

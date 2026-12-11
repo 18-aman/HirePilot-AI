@@ -1,0 +1,61 @@
+import type { ZodType } from 'zod'
+import { sessions, token } from '../types/contracts'
+import type { Credentials, InviteRequest } from '../types/contracts'
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+function responseError(status: number, body: unknown) {
+  if (status === 403) return 'You do not have access to this workspace resource.'
+  if (status >= 500) return 'The server could not complete the request. Try again shortly.'
+  if (typeof body === 'object' && body && 'detail' in body && typeof body.detail === 'string') {
+    return body.detail
+  }
+  if (status === 422) return 'Check the information you entered and try again.'
+  return 'The request could not be completed.'
+}
+
+async function request<T>(path: string, schema: ZodType<T>, options: {
+  body?: unknown
+  token?: string
+  signal?: AbortSignal
+  expired?: () => void
+} = {}): Promise<T> {
+  const headers = new Headers({ Accept: 'application/json' })
+  if (options.token) headers.set('Authorization', `Bearer ${options.token}`)
+  if (options.body !== undefined) headers.set('Content-Type', 'application/json')
+  let response: Response
+  try {
+    response = await fetch('/api' + path, {
+      method: options.body === undefined ? 'GET' : 'POST',
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      headers,
+      cache: 'no-store',
+      signal: options.signal,
+      redirect: 'error',
+    })
+  } catch (error) {
+    if (options.signal?.aborted) throw error
+    throw new ApiError(0, 'Could not reach HirePilot. Check your connection and try again.')
+  }
+  const body: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    if (response.status === 401) options.expired?.()
+    throw new ApiError(response.status, responseError(response.status, body))
+  }
+  const result = schema.safeParse(body)
+  if (!result.success) throw new ApiError(response.status, 'HirePilot returned an unexpected response.')
+  return result.data
+}
+
+export const authenticate = (mode: 'login' | 'register', body: Credentials, signal?: AbortSignal) =>
+  request('/auth/' + mode, token, { body, signal })
+
+export const recruiterApi = (token: string, expired: () => void) => ({
+  sessions: (signal?: AbortSignal) => request('/recruiter/sessions', sessions, { token, expired, signal }),
+  invite: (body: InviteRequest) => request('/recruiter/sessions', sessions, { token, expired, body }),
+})
