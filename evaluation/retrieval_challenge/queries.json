@@ -1,0 +1,201 @@
+{
+  "split": "challenge-development",
+  "label_status": "provisional_unreviewed",
+  "queries": [
+    {
+      "id": "challenge-01",
+      "domain": "python",
+      "kind": "near_duplicate",
+      "query": "Why does a Python default list persist across calls?",
+      "relevance": {
+        "python-mutable-defaults/technical-scope": 2,
+        "challenge-mutable-default/technical-scope": 2
+      }
+    },
+    {
+      "id": "challenge-02",
+      "domain": "python",
+      "kind": "identifier",
+      "query": "When does `StopIteration` occur in an iterator?",
+      "relevance": {
+        "python-iterators/technical-scope": 2
+      }
+    },
+    {
+      "id": "challenge-03",
+      "domain": "dsa",
+      "kind": "distractor",
+      "query": "When does breadth-first search give a shortest path?",
+      "relevance": {
+        "dsa-graph-traversal/technical-scope": 2
+      }
+    },
+    {
+      "id": "challenge-04",
+      "domain": "dsa",
+      "kind": "identifier",
+      "query": "What does lower bound return when every array element is smaller?",
+      "relevance": {
+        "dsa-binary-search/technical-scope": 2
+      }
+    },
+    {
+      "id": "challenge-05",
+      "domain": "ml",
+      "kind": "distractor",
+      "query": "What prevents training on data later than the forecast origin?",
+      "relevance": {
+        "ml-forecast-validation/technical-scope": 2,
+        "ml-data-leakage/technical-scope": 1
+      }
+    },
+    {
+      "id": "challenge-06",
+      "domain": "dl",
+      "kind": "distractor",
+      "query": "How do dropout masks differ between training and inference?",
+      "relevance": {
+        "dl-regularization/technical-scope": 2
+      }
+    },
+    {
+      "id": "challenge-07",
+      "domain": "se",
+      "kind": "distractor",
+      "query": "How can retry after a timeout avoid duplicate writes?",
+      "relevance": {
+        "se-idempotency/technical-scope": 2
+      }
+    },
+    {
+      "id": "challenge-08",
+      "domain": "se",
+      "kind": "distractor",
+      "query": "How does a fake simulate a client request timeout during testing?",
+      "relevance": {
+        "challenge-http-retry/technical-scope": 2,
+        "se-test-isolation/technical-scope": 1
+      }
+    },
+    {
+      "id": "challenge-09",
+      "domain": "sql",
+      "kind": "identifier",
+      "query": "Why can `WHERE` remove unmatched left join rows?",
+      "relevance": {
+        "sql-join-semantics/technical-scope": 2
+      }
+    },
+    {
+      "id": "challenge-10",
+      "domain": "os",
+      "kind": "identifier",
+      "query": "What does a `TLB` cache?",
+      "relevance": {
+        "os-virtual-memory/technical-scope": 2
+      }
+    },
+    {
+      "id": "challenge-11",
+      "domain": "networks",
+      "kind": "identifier",
+      "query": "How does `TTL` limit reuse of a DNS record?",
+      "relevance": {
+        "networks-dns-resolution/technical-scope": 2
+      }
+    },
+    {
+      "id": "challenge-12",
+      "domain": "llm",
+      "kind": "distractor",
+      "query": "Can a retrieved quotation prove the generated conclusion?",
+      "relevance": {
+        "llm-retrieval-grounding/technical-scope": 2
+      }
+    },
+    {
+      "id": "challenge-13",
+      "domain": "python",
+      "kind": "unsupported_identifier",
+      "query": "How does `itertools.tee` share buffered values between consumers?",
+      "relevance": {}
+    },
+    {
+      "id": "challenge-14",
+      "domain": "python",
+      "kind": "unsupported_identifier",
+      "query": "Does `Py_GIL_DISABLED` affect ABI compatibility?",
+      "relevance": {}
+    },
+    {
+      "id": "challenge-15",
+      "domain": "sql",
+      "kind": "unsupported_identifier",
+      "query": "When can a `SAVEPOINT` be reused after partial rollback?",
+      "relevance": {}
+    },
+    {
+      "id": "challenge-16",
+      "domain": "sql",
+      "kind": "unsupported_concept",
+      "query": "How does PostgreSQL pick between bitmap and index-only scans?",
+      "relevance": {}
+    },
+    {
+      "id": "challenge-17",
+      "domain": "os",
+      "kind": "unsupported_identifier",
+      "query": "What does `madvise` do to anonymous memory after fork?",
+      "relevance": {}
+    },
+    {
+      "id": "challenge-18",
+      "domain": "networks",
+      "kind": "unsupported_concept",
+      "query": "How does a receiver interpret the advertised TCP window after window scaling?",
+      "relevance": {}
+    },
+    {
+      "id": "challenge-19",
+      "domain": "dsa",
+      "kind": "unsupported_concept",
+      "query": "Which potential function proves amortized cost for union-find path compression?",
+      "relevance": {}
+    },
+    {
+      "id": "challenge-20",
+      "domain": "ml",
+      "kind": "unsupported_concept",
+      "query": "How do prediction intervals change under heteroskedastic residuals?",
+      "relevance": {}
+    },
+    {
+      "id": "challenge-21",
+      "domain": "dl",
+      "kind": "unsupported_identifier",
+      "query": "How does `LayerNorm` differ from batch normalization at inference?",
+      "relevance": {}
+    },
+    {
+      "id": "challenge-22",
+      "domain": "llm",
+      "kind": "unsupported_concept",
+      "query": "How does rotary position encoding change the attention score with relative token distance?",
+      "relevance": {}
+    },
+    {
+      "id": "challenge-23",
+      "domain": "se",
+      "kind": "ambiguous",
+      "query": "How should retries change the result?",
+      "relevance": {}
+    },
+    {
+      "id": "challenge-24",
+      "domain": "os",
+      "kind": "ambiguous",
+      "query": "Why do programs wait when they access something unavailable?",
+      "relevance": {}
+    }
+  ]
+}

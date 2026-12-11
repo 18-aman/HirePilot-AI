@@ -8,6 +8,8 @@ from typing import Literal
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..knowledge.corrective import CorrectiveRetriever, Vocabulary
+from ..knowledge.hybrid import CROSS_MODEL, CROSS_REVISION, HybridRetriever, LocalCrossEncoder, SparseRetriever
 from ..knowledge.retrieval import DenseRetriever, LocalEncoder, SearchRequest, approved_competency
 from .scorecards import _unique_fields
 
@@ -70,14 +72,31 @@ class GroundedGraph:
         if mode == "off":
             # Keep a dispatcher for opted-in sessions recovered on a disabled worker.
             return cls(nodes)
-        if mode != "dense-reviewed":
-            raise ValueError("HIREPILOT_QUESTION_RETRIEVAL must be off or dense-reviewed")
+        if mode not in {"dense-reviewed", "bm25-reviewed", "hybrid-reviewed",
+                        "hybrid-rerank-reviewed", "hybrid-gated-reviewed", "corrective-reviewed"}:
+            raise ValueError("Unsupported HIREPILOT_QUESTION_RETRIEVAL mode")
         kwargs = {}
         if env.get("HIREPILOT_EMBEDDING_MODEL"):
             kwargs.update(model=env["HIREPILOT_EMBEDDING_MODEL"], revision=env["HIREPILOT_EMBEDDING_REVISION"])
-        encoder = LocalEncoder(**kwargs)
         root = env.get("HIREPILOT_KNOWLEDGE_CORPUS", str(Path(__file__).resolve().parents[2] / "knowledge_base"))
-        return cls(nodes, DenseRetriever(root, encoder, env.get("HIREPILOT_EMBEDDING_CACHE")))
+        if mode == "bm25-reviewed":
+            return cls(nodes, SparseRetriever(root))
+        dense = DenseRetriever(root, LocalEncoder(**kwargs), env.get("HIREPILOT_EMBEDDING_CACHE"))
+        if mode == "dense-reviewed":
+            return cls(nodes, dense)
+        if mode == "corrective-reviewed":
+            vocabulary = Vocabulary.reviewed(Path(env["HIREPILOT_REVIEWED_VOCABULARY"]))
+            return cls(nodes, CorrectiveRetriever(dense, SparseRetriever(root), vocabulary=vocabulary))
+        reranker = None
+        if mode != "hybrid-reviewed":
+            reranker = LocalCrossEncoder(env.get("HIREPILOT_RERANKER_MODEL", CROSS_MODEL),
+                                        env.get("HIREPILOT_RERANKER_REVISION", CROSS_REVISION))
+        return cls(nodes, HybridRetriever(
+            dense, SparseRetriever(root), reranker=reranker, gate=mode == "hybrid-gated-reviewed",
+            depth=int(env.get("HIREPILOT_RETRIEVAL_DEPTH", "8")),
+            constant=int(env.get("HIREPILOT_RRF_CONSTANT", "60")),
+            rerank_depth=int(env.get("HIREPILOT_RERANK_DEPTH", "8")),
+        ))
 
     def _build(self):
         n = self.nodes
@@ -131,9 +150,17 @@ class GroundedGraph:
                                     seniority=seniority if seniority in LEVELS else "",
                                     difficulty=LEVELS.get(seniority), exact_competency=True,
                                     previous_questions=tuple(turn["question"] for turn in state.get("turns", {}).values()))
-            hits = [hit for hit in self.retriever.search(request, minimum_score=0.25)
-                    if not INSTRUCTION.search(hit.text)]
-            context = {"hits": hits, "reason": "insufficient_reviewed_evidence"}
+            reason = "insufficient_reviewed_evidence"
+            if isinstance(self.retriever, (HybridRetriever, CorrectiveRetriever)):
+                result = self.retriever.search_with_trace(request)
+                candidates = result.hits
+                reason = result.reason or reason
+            else:
+                candidates = self.retriever.search(request, minimum_score=0.25)
+            hits = [hit for hit in candidates if not INSTRUCTION.search(hit.text)]
+            context = {"hits": hits, "reason": reason}
+            if isinstance(self.retriever, CorrectiveRetriever):
+                context["assessment"] = result.trace
             if state["route_token"] != "FOLLOW_UP":
                 asked = {question.strip().casefold() for question in request.previous_questions}
                 for chunk in self.retriever.chunks:
@@ -155,6 +182,7 @@ class GroundedGraph:
     def generate(self, state):
         context = state["retrieval_context"]
         hits = context.get("hits", [])
+        assessment = {"evidence_assessment": context["assessment"]} if "assessment" in context else {}
         prior = [turn["question"] for turn in sorted(state.get("turns", {}).values(),
                                                      key=lambda turn: turn["position"])][-5:]
         if hits:
@@ -172,13 +200,13 @@ class GroundedGraph:
                               {"role": "user", "content": json.dumps(payload)}])
                 question, citations = validate_draft(response.choices[0].message.content, hits, prior)
                 return {"current_question": question, "question_grounding": {
-                    "status": "cited_reviewed_evidence", "profile": state["retrieval_profile"], "citations": citations}}
+                    "status": "cited_reviewed_evidence", "profile": state["retrieval_profile"], "citations": citations, **assessment}}
             except (ValueError, TypeError):
                 context = {**context, "reason": "invalid_grounded_output"}
         if reviewed := context.get("reviewed_question"):
             return {"current_question": reviewed["question"], "question_grounding": {
                 "status": "reviewed_question_fallback", "profile": state["retrieval_profile"],
-                "reason": context["reason"], "reviewed_question": reviewed, "citations": []}}
+                "reason": context["reason"], "reviewed_question": reviewed, "citations": [], **assessment}}
         return {**self.nodes.generate_question(state), "question_grounding": {
             "status": "ungrounded_fallback", "profile": state["retrieval_profile"],
-            "reason": context["reason"], "citations": []}}
+            "reason": context["reason"], "citations": [], **assessment}}

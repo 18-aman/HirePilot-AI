@@ -453,3 +453,45 @@ def test_question_provenance_survives_worker_switch_and_finalization(database):
             assert row.transcript[0]["scoring_version"] == ORIGINAL_VERSION
     finally:
         second.engine.dispose()
+
+
+def test_corrective_evidence_and_policy_survive_worker_recovery(database):
+    from backend.agents.grounded_questions import GroundedGraph
+    from backend.knowledge.corrective import CorrectiveRetriever, Vocabulary
+    from backend.knowledge.hybrid import SparseRetriever
+    from backend.knowledge.retrieval import Hit
+    from test_grounded_retrieval import draft, nodes
+
+    port, schema, first = database
+    session_id = invite(first)
+    sparse = SparseRetriever("knowledge_base")
+    chunk = sparse.chunks[0]
+    source = type(chunk.source).model_validate({**chunk.source.model_dump(), "review_status": "reviewed",
+                                               "review_record": "synthetic integration test"})
+    reviewed = replace(chunk, source=source)
+    dense = SimpleNamespace(identity={"corpus": sparse.identity["corpus"]}, chunks=[reviewed], search=lambda *a, **kw: [])
+    sparse.search = lambda *a, **kw: [Hit(reviewed.id, 1, source.model_dump(), reviewed.text, reviewed.digest)]
+    vocabulary = Vocabulary({}, {}, "synthetic test")
+    retriever = CorrectiveRetriever(dense, sparse, vocabulary=vocabulary)
+    first.workflow.graph = ConfiguredEvaluator(GroundedGraph(nodes(first.provider), retriever), first.provider)
+    first.provider.replies[:] = ["{}", "{}", "Synthetic match",
+                                '{"competencies":["Python mutable defaults","B","C","D","E"]}',
+                                draft(chunk=reviewed.id, quote=reviewed.text.split(".")[0])]
+    opened = first.start(session_id)
+    second = Worker(port, schema, [score(8), "Fallback after worker change?"])
+    second.workflow.graph = ConfiguredEvaluator(GroundedGraph(nodes(second.provider)), second.provider)
+    try:
+        assert second.call("resume", session_id)["turn_id"] == opened["turn_id"]
+        saved = second.read(session_id).state["turns"][opened["turn_id"]]["grounding"]
+        assert saved["profile"]["corpus"] == sparse.identity["corpus"]
+        assert saved["evidence_assessment"]["attempts"] == 1
+        assert saved["evidence_assessment"]["status"] == "sufficient"
+        assert saved["citations"][0]["content_sha256"] == reviewed.digest
+        answer = second.call("answer_text", session_id, opened["turn_id"], "Synthetic answer.")
+        assert answer["evaluation"]["technical_correctness_rating"] == 8
+        assert second.read(session_id).state["turns"][answer["turn_id"]]["grounding"]["reason"] == "index_unavailable_or_changed"
+        second.call("event", session_id, "termination")
+        with Session(second.engine) as db:
+            assert db.get(CandidateSession, session_id).transcript[0]["grounding"] == saved
+    finally:
+        second.engine.dispose()

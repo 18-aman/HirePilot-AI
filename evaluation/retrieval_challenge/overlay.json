@@ -1,0 +1,26 @@
+[
+  {
+    "id": "challenge-mutable-default",
+    "file": "challenge-mutable-default.md",
+    "domain": "python",
+    "competency": "mutable defaults",
+    "difficulty": "foundational",
+    "attribution": "Original HirePilot synthetic challenge passage.",
+    "license": "CC-BY-4.0",
+    "revision": "1",
+    "source_url": "https://docs.python.org/3/tutorial/",
+    "review_status": "unreviewed"
+  },
+  {
+    "id": "challenge-http-retry",
+    "file": "challenge-http-retry.md",
+    "domain": "se",
+    "competency": "test isolation",
+    "difficulty": "intermediate",
+    "attribution": "Original HirePilot synthetic challenge passage.",
+    "license": "CC-BY-4.0",
+    "revision": "1",
+    "source_url": "https://testing.googleblog.com/2010/12/test-sizes.html",
+    "review_status": "unreviewed"
+  }
+]

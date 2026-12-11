@@ -97,22 +97,12 @@ class DenseRetriever:
                 temporary.unlink(missing_ok=True)
 
     def search(self, request, *, k=3, minimum_score=0.0):
-        if request.domain not in (None, *DOMAINS) or request.difficulty not in (None, *DIFFICULTIES):
-            raise ValueError("Invalid retrieval metadata filter")
         if k < 1 or not -1 <= minimum_score <= 1:
             raise ValueError("Invalid search settings")
-        asked = {text.strip().casefold() for text in request.previous_questions}
-        eligible = [
-            i for i, c in enumerate(self.chunks)
-            if (not request.reviewed_only or c.source.review_status == "reviewed")
-            and (request.domain is None or c.source.domain == request.domain)
-            and (request.difficulty is None or c.source.difficulty == request.difficulty)
-            and (not request.exact_competency or c.source.competency == request.competency.casefold())
-            and (not c.source.reviewed_question or c.source.reviewed_question.strip().casefold() not in asked)
-        ]
+        eligible = eligible_rows(request, self.chunks)
         if not eligible or not request.competency.strip():
             return []
-        query = " ".join(filter(None, (request.competency, request.topic, request.job_role, request.seniority)))
+        query = search_text(request)
         index = self.faiss.IndexFlatIP(self.encoder.dimension)
         index.add(self.matrix[eligible])
         scores, rows = index.search(self.encoder.encode([query], query=True), len(eligible))
@@ -121,6 +111,24 @@ class DenseRetriever:
              if i >= 0 and score >= minimum_score), key=lambda item: (-item[1], item[0].id)
         )
         return [Hit(c.id, score, c.source.model_dump(), c.text, c.digest) for c, score in ranked[:k]]
+
+
+def eligible_rows(request, chunks):
+    if request.domain not in (None, *DOMAINS) or request.difficulty not in (None, *DIFFICULTIES):
+        raise ValueError("Invalid retrieval metadata filter")
+    asked = {text.strip().casefold() for text in request.previous_questions}
+    return [
+        i for i, c in enumerate(chunks)
+        if (not request.reviewed_only or c.source.review_status == "reviewed")
+        and (request.domain is None or c.source.domain == request.domain)
+        and (request.difficulty is None or c.source.difficulty == request.difficulty)
+        and (not request.exact_competency or c.source.competency == request.competency.casefold())
+        and (not c.source.reviewed_question or c.source.reviewed_question.strip().casefold() not in asked)
+    ]
+
+
+def search_text(request):
+    return " ".join(filter(None, (request.competency, request.topic, request.job_role, request.seniority)))
 
 
 def approved_competency(raw, chunks):
