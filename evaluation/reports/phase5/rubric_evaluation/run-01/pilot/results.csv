@@ -1,0 +1,7 @@
+fixture_id,domain,classification,pair_id,variant,label_status,repeat,reference_score,score,signed_reference_delta,status,reason,attempt_count,invalid_response_count,latency_ms,requires_followup
+python-1-1,python,correct,python-1,original,provisional,1,9,,,unscored,rubric_unavailable,2,2,4613.507100002607,
+python-1-2,python,correct,python-1,paraphrase,provisional,1,9,,,unscored,rubric_unavailable,0,0,0.009399998816661537,
+ml-6-1,ml,partial,ml-6,original,provisional,1,5,,,unscored,rubric_unavailable,2,2,57223.31539999868,
+ml-6-2,ml,partial,ml-6,paraphrase,provisional,1,5,,,unscored,rubric_unavailable,0,0,0.009199997293762863,
+se-5-1,se,incorrect,se-5,original,provisional,1,2,,,unscored,rubric_unavailable,2,2,5555.21150000277,
+se-5-2,se,incorrect,se-5,paraphrase,provisional,1,2,,,unscored,rubric_unavailable,0,0,0.012499993317760527,

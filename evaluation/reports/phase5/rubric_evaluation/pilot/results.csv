@@ -1,0 +1,7 @@
+fixture_id,domain,classification,pair_id,variant,label_status,repeat,reference_score,score,signed_reference_delta,status,reason,attempt_count,invalid_response_count,latency_ms,requires_followup
+python-1-1,python,correct,python-1,original,provisional,1,9,,,not_run,live_not_authorized,,,,
+python-1-2,python,correct,python-1,paraphrase,provisional,1,9,,,not_run,live_not_authorized,,,,
+ml-6-1,ml,partial,ml-6,original,provisional,1,5,,,not_run,live_not_authorized,,,,
+ml-6-2,ml,partial,ml-6,paraphrase,provisional,1,5,,,not_run,live_not_authorized,,,,
+se-5-1,se,incorrect,se-5,original,provisional,1,2,,,not_run,live_not_authorized,,,,
+se-5-2,se,incorrect,se-5,paraphrase,provisional,1,2,,,not_run,live_not_authorized,,,,

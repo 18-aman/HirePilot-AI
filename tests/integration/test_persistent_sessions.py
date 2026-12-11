@@ -1,6 +1,7 @@
 """Real storage tests. Only the dedicated synthetic database on loopback is supported."""
 
 import multiprocessing
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
@@ -20,6 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.db_migrations import upgrade
+from backend.agents.rubric_scoring import RubricInterviewGraph
 from backend.models import CandidateSession
 from backend.orm import Base
 from backend.services.interview import InterviewWorkflow
@@ -30,6 +32,7 @@ from backend.services.question_audio import QuestionAudio
 from conftest import Provider
 from evaluation.source import graph_namespace
 from test_workflow_baseline import score
+from test_rubric_scoring import configured_scope, scoped_decision
 
 
 pytestmark = pytest.mark.integration
@@ -127,6 +130,37 @@ def process_resume_and_answer(port, schema, session_id, turn_id, queue):
         queue.put((restored, response))
     finally:
         worker.engine.dispose()
+
+
+def test_rubric_and_evidence_survive_worker_switch_and_finalization(database):
+    port, schema, first = database
+    session_id = invite(first)
+    scope = configured_scope()
+    scopes = {("First question?", "A"): scope, ("Second question?", "B"): scope}
+    first.workflow.graph = RubricInterviewGraph(first.workflow.graph, first.provider, scopes=scopes)
+    first.provider.replies[:] = ["{}", "{}", "Synthetic match",
+                                '{"competencies":["A","B","C","D","E"]}', "First question?", json.dumps(scope.diagnostics())]
+    opened = first.start(session_id)
+    turn_id = opened["turn_id"]
+    answer = "Use None and allocate inside the function."
+    second = Worker(port, schema, [json.dumps(scoped_decision(answer)), "Second question?", json.dumps(scope.diagnostics())])
+    second.workflow.graph = RubricInterviewGraph(second.workflow.graph, second.provider, scopes=scopes)
+    try:
+        assert second.read(session_id).state["turns"][turn_id]["rubric"]["question_id"] == turn_id
+        assert second.read(session_id).state["turns"][turn_id]["rubric"]["version"] == "2"
+        result = second.call("answer_text", session_id, turn_id, answer)
+        assert result["evaluation"]["technical_correctness_rating"] == 10
+        assert second.call("answer_text", session_id, turn_id, answer) == result
+        assert len(second.provider.calls) == 3
+        first.call("event", session_id, "termination")
+        with Session(first.engine) as db:
+            row = db.get(CandidateSession, session_id)
+            saved = row.transcript[0]
+            assert row.final_score == "10.0/10"
+            assert saved["turn_id"] == saved["rubric"]["question_id"] == turn_id
+            assert saved["evaluation"]["criterion_assessments"][0]["evidence"][0]["quote"] == answer
+    finally:
+        second.engine.dispose()
 
 
 def test_worker_restart_preserves_question_duration_order_and_report(database):

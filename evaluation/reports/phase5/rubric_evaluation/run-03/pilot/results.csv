@@ -1,0 +1,7 @@
+fixture_id,domain,classification,pair_id,variant,label_status,repeat,reference_score,score,signed_reference_delta,status,reason,attempt_count,invalid_response_count,latency_ms,requires_followup
+python-1-1,python,correct,python-1,original,provisional,1,9,6,-3,scored,,2,1,116308.49280000257,False
+python-1-2,python,correct,python-1,paraphrase,provisional,1,9,6,-3,scored,,2,0,122573.57480000064,False
+ml-6-1,ml,partial,ml-6,original,provisional,1,5,3,-2,scored,,2,0,118903.1224000064,False
+ml-6-2,ml,partial,ml-6,paraphrase,provisional,1,5,4,-1,scored,,2,0,121738.17169999529,False
+se-5-1,se,incorrect,se-5,original,provisional,1,2,1,-1,scored,,1,0,61557.62710000272,False
+se-5-2,se,incorrect,se-5,paraphrase,provisional,1,2,1,-1,scored,,1,0,61346.59840000677,False

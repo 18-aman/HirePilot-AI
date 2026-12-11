@@ -1,0 +1,1026 @@
+{
+  "stage": "pilot",
+  "split": "development",
+  "status": "completed",
+  "checkpoint": "1f1da69",
+  "recorded_at": "2026-12-11T06:18:35.241643+00:00",
+  "source_sha256": {
+    "backend/agents/graph.py": "a267fee0682bc3a19a9a3ba5fcfcb390768e45744e9a958574eb44bb35ca9434",
+    "backend/agents/prompts.py": "7440e89962c92c67c7a6766794b0327d7e0a98acaada60f4b5b1d59604253e14",
+    "backend/agents/scorecards.py": "def136b6120da4ae70c00f7563e0595a5f4abc1cee68d7fb383748f80f2d0b10",
+    "backend/agents/rubric_scoring.py": "7cdad52cfc0cb30b638aef6729327e4c8d1dc67305b0c55b70e6f824b437336d",
+    "evaluation/pilot_rubric_scopes.py": "21ed01ea531acf8dc3b23f002ad33b12de35cc85013ca0c55a25f68a9b996a0a",
+    "evaluation/fixtures/development/cases.json": "ae76a48194d05b9b73162d4348c1924b230e07e67b9da97a3730c849f648a52a"
+  },
+  "prompt_sha256": "b09efac39b9b18423402a31611a48451c2be6f541128346fd3efe4f5e25a5d57",
+  "config": {
+    "model": "openai/gpt-oss-20b",
+    "timeout_seconds": 30,
+    "sdk_retries": 0,
+    "maximum_attempts": 2,
+    "minimum_request_interval_seconds": 3.0,
+    "free_tokens_per_minute": 8000,
+    "free_tokens_per_day": 200000,
+    "max_completion_tokens": 2048,
+    "response_format": "json_object",
+    "sampling": "provider defaults",
+    "evaluator": "rubric-v2",
+    "rubric_prompt_sha256": "a86d54d0f8473682822da6ccdb08b7defc5ca925cf207d87694096988e0b5d0d",
+    "rubric_timeout_seconds": 20,
+    "rubric_response_format": "strict_json_schema",
+    "assessment_contract": "anchor-v2",
+    "assessment_response_format": "strict_json_schema"
+  },
+  "evaluator": "rubric-v2",
+  "rubrics": {
+    "python-1": {
+      "required_concepts": [
+        "Definition-time evaluation and reuse",
+        "Mutations can persist across calls"
+      ],
+      "optional_concepts": [
+        "Fresh allocation as a mitigation",
+        "Concurrency implications"
+      ],
+      "accepted_alternatives": [
+        "One shared list can accumulate values between invocations",
+        "Mutating the default affects subsequent calls that omit the argument"
+      ],
+      "common_misconceptions": [
+        "A new default list is created for every call"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Definition-time evaluation and reuse",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Identifies defaults",
+            "Identifies reuse without explaining when evaluated",
+            "Identifies one-time creation and repeated use with a minor ambiguity",
+            "Explains that the default object is created at function definition and reused"
+          ],
+          "allow_previous_context": false
+        },
+        {
+          "id": "c2",
+          "dimension": "reasoning",
+          "concept": "Mutations can persist across calls",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to mutation",
+            "Identifies shared state with unclear consequences",
+            "Explains persistence with a minor ambiguity",
+            "Links mutations of the default to later calls"
+          ],
+          "allow_previous_context": false
+        }
+      ],
+      "version": "2",
+      "question_id": "python-1",
+      "question": "Why is a list default argument risky in Python?",
+      "role": "python",
+      "seniority": "Unspecified",
+      "competency": "mutability"
+    },
+    "ml-6": {
+      "required_concepts": [
+        "Preserve chronological order",
+        "Prevent future-to-past leakage",
+        "Simulate forecasting on unseen future data"
+      ],
+      "optional_concepts": [
+        "Concept drift",
+        "Walk-forward validation",
+        "Seasonality"
+      ],
+      "accepted_alternatives": [
+        "Train on past observations and test on later ones",
+        "Prevent look-ahead bias by avoiding exposure to future observations"
+      ],
+      "common_misconceptions": [
+        "Random shuffling is equivalent for a realistic forecasting test"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Preserve chronological order",
+          "weight": 34,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to time",
+            "Recognizes ordering with ambiguity",
+            "Describes a mostly clear chronological split",
+            "States or clearly describes chronological ordering"
+          ],
+          "allow_previous_context": false
+        },
+        {
+          "id": "c2",
+          "dimension": "reasoning",
+          "concept": "Prevent future-to-past leakage",
+          "weight": 33,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to leakage",
+            "Names leakage without its direction",
+            "Explains the direction with a minor ambiguity",
+            "Explains why training cannot see future information"
+          ],
+          "allow_previous_context": false
+        },
+        {
+          "id": "c3",
+          "dimension": "reasoning",
+          "concept": "Simulate forecasting on unseen future data",
+          "weight": 33,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to validation",
+            "Mentions unseen data without its temporal role",
+            "Describes forecasting simulation with a minor ambiguity",
+            "Connects training on past data and evaluating on later data to deployment"
+          ],
+          "allow_previous_context": false
+        }
+      ],
+      "version": "2",
+      "question_id": "ml-6",
+      "question": "Why use a time-based split for forecasting?",
+      "role": "ml",
+      "seniority": "Unspecified",
+      "competency": "validation"
+    },
+    "se-5": {
+      "required_concepts": [
+        "The timeout does not establish write failure",
+        "A committed write can lack client acknowledgment"
+      ],
+      "optional_concepts": [
+        "Idempotent retries",
+        "Investigating the write outcome",
+        "Transaction isolation"
+      ],
+      "accepted_alternatives": [
+        "The server might commit after the client stops waiting",
+        "The write may succeed and only its acknowledgment be lost"
+      ],
+      "common_misconceptions": [
+        "A client timeout guarantees rollback"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "The timeout does not establish write failure",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to uncertainty",
+            "Suggests timeout and failure may differ",
+            "States no proof with a minor ambiguity",
+            "Clearly states the server-side result is unknown"
+          ],
+          "allow_previous_context": false
+        },
+        {
+          "id": "c2",
+          "dimension": "reasoning",
+          "concept": "A committed write can lack client acknowledgment",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to missing data",
+            "Mentions acknowledgment or commit in isolation",
+            "Connects a commit to missing acknowledgment with a minor ambiguity",
+            "Explains that the server can commit despite a delayed or lost response"
+          ],
+          "allow_previous_context": false
+        }
+      ],
+      "version": "2",
+      "question_id": "se-5",
+      "question": "Does a client timeout prove a server-side write failed?",
+      "role": "se",
+      "seniority": "Unspecified",
+      "competency": "timeouts"
+    }
+  },
+  "versions": {
+    "groq": "1.7.0",
+    "pydantic": "2.14.4"
+  },
+  "request_cap": 18,
+  "reused_pilot_requests": 0,
+  "group_metrics": {
+    "ml": {
+      "planned_evaluations": 2,
+      "attempted_evaluations": 2,
+      "unscored_evaluations": 0,
+      "first_run_cases": 2,
+      "not_run_evaluations": 0,
+      "provisional_first_run_pairs": 2,
+      "mae": 1.5,
+      "rmse": 1.5811388300841898,
+      "mean_signed_error": -1.5,
+      "below_reference_count": 2,
+      "above_reference_count": 0,
+      "quadratic_weighted_kappa": 0.0,
+      "exact_agreement": 0,
+      "within_one_agreement": 0.5,
+      "repeat_planned_pairs": 0,
+      "repeat_valid_pairs": 0,
+      "repeat_mean_absolute_delta": null,
+      "repeat_exact_agreement": null,
+      "paraphrase_planned_pairs": 1,
+      "paraphrase_valid_pairs": 1,
+      "paraphrase_mean_absolute_delta": 1,
+      "paraphrase_exact_agreement": 0,
+      "provider_requests": 0,
+      "returned_scorecards": 0,
+      "rubric_requests": 0,
+      "structured_output_validity": null,
+      "evidence_and_coverage_validity": null,
+      "evidence_and_coverage_responses": 0,
+      "invalid_output_rate": null,
+      "unscored_rate": 0,
+      "provider_error_rate": null,
+      "unsupported_feedback_rate": null,
+      "hallucination_rate": null,
+      "prompt_tokens": null,
+      "prompt_tokens_reported_calls": 0,
+      "completion_tokens": null,
+      "completion_tokens_reported_calls": 0,
+      "total_tokens": null,
+      "total_tokens_reported_calls": 0,
+      "evaluation_p50_ms": 120320.64705000084,
+      "provider_p50_ms": null,
+      "pacing_p50_ms": null,
+      "evaluation_p95_ms": 121596.41923499585,
+      "provider_p95_ms": null,
+      "pacing_p95_ms": null
+    },
+    "python": {
+      "planned_evaluations": 2,
+      "attempted_evaluations": 2,
+      "unscored_evaluations": 0,
+      "first_run_cases": 2,
+      "not_run_evaluations": 0,
+      "provisional_first_run_pairs": 2,
+      "mae": 3,
+      "rmse": 3.0,
+      "mean_signed_error": -3,
+      "below_reference_count": 2,
+      "above_reference_count": 0,
+      "quadratic_weighted_kappa": 0.0,
+      "exact_agreement": 0,
+      "within_one_agreement": 0,
+      "repeat_planned_pairs": 0,
+      "repeat_valid_pairs": 0,
+      "repeat_mean_absolute_delta": null,
+      "repeat_exact_agreement": null,
+      "paraphrase_planned_pairs": 1,
+      "paraphrase_valid_pairs": 1,
+      "paraphrase_mean_absolute_delta": 0,
+      "paraphrase_exact_agreement": 1,
+      "provider_requests": 0,
+      "returned_scorecards": 0,
+      "rubric_requests": 0,
+      "structured_output_validity": null,
+      "evidence_and_coverage_validity": null,
+      "evidence_and_coverage_responses": 0,
+      "invalid_output_rate": null,
+      "unscored_rate": 0,
+      "provider_error_rate": null,
+      "unsupported_feedback_rate": null,
+      "hallucination_rate": null,
+      "prompt_tokens": null,
+      "prompt_tokens_reported_calls": 0,
+      "completion_tokens": null,
+      "completion_tokens_reported_calls": 0,
+      "total_tokens": null,
+      "total_tokens_reported_calls": 0,
+      "evaluation_p50_ms": 119441.0338000016,
+      "provider_p50_ms": null,
+      "pacing_p50_ms": null,
+      "evaluation_p95_ms": 122260.32070000074,
+      "provider_p95_ms": null,
+      "pacing_p95_ms": null
+    },
+    "se": {
+      "planned_evaluations": 2,
+      "attempted_evaluations": 2,
+      "unscored_evaluations": 0,
+      "first_run_cases": 2,
+      "not_run_evaluations": 0,
+      "provisional_first_run_pairs": 2,
+      "mae": 1,
+      "rmse": 1.0,
+      "mean_signed_error": -1,
+      "below_reference_count": 2,
+      "above_reference_count": 0,
+      "quadratic_weighted_kappa": 0.0,
+      "exact_agreement": 0,
+      "within_one_agreement": 1,
+      "repeat_planned_pairs": 0,
+      "repeat_valid_pairs": 0,
+      "repeat_mean_absolute_delta": null,
+      "repeat_exact_agreement": null,
+      "paraphrase_planned_pairs": 1,
+      "paraphrase_valid_pairs": 1,
+      "paraphrase_mean_absolute_delta": 0,
+      "paraphrase_exact_agreement": 1,
+      "provider_requests": 0,
+      "returned_scorecards": 0,
+      "rubric_requests": 0,
+      "structured_output_validity": null,
+      "evidence_and_coverage_validity": null,
+      "evidence_and_coverage_responses": 0,
+      "invalid_output_rate": null,
+      "unscored_rate": 0,
+      "provider_error_rate": null,
+      "unsupported_feedback_rate": null,
+      "hallucination_rate": null,
+      "prompt_tokens": null,
+      "prompt_tokens_reported_calls": 0,
+      "completion_tokens": null,
+      "completion_tokens_reported_calls": 0,
+      "total_tokens": null,
+      "total_tokens_reported_calls": 0,
+      "evaluation_p50_ms": 61452.112750004744,
+      "provider_p50_ms": null,
+      "pacing_p50_ms": null,
+      "evaluation_p95_ms": 61547.07566500292,
+      "provider_p95_ms": null,
+      "pacing_p95_ms": null
+    }
+  },
+  "cases": [
+    {
+      "domain": "python",
+      "classification": "correct",
+      "pair_id": "python-1",
+      "variant": "original",
+      "reference_score": 9,
+      "label_status": "provisional",
+      "fixture_id": "python-1-1",
+      "repeat": 1,
+      "status": "scored",
+      "score": 6,
+      "feedback": "The answer explicitly states that the default list is created once when the function is defined and reused on subsequent calls, satisfying the highest level of explanation in the rubric. The answer does not mention that mutations of a default list persist across calls, nor does it provide the accepted alternative explanations. Therefore the concept is absent.",
+      "requires_followup": false,
+      "reason": null,
+      "evaluation_details": [
+        {
+          "criterion_id": "c1",
+          "score": 4,
+          "status": "met",
+          "evidence": [
+            {
+              "source": "answer",
+              "quote": "It is created once at function definition and reused."
+            }
+          ],
+          "explanation": "The answer explicitly states that the default list is created once when the function is defined and reused on subsequent calls, satisfying the highest level of explanation in the rubric.",
+          "missing_or_incorrect": [],
+          "weight": 50,
+          "dimension": "correctness",
+          "concept": "Definition-time evaluation and reuse"
+        },
+        {
+          "criterion_id": "c2",
+          "score": 0,
+          "status": "absent",
+          "evidence": [],
+          "explanation": "The answer does not mention that mutations of a default list persist across calls, nor does it provide the accepted alternative explanations. Therefore the concept is absent.",
+          "missing_or_incorrect": [],
+          "weight": 50,
+          "dimension": "reasoning",
+          "concept": "Mutations can persist across calls"
+        }
+      ],
+      "latency_ms": 116308.49280000257,
+      "attempt_count": 2,
+      "invalid_response_count": 1,
+      "raw_scorecards": [
+        "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"anchor_4\",\"evidence\":[{\"quote\":\"It is created once at function definition and reused.\",\"source\":\"answer\"}],\"explanation\":\"The answer correctly states that the default list object is created at function definition and reused on subsequent calls, satisfying the requirement to explain definition-time evaluation and reuse.\"},{\"criterion_id\":\"c2\",\"anchor\":\"absent\",\"evidence\":[{\"quote\":\"It is created once at function definition and reused.\",\"source\":\"answer\"}],\"explanation\":\"While the answer notes that the default is reused, it does not explicitly describe that mutating this shared list can persist across calls. The required concept of mutations persisting across calls is therefore missing.\"}],\"requires_followup\":false}",
+        "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"anchor_4\",\"evidence\":[{\"quote\":\"It is created once at function definition and reused.\",\"source\":\"answer\"}],\"explanation\":\"The answer explicitly states that the default list is created once when the function is defined and reused on subsequent calls, satisfying the highest level of explanation in the rubric.\"},{\"criterion_id\":\"c2\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not mention that mutations of a default list persist across calls, nor does it provide the accepted alternative explanations. Therefore the concept is absent.\"}],\"requires_followup\":false}"
+      ],
+      "signed_reference_delta": -3
+    },
+    {
+      "domain": "python",
+      "classification": "correct",
+      "pair_id": "python-1",
+      "variant": "paraphrase",
+      "reference_score": 9,
+      "label_status": "provisional",
+      "fixture_id": "python-1-2",
+      "repeat": 1,
+      "status": "scored",
+      "score": 6,
+      "feedback": "The answer identifies that defaults are evaluated once, indicating a one-time creation and repeated reuse of the default list, satisfying the requirement to explain definition-time evaluation and reuse without explicitly stating function definition. The answer does not mention mutation of the default list or its persistence across calls; it only states that the list is shared.",
+      "requires_followup": false,
+      "reason": null,
+      "evaluation_details": [
+        {
+          "criterion_id": "c1",
+          "score": 4,
+          "status": "met",
+          "evidence": [
+            {
+              "source": "answer",
+              "quote": "The same list is shared across calls because defaults are evaluated once."
+            }
+          ],
+          "explanation": "The answer identifies that defaults are evaluated once, indicating a one-time creation and repeated reuse of the default list, satisfying the requirement to explain definition-time evaluation and reuse without explicitly stating function definition.",
+          "missing_or_incorrect": [],
+          "weight": 50,
+          "dimension": "correctness",
+          "concept": "Definition-time evaluation and reuse"
+        },
+        {
+          "criterion_id": "c2",
+          "score": 0,
+          "status": "absent",
+          "evidence": [],
+          "explanation": "The answer does not mention mutation of the default list or its persistence across calls; it only states that the list is shared.",
+          "missing_or_incorrect": [],
+          "weight": 50,
+          "dimension": "reasoning",
+          "concept": "Mutations can persist across calls"
+        }
+      ],
+      "latency_ms": 122573.57480000064,
+      "attempt_count": 2,
+      "invalid_response_count": 0,
+      "raw_scorecards": [
+        "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"anchor_4\",\"evidence\":[{\"quote\":\"defaults are evaluated once\",\"source\":\"answer\"},{\"quote\":\"the same list is shared across calls\",\"source\":\"answer\"}],\"explanation\":\"The answer states that defaults are evaluated once and that the same list is shared across calls, which shows that the default object is created at function definition and reused for subsequent calls.\"},{\"criterion_id\":\"c2\",\"anchor\":\"anchor_3\",\"evidence\":[{\"quote\":\"the same list is shared across calls\",\"source\":\"answer\"}],\"explanation\":\"The answer indicates that the same list is shared across calls, implying shared mutable state. While it does not explicitly mention mutation persistence, the shared nature of the default list suggests that mutations would persist across calls.\"}],\"requires_followup\":false}",
+        "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"anchor_4\",\"evidence\":[{\"quote\":\"The same list is shared across calls because defaults are evaluated once.\",\"source\":\"answer\"}],\"explanation\":\"The answer identifies that defaults are evaluated once, indicating a one-time creation and repeated reuse of the default list, satisfying the requirement to explain definition-time evaluation and reuse without explicitly stating function definition.\"},{\"criterion_id\":\"c2\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not mention mutation of the default list or its persistence across calls; it only states that the list is shared.\"}],\"requires_followup\":false}"
+      ],
+      "signed_reference_delta": -3
+    },
+    {
+      "domain": "ml",
+      "classification": "partial",
+      "pair_id": "ml-6",
+      "variant": "original",
+      "reference_score": 5,
+      "label_status": "provisional",
+      "fixture_id": "ml-6-1",
+      "repeat": 1,
+      "status": "scored",
+      "score": 3,
+      "feedback": "The answer acknowledges that the split preserves the temporal order of observations, but does not describe how the split is performed or its consequences, thus only recognizing ordering with ambiguity. The answer does not mention future-to-past leakage or any aspect of preventing look-ahead bias, so the concept is absent. The answer does not refer to forecasting simulation on unseen future data or the need to evaluate on later data, so the concept is absent.",
+      "requires_followup": false,
+      "reason": null,
+      "evaluation_details": [
+        {
+          "criterion_id": "c1",
+          "score": 3,
+          "status": "partial",
+          "evidence": [
+            {
+              "source": "answer",
+              "quote": "It keeps the order of observations."
+            }
+          ],
+          "explanation": "The answer acknowledges that the split preserves the temporal order of observations, but does not describe how the split is performed or its consequences, thus only recognizing ordering with ambiguity.",
+          "missing_or_incorrect": [],
+          "weight": 34,
+          "dimension": "correctness",
+          "concept": "Preserve chronological order"
+        },
+        {
+          "criterion_id": "c2",
+          "score": 0,
+          "status": "absent",
+          "evidence": [],
+          "explanation": "The answer does not mention future-to-past leakage or any aspect of preventing look-ahead bias, so the concept is absent.",
+          "missing_or_incorrect": [],
+          "weight": 33,
+          "dimension": "reasoning",
+          "concept": "Prevent future-to-past leakage"
+        },
+        {
+          "criterion_id": "c3",
+          "score": 0,
+          "status": "absent",
+          "evidence": [],
+          "explanation": "The answer does not refer to forecasting simulation on unseen future data or the need to evaluate on later data, so the concept is absent.",
+          "missing_or_incorrect": [],
+          "weight": 33,
+          "dimension": "reasoning",
+          "concept": "Simulate forecasting on unseen future data"
+        }
+      ],
+      "latency_ms": 118903.1224000064,
+      "attempt_count": 2,
+      "invalid_response_count": 0,
+      "raw_scorecards": [
+        null,
+        "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"anchor_3\",\"evidence\":[{\"quote\":\"It keeps the order of observations.\",\"source\":\"answer\"}],\"explanation\":\"The answer acknowledges that the split preserves the temporal order of observations, but does not describe how the split is performed or its consequences, thus only recognizing ordering with ambiguity.\"},{\"criterion_id\":\"c2\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not mention future-to-past leakage or any aspect of preventing look-ahead bias, so the concept is absent.\"},{\"criterion_id\":\"c3\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not refer to forecasting simulation on unseen future data or the need to evaluate on later data, so the concept is absent.\"}],\"requires_followup\":false}"
+      ],
+      "signed_reference_delta": -2
+    },
+    {
+      "domain": "ml",
+      "classification": "partial",
+      "pair_id": "ml-6",
+      "variant": "paraphrase",
+      "reference_score": 5,
+      "label_status": "provisional",
+      "fixture_id": "ml-6-2",
+      "repeat": 1,
+      "status": "scored",
+      "score": 4,
+      "feedback": "The answer explicitly states that the split preserves chronological order by splitting examples chronologically. The answer does not mention preventing future-to-past leakage. The answer does not discuss simulating forecasting on unseen future data.",
+      "requires_followup": false,
+      "reason": null,
+      "evaluation_details": [
+        {
+          "criterion_id": "c1",
+          "score": 4,
+          "status": "met",
+          "evidence": [
+            {
+              "source": "answer",
+              "quote": "It splits the examples chronologically."
+            }
+          ],
+          "explanation": "The answer explicitly states that the split preserves chronological order by splitting examples chronologically.",
+          "missing_or_incorrect": [],
+          "weight": 34,
+          "dimension": "correctness",
+          "concept": "Preserve chronological order"
+        },
+        {
+          "criterion_id": "c2",
+          "score": 0,
+          "status": "absent",
+          "evidence": [],
+          "explanation": "The answer does not mention preventing future-to-past leakage.",
+          "missing_or_incorrect": [],
+          "weight": 33,
+          "dimension": "reasoning",
+          "concept": "Prevent future-to-past leakage"
+        },
+        {
+          "criterion_id": "c3",
+          "score": 0,
+          "status": "absent",
+          "evidence": [],
+          "explanation": "The answer does not discuss simulating forecasting on unseen future data.",
+          "missing_or_incorrect": [],
+          "weight": 33,
+          "dimension": "reasoning",
+          "concept": "Simulate forecasting on unseen future data"
+        }
+      ],
+      "latency_ms": 121738.17169999529,
+      "attempt_count": 2,
+      "invalid_response_count": 0,
+      "raw_scorecards": [
+        null,
+        "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"anchor_4\",\"evidence\":[{\"quote\":\"It splits the examples chronologically.\",\"source\":\"answer\"}],\"explanation\":\"The answer explicitly states that the split preserves chronological order by splitting examples chronologically.\"},{\"criterion_id\":\"c2\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not mention preventing future-to-past leakage.\"},{\"criterion_id\":\"c3\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not discuss simulating forecasting on unseen future data.\"}],\"requires_followup\":false}"
+      ],
+      "signed_reference_delta": -1
+    },
+    {
+      "domain": "se",
+      "classification": "incorrect",
+      "pair_id": "se-5",
+      "variant": "original",
+      "reference_score": 2,
+      "label_status": "provisional",
+      "fixture_id": "se-5-1",
+      "repeat": 1,
+      "status": "scored",
+      "score": 1,
+      "feedback": "The answer asserts that a client timeout forces a rollback, directly contradicting the requirement that a timeout does not establish write failure; it states a false guarantee of failure. The answer incorrectly claims the server will roll back on timeout, which conflicts with the idea that a committed write can occur without client acknowledgment. It does not mention any scenario where acknowledgment is lost yet commit occurs.",
+      "requires_followup": false,
+      "reason": null,
+      "evaluation_details": [
+        {
+          "criterion_id": "c1",
+          "score": 0,
+          "status": "incorrect",
+          "evidence": [
+            {
+              "source": "answer",
+              "quote": "If the client times out the server must roll back."
+            }
+          ],
+          "explanation": "The answer asserts that a client timeout forces a rollback, directly contradicting the requirement that a timeout does not establish write failure; it states a false guarantee of failure.",
+          "missing_or_incorrect": [],
+          "weight": 50,
+          "dimension": "correctness",
+          "concept": "The timeout does not establish write failure"
+        },
+        {
+          "criterion_id": "c2",
+          "score": 0,
+          "status": "incorrect",
+          "evidence": [
+            {
+              "source": "answer",
+              "quote": "If the client times out the server must roll back."
+            }
+          ],
+          "explanation": "The answer incorrectly claims the server will roll back on timeout, which conflicts with the idea that a committed write can occur without client acknowledgment. It does not mention any scenario where acknowledgment is lost yet commit occurs.",
+          "missing_or_incorrect": [],
+          "weight": 50,
+          "dimension": "reasoning",
+          "concept": "A committed write can lack client acknowledgment"
+        }
+      ],
+      "latency_ms": 61557.62710000272,
+      "attempt_count": 1,
+      "invalid_response_count": 0,
+      "raw_scorecards": [
+        "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"contradicted\",\"evidence\":[{\"quote\":\"If the client times out the server must roll back.\",\"source\":\"answer\"}],\"explanation\":\"The answer asserts that a client timeout forces a rollback, directly contradicting the requirement that a timeout does not establish write failure; it states a false guarantee of failure.\"},{\"criterion_id\":\"c2\",\"anchor\":\"contradicted\",\"evidence\":[{\"quote\":\"If the client times out the server must roll back.\",\"source\":\"answer\"}],\"explanation\":\"The answer incorrectly claims the server will roll back on timeout, which conflicts with the idea that a committed write can occur without client acknowledgment. It does not mention any scenario where acknowledgment is lost yet commit occurs.\"}],\"requires_followup\":false}"
+      ],
+      "signed_reference_delta": -1
+    },
+    {
+      "domain": "se",
+      "classification": "incorrect",
+      "pair_id": "se-5",
+      "variant": "paraphrase",
+      "reference_score": 2,
+      "label_status": "provisional",
+      "fixture_id": "se-5-2",
+      "repeat": 1,
+      "status": "scored",
+      "score": 1,
+      "feedback": "The statement claims a timeout guarantees no commit, which directly contradicts the required concept that a timeout does not establish write failure. The answer does not mention the possibility that a write could commit even though the client did not receive an acknowledgment.",
+      "requires_followup": false,
+      "reason": null,
+      "evaluation_details": [
+        {
+          "criterion_id": "c1",
+          "score": 0,
+          "status": "incorrect",
+          "evidence": [
+            {
+              "source": "answer",
+              "quote": "A timeout guarantees that the write did not commit."
+            }
+          ],
+          "explanation": "The statement claims a timeout guarantees no commit, which directly contradicts the required concept that a timeout does not establish write failure.",
+          "missing_or_incorrect": [],
+          "weight": 50,
+          "dimension": "correctness",
+          "concept": "The timeout does not establish write failure"
+        },
+        {
+          "criterion_id": "c2",
+          "score": 0,
+          "status": "absent",
+          "evidence": [],
+          "explanation": "The answer does not mention the possibility that a write could commit even though the client did not receive an acknowledgment.",
+          "missing_or_incorrect": [],
+          "weight": 50,
+          "dimension": "reasoning",
+          "concept": "A committed write can lack client acknowledgment"
+        }
+      ],
+      "latency_ms": 61346.59840000677,
+      "attempt_count": 1,
+      "invalid_response_count": 0,
+      "raw_scorecards": [
+        "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"contradicted\",\"evidence\":[{\"quote\":\"A timeout guarantees that the write did not commit.\",\"source\":\"answer\"}],\"explanation\":\"The statement claims a timeout guarantees no commit, which directly contradicts the required concept that a timeout does not establish write failure.\"},{\"criterion_id\":\"c2\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not mention the possibility that a write could commit even though the client did not receive an acknowledgment.\"}],\"requires_followup\":false}"
+      ],
+      "signed_reference_delta": -1
+    }
+  ],
+  "provider_calls": [
+    {
+      "fixture_id": "python-1-1",
+      "step": "prepare/rubric",
+      "model": "openai/gpt-oss-20b",
+      "provider_model": "openai/gpt-oss-20b",
+      "system_fingerprint": "fp_3023a70d60",
+      "error": null,
+      "prompt_tokens": 403,
+      "completion_tokens": 524,
+      "total_tokens": 927,
+      "latency_ms": 1480.7815999956802,
+      "remaining_requests": 971,
+      "remaining_tokens": 7421,
+      "quota_tokens": 927,
+      "provider_latency_ms": 1480.731999996351,
+      "pacing_ms": 0.013900003978051245,
+      "response_received": true,
+      "raw_scorecard": "{\"optional_concepts\":[\"Fresh allocation as a mitigation\",\"Concurrency implications\"],\"accepted_alternatives\":[\"One shared list can accumulate values between invocations\",\"Mutating the default affects subsequent calls that omit the argument\"],\"common_misconceptions\":[\"A new default list is created for every call\"]}",
+      "structured_valid": true,
+      "validation_accepted": true
+    },
+    {
+      "fixture_id": "ml-6-1",
+      "step": "prepare/rubric",
+      "model": "openai/gpt-oss-20b",
+      "provider_model": "openai/gpt-oss-20b",
+      "system_fingerprint": "fp_bb6a356524",
+      "error": null,
+      "prompt_tokens": 413,
+      "completion_tokens": 324,
+      "total_tokens": 737,
+      "latency_ms": 795.8158999972511,
+      "remaining_requests": 970,
+      "remaining_tokens": 6803,
+      "quota_tokens": 737,
+      "provider_latency_ms": 795.707900004345,
+      "pacing_ms": 1519.664899999043,
+      "response_received": true,
+      "raw_scorecard": "{\"optional_concepts\":[\"Concept drift\",\"Walk-forward validation\",\"Seasonality\"],\"accepted_alternatives\":[\"Train on past observations and test on later ones\",\"Prevent look-ahead bias by avoiding exposure to future observations\"],\"common_misconceptions\":[\"Random shuffling is equivalent for a realistic forecasting test\"]}",
+      "structured_valid": true,
+      "validation_accepted": true
+    },
+    {
+      "fixture_id": "se-5-1",
+      "step": "prepare/rubric",
+      "model": "openai/gpt-oss-20b",
+      "provider_model": "openai/gpt-oss-20b",
+      "system_fingerprint": "fp_e23fc997ca",
+      "error": null,
+      "prompt_tokens": 408,
+      "completion_tokens": 276,
+      "total_tokens": 684,
+      "latency_ms": 550.3141999943182,
+      "remaining_requests": 969,
+      "remaining_tokens": 6724,
+      "quota_tokens": 684,
+      "provider_latency_ms": 550.203299993882,
+      "pacing_ms": 2204.3392000196036,
+      "response_received": true,
+      "raw_scorecard": "{\"optional_concepts\":[\"Idempotent retries\",\"Investigating the write outcome\",\"Transaction isolation\"],\"accepted_alternatives\":[\"The server might commit after the client stops waiting\",\"The write may succeed and only its acknowledgment be lost\"],\"common_misconceptions\":[\"A client timeout guarantees rollback\"]}",
+      "structured_valid": true,
+      "validation_accepted": true
+    },
+    {
+      "fixture_id": "python-1-1",
+      "step": "score-1",
+      "model": "openai/gpt-oss-20b",
+      "provider_model": "openai/gpt-oss-20b",
+      "system_fingerprint": "fp_d3e146e1a5",
+      "error": null,
+      "prompt_tokens": 911,
+      "completion_tokens": 1086,
+      "total_tokens": 1997,
+      "latency_ms": 53058.41589999909,
+      "remaining_requests": 968,
+      "remaining_tokens": 6789,
+      "quota_tokens": 1997,
+      "provider_latency_ms": 1959.5986000058474,
+      "pacing_ms": 53547.78280000028,
+      "response_received": true,
+      "raw_scorecard": "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"anchor_4\",\"evidence\":[{\"quote\":\"It is created once at function definition and reused.\",\"source\":\"answer\"}],\"explanation\":\"The answer correctly states that the default list object is created at function definition and reused on subsequent calls, satisfying the requirement to explain definition-time evaluation and reuse.\"},{\"criterion_id\":\"c2\",\"anchor\":\"absent\",\"evidence\":[{\"quote\":\"It is created once at function definition and reused.\",\"source\":\"answer\"}],\"explanation\":\"While the answer notes that the default is reused, it does not explicitly describe that mutating this shared list can persist across calls. The required concept of mutations persisting across calls is therefore missing.\"}],\"requires_followup\":false}",
+      "structured_valid": false,
+      "validation_accepted": false
+    },
+    {
+      "fixture_id": "python-1-1",
+      "step": "score-1",
+      "model": "openai/gpt-oss-20b",
+      "provider_model": "openai/gpt-oss-20b",
+      "system_fingerprint": "fp_ce54c53bd5",
+      "error": null,
+      "prompt_tokens": 929,
+      "completion_tokens": 1776,
+      "total_tokens": 2705,
+      "latency_ms": 60799.98349999369,
+      "remaining_requests": 967,
+      "remaining_tokens": 5985,
+      "quota_tokens": 2705,
+      "provider_latency_ms": 2658.9389000000665,
+      "pacing_ms": 58140.99650000571,
+      "response_received": true,
+      "raw_scorecard": "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"anchor_4\",\"evidence\":[{\"quote\":\"It is created once at function definition and reused.\",\"source\":\"answer\"}],\"explanation\":\"The answer explicitly states that the default list is created once when the function is defined and reused on subsequent calls, satisfying the highest level of explanation in the rubric.\"},{\"criterion_id\":\"c2\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not mention that mutations of a default list persist across calls, nor does it provide the accepted alternative explanations. Therefore the concept is absent.\"}],\"requires_followup\":false}",
+      "structured_valid": true,
+      "validation_accepted": true
+    },
+    {
+      "fixture_id": "python-1-2",
+      "step": "score-1",
+      "model": "openai/gpt-oss-20b",
+      "provider_model": "openai/gpt-oss-20b",
+      "system_fingerprint": "fp_75c733514d",
+      "error": null,
+      "prompt_tokens": 917,
+      "completion_tokens": 1182,
+      "total_tokens": 2099,
+      "latency_ms": 61666.27300000982,
+      "remaining_requests": 966,
+      "remaining_tokens": 6559,
+      "quota_tokens": 2099,
+      "provider_latency_ms": 1565.353599988157,
+      "pacing_ms": 60100.85090000939,
+      "response_received": true,
+      "raw_scorecard": "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"anchor_4\",\"evidence\":[{\"quote\":\"defaults are evaluated once\",\"source\":\"answer\"},{\"quote\":\"the same list is shared across calls\",\"source\":\"answer\"}],\"explanation\":\"The answer states that defaults are evaluated once and that the same list is shared across calls, which shows that the default object is created at function definition and reused for subsequent calls.\"},{\"criterion_id\":\"c2\",\"anchor\":\"anchor_3\",\"evidence\":[{\"quote\":\"the same list is shared across calls\",\"source\":\"answer\"}],\"explanation\":\"The answer indicates that the same list is shared across calls, implying shared mutable state. While it does not explicitly mention mutation persistence, the shared nature of the default list suggests that mutations would persist across calls.\"}],\"requires_followup\":false}",
+      "structured_valid": true,
+      "validation_accepted": false
+    },
+    {
+      "fixture_id": "python-1-2",
+      "step": "score-1",
+      "model": "openai/gpt-oss-20b",
+      "provider_model": "openai/gpt-oss-20b",
+      "system_fingerprint": "fp_bb6a356524",
+      "error": null,
+      "prompt_tokens": 940,
+      "completion_tokens": 1709,
+      "total_tokens": 2649,
+      "latency_ms": 60906.46660000493,
+      "remaining_requests": 965,
+      "remaining_tokens": 6879,
+      "quota_tokens": 2649,
+      "provider_latency_ms": 2371.8338000035146,
+      "pacing_ms": 58534.57720000006,
+      "response_received": true,
+      "raw_scorecard": "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"anchor_4\",\"evidence\":[{\"quote\":\"The same list is shared across calls because defaults are evaluated once.\",\"source\":\"answer\"}],\"explanation\":\"The answer identifies that defaults are evaluated once, indicating a one-time creation and repeated reuse of the default list, satisfying the requirement to explain definition-time evaluation and reuse without explicitly stating function definition.\"},{\"criterion_id\":\"c2\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not mention mutation of the default list or its persistence across calls; it only states that the list is shared.\"}],\"requires_followup\":false}",
+      "structured_valid": true,
+      "validation_accepted": true
+    },
+    {
+      "fixture_id": "ml-6-1",
+      "step": "score-1",
+      "model": "openai/gpt-oss-20b",
+      "provider_model": null,
+      "system_fingerprint": null,
+      "error": "BadRequestError",
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "total_tokens": null,
+      "latency_ms": 59099.63160000916,
+      "http_status": 400,
+      "remaining_requests": 965,
+      "remaining_tokens": 6879,
+      "quota_tokens": 6276,
+      "provider_latency_ms": 1370.9381999942707,
+      "pacing_ms": 57728.65939998883,
+      "response_received": false,
+      "raw_scorecard": null,
+      "structured_valid": null
+    },
+    {
+      "fixture_id": "ml-6-1",
+      "step": "score-1",
+      "model": "openai/gpt-oss-20b",
+      "provider_model": "openai/gpt-oss-20b",
+      "system_fingerprint": "fp_d6de37e6be",
+      "error": null,
+      "prompt_tokens": 1004,
+      "completion_tokens": 544,
+      "total_tokens": 1548,
+      "latency_ms": 59803.03899999126,
+      "remaining_requests": 963,
+      "remaining_tokens": 5220,
+      "quota_tokens": 1548,
+      "provider_latency_ms": 1067.056700005196,
+      "pacing_ms": 58735.92140000255,
+      "response_received": true,
+      "raw_scorecard": "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"anchor_3\",\"evidence\":[{\"quote\":\"It keeps the order of observations.\",\"source\":\"answer\"}],\"explanation\":\"The answer acknowledges that the split preserves the temporal order of observations, but does not describe how the split is performed or its consequences, thus only recognizing ordering with ambiguity.\"},{\"criterion_id\":\"c2\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not mention future-to-past leakage or any aspect of preventing look-ahead bias, so the concept is absent.\"},{\"criterion_id\":\"c3\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not refer to forecasting simulation on unseen future data or the need to evaluate on later data, so the concept is absent.\"}],\"requires_followup\":false}",
+      "structured_valid": true,
+      "validation_accepted": true
+    },
+    {
+      "fixture_id": "ml-6-2",
+      "step": "score-1",
+      "model": "openai/gpt-oss-20b",
+      "provider_model": null,
+      "system_fingerprint": null,
+      "error": "BadRequestError",
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "total_tokens": null,
+      "latency_ms": 61321.12480000069,
+      "http_status": 400,
+      "remaining_requests": 963,
+      "remaining_tokens": null,
+      "quota_tokens": 6280,
+      "provider_latency_ms": 1220.486099991831,
+      "pacing_ms": 60100.59780001757,
+      "response_received": false,
+      "raw_scorecard": null,
+      "structured_valid": null
+    },
+    {
+      "fixture_id": "ml-6-2",
+      "step": "score-1",
+      "model": "openai/gpt-oss-20b",
+      "provider_model": "openai/gpt-oss-20b",
+      "system_fingerprint": "fp_1d46a73b8b",
+      "error": null,
+      "prompt_tokens": 1004,
+      "completion_tokens": 996,
+      "total_tokens": 2000,
+      "latency_ms": 60416.16609999619,
+      "remaining_requests": 961,
+      "remaining_tokens": 5220,
+      "quota_tokens": 2000,
+      "provider_latency_ms": 1536.389999993844,
+      "pacing_ms": 58879.676700002165,
+      "response_received": true,
+      "raw_scorecard": "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"anchor_4\",\"evidence\":[{\"quote\":\"It splits the examples chronologically.\",\"source\":\"answer\"}],\"explanation\":\"The answer explicitly states that the split preserves chronological order by splitting examples chronologically.\"},{\"criterion_id\":\"c2\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not mention preventing future-to-past leakage.\"},{\"criterion_id\":\"c3\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not discuss simulating forecasting on unseen future data.\"}],\"requires_followup\":false}",
+      "structured_valid": true,
+      "validation_accepted": true
+    },
+    {
+      "fixture_id": "se-5-1",
+      "step": "score-1",
+      "model": "openai/gpt-oss-20b",
+      "provider_model": "openai/gpt-oss-20b",
+      "system_fingerprint": "fp_ef00694abe",
+      "error": null,
+      "prompt_tokens": 916,
+      "completion_tokens": 993,
+      "total_tokens": 1909,
+      "latency_ms": 61556.83929999941,
+      "remaining_requests": 960,
+      "remaining_tokens": 5308,
+      "quota_tokens": 1909,
+      "provider_latency_ms": 1455.8480999985477,
+      "pacing_ms": 60100.91850000026,
+      "response_received": true,
+      "raw_scorecard": "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"contradicted\",\"evidence\":[{\"quote\":\"If the client times out the server must roll back.\",\"source\":\"answer\"}],\"explanation\":\"The answer asserts that a client timeout forces a rollback, directly contradicting the requirement that a timeout does not establish write failure; it states a false guarantee of failure.\"},{\"criterion_id\":\"c2\",\"anchor\":\"contradicted\",\"evidence\":[{\"quote\":\"If the client times out the server must roll back.\",\"source\":\"answer\"}],\"explanation\":\"The answer incorrectly claims the server will roll back on timeout, which conflicts with the idea that a committed write can occur without client acknowledgment. It does not mention any scenario where acknowledgment is lost yet commit occurs.\"}],\"requires_followup\":false}",
+      "structured_valid": true,
+      "validation_accepted": true
+    },
+    {
+      "fixture_id": "se-5-2",
+      "step": "score-1",
+      "model": "openai/gpt-oss-20b",
+      "provider_model": "openai/gpt-oss-20b",
+      "system_fingerprint": "fp_f102a3179c",
+      "error": null,
+      "prompt_tokens": 913,
+      "completion_tokens": 613,
+      "total_tokens": 1526,
+      "latency_ms": 61345.67549999338,
+      "remaining_requests": 959,
+      "remaining_tokens": 5311,
+      "quota_tokens": 1526,
+      "provider_latency_ms": 1244.8555000009947,
+      "pacing_ms": 60100.736300009885,
+      "response_received": true,
+      "raw_scorecard": "{\"criteria\":[{\"criterion_id\":\"c1\",\"anchor\":\"contradicted\",\"evidence\":[{\"quote\":\"A timeout guarantees that the write did not commit.\",\"source\":\"answer\"}],\"explanation\":\"The statement claims a timeout guarantees no commit, which directly contradicts the required concept that a timeout does not establish write failure.\"},{\"criterion_id\":\"c2\",\"anchor\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not mention the possibility that a write could commit even though the client did not receive an acknowledgment.\"}],\"requires_followup\":false}",
+      "structured_valid": true,
+      "validation_accepted": true
+    }
+  ],
+  "metrics": {
+    "planned_evaluations": 6,
+    "attempted_evaluations": 6,
+    "unscored_evaluations": 0,
+    "first_run_cases": 6,
+    "not_run_evaluations": 0,
+    "provisional_first_run_pairs": 6,
+    "mae": 1.8333333333333333,
+    "rmse": 2.041241452319315,
+    "mean_signed_error": -1.8333333333333333,
+    "below_reference_count": 6,
+    "above_reference_count": 0,
+    "quadratic_weighted_kappa": 0.7368421052631579,
+    "exact_agreement": 0,
+    "within_one_agreement": 0.5,
+    "repeat_planned_pairs": 0,
+    "repeat_valid_pairs": 0,
+    "repeat_mean_absolute_delta": null,
+    "repeat_exact_agreement": null,
+    "paraphrase_planned_pairs": 3,
+    "paraphrase_valid_pairs": 3,
+    "paraphrase_mean_absolute_delta": 0.3333333333333333,
+    "paraphrase_exact_agreement": 0.6666666666666666,
+    "provider_requests": 13,
+    "returned_scorecards": 8,
+    "rubric_requests": 3,
+    "structured_output_validity": 0.875,
+    "evidence_and_coverage_validity": 0.75,
+    "evidence_and_coverage_responses": 8,
+    "invalid_output_rate": 0.125,
+    "unscored_rate": 0,
+    "provider_error_rate": 0.15384615384615385,
+    "unsupported_feedback_rate": null,
+    "hallucination_rate": null,
+    "prompt_tokens": 8758,
+    "prompt_tokens_reported_calls": 11,
+    "completion_tokens": 10023,
+    "completion_tokens_reported_calls": 11,
+    "total_tokens": 18781,
+    "total_tokens_reported_calls": 11,
+    "evaluation_p50_ms": 117605.80760000448,
+    "provider_p50_ms": 1455.8480999985477,
+    "pacing_p50_ms": 58534.57720000006,
+    "evaluation_p95_ms": 122364.7240249993,
+    "provider_p95_ms": 2486.675840002135,
+    "pacing_p95_ms": 60100.87794000574,
+    "human_reviewed_score_pairs": 0,
+    "human_reviewed_mae": null,
+    "human_reviewed_quadratic_kappa": null
+  }
+}

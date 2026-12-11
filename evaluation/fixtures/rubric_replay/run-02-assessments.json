@@ -1,0 +1,270 @@
+[
+  {
+    "fixture_id": "python-1-1",
+    "attempt": 1,
+    "originally_accepted": false,
+    "raw": "{\"criteria\":[{\"criterion_id\":\"c1\",\"score\":4,\"status\":\"met\",\"evidence\":[{\"source\":\"answer\",\"quote\":\"It is created once at function definition and reused.\"}],\"explanation\":\"The answer correctly states that the default list is created once at function definition and reused on subsequent calls, satisfying the highest anchor.\",\"missing_or_incorrect\":[]},{\"criterion_id\":\"c2\",\"score\":0,\"status\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not address mutation persistence or the shared state that can occur across calls, missing the required reasoning about mutations.\",\"missing_or_incorrect\":[]}],\"requires_followup\":false}",
+    "rubric": {
+      "required_concepts": [
+        "Definition-time evaluation and reuse",
+        "Mutations can persist across calls"
+      ],
+      "optional_concepts": [
+        "Fresh allocation as a mitigation",
+        "Concurrency implications"
+      ],
+      "accepted_alternatives": [
+        "One shared list can accumulate values between invocations",
+        "Mutating the default affects subsequent calls that omit the argument"
+      ],
+      "common_misconceptions": [
+        "A new default list is created for every call"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Definition-time evaluation and reuse",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Identifies defaults",
+            "Identifies reuse without explaining when evaluated",
+            "Identifies one-time creation and repeated use with a minor ambiguity",
+            "Explains that the default object is created at function definition and reused"
+          ],
+          "allow_previous_context": false
+        },
+        {
+          "id": "c2",
+          "dimension": "reasoning",
+          "concept": "Mutations can persist across calls",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to mutation",
+            "Identifies shared state with unclear consequences",
+            "Explains persistence with a minor ambiguity",
+            "Links mutations of the default to later calls"
+          ],
+          "allow_previous_context": false
+        }
+      ],
+      "version": "2",
+      "question_id": "python-1",
+      "question": "Why is a list default argument risky in Python?",
+      "role": "python",
+      "seniority": "Unspecified",
+      "competency": "mutability"
+    }
+  },
+  {
+    "fixture_id": "python-1-1",
+    "attempt": 2,
+    "originally_accepted": true,
+    "raw": "{\"criteria\":[{\"criterion_id\":\"c1\",\"score\":4,\"status\":\"met\",\"evidence\":[{\"source\":\"answer\",\"quote\":\"It is created once at function definition and reused.\"}],\"explanation\":\"The answer correctly identifies that a default list is created once at function definition and reused on subsequent calls, matching the highest anchor.\",\"missing_or_incorrect\":[]},{\"criterion_id\":\"c2\",\"score\":0,\"status\":\"incorrect\",\"evidence\":[{\"source\":\"answer\",\"quote\":\"Use None and allocate inside.\"}],\"explanation\":\"The answer does not mention that mutations of the default list persist across calls; it only suggests an alternative approach, leaving the persistence issue unaddressed.\",\"missing_or_incorrect\":[\"Does not mention persistence of mutations across calls\"]}],\"requires_followup\":true}",
+    "rubric": {
+      "required_concepts": [
+        "Definition-time evaluation and reuse",
+        "Mutations can persist across calls"
+      ],
+      "optional_concepts": [
+        "Fresh allocation as a mitigation",
+        "Concurrency implications"
+      ],
+      "accepted_alternatives": [
+        "One shared list can accumulate values between invocations",
+        "Mutating the default affects subsequent calls that omit the argument"
+      ],
+      "common_misconceptions": [
+        "A new default list is created for every call"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Definition-time evaluation and reuse",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Identifies defaults",
+            "Identifies reuse without explaining when evaluated",
+            "Identifies one-time creation and repeated use with a minor ambiguity",
+            "Explains that the default object is created at function definition and reused"
+          ],
+          "allow_previous_context": false
+        },
+        {
+          "id": "c2",
+          "dimension": "reasoning",
+          "concept": "Mutations can persist across calls",
+          "weight": 50,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to mutation",
+            "Identifies shared state with unclear consequences",
+            "Explains persistence with a minor ambiguity",
+            "Links mutations of the default to later calls"
+          ],
+          "allow_previous_context": false
+        }
+      ],
+      "version": "2",
+      "question_id": "python-1",
+      "question": "Why is a list default argument risky in Python?",
+      "role": "python",
+      "seniority": "Unspecified",
+      "competency": "mutability"
+    }
+  },
+  {
+    "fixture_id": "ml-6-1",
+    "attempt": 1,
+    "originally_accepted": false,
+    "raw": "{\"criteria\":[{\"criterion_id\":\"c1\",\"score\":1,\"status\":\"met\",\"evidence\":[{\"source\":\"answer\",\"quote\":\"It keeps the order of observations.\"}],\"explanation\":\"Answer acknowledges that a time‑based split preserves the chronological order of observations.\",\"missing_or_incorrect\":[]},{\"criterion_id\":\"c2\",\"score\":0,\"status\":\"absent\",\"evidence\":[],\"explanation\":\"Answer does not mention preventing future‑to‑past leakage or why training cannot see future information.\",\"missing_or_incorrect\":[\"No mention of preventing future‑to‑past leakage.\"]},{\"criterion_id\":\"c3\",\"score\":0,\"status\":\"absent\",\"evidence\":[],\"explanation\":\"Answer does not discuss simulating forecasting on unseen future data or evaluating on later data.\",\"missing_or_incorrect\":[\"No mention of forecasting simulation on unseen future data.\"]}],\"requires_followup\":false}",
+    "rubric": {
+      "required_concepts": [
+        "Preserve chronological order",
+        "Prevent future-to-past leakage",
+        "Simulate forecasting on unseen future data"
+      ],
+      "optional_concepts": [
+        "Concept drift",
+        "Walk-forward validation",
+        "Seasonality"
+      ],
+      "accepted_alternatives": [
+        "Train on past observations and test on later ones",
+        "Prevent look-ahead bias by avoiding exposure to future observations"
+      ],
+      "common_misconceptions": [
+        "Random shuffling is equivalent for a realistic forecasting test"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Preserve chronological order",
+          "weight": 34,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to time",
+            "Recognizes ordering with ambiguity",
+            "Describes a mostly clear chronological split",
+            "States or clearly describes chronological ordering"
+          ],
+          "allow_previous_context": false
+        },
+        {
+          "id": "c2",
+          "dimension": "reasoning",
+          "concept": "Prevent future-to-past leakage",
+          "weight": 33,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to leakage",
+            "Names leakage without its direction",
+            "Explains the direction with a minor ambiguity",
+            "Explains why training cannot see future information"
+          ],
+          "allow_previous_context": false
+        },
+        {
+          "id": "c3",
+          "dimension": "reasoning",
+          "concept": "Simulate forecasting on unseen future data",
+          "weight": 33,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to validation",
+            "Mentions unseen data without its temporal role",
+            "Describes forecasting simulation with a minor ambiguity",
+            "Connects training on past data and evaluating on later data to deployment"
+          ],
+          "allow_previous_context": false
+        }
+      ],
+      "version": "2",
+      "question_id": "ml-6",
+      "question": "Why use a time-based split for forecasting?",
+      "role": "ml",
+      "seniority": "Unspecified",
+      "competency": "validation"
+    }
+  },
+  {
+    "fixture_id": "ml-6-1",
+    "attempt": 2,
+    "originally_accepted": false,
+    "raw": "{\"criteria\":[{\"criterion_id\":\"c1\",\"score\":2,\"status\":\"partial\",\"evidence\":[{\"source\":\"answer\",\"quote\":\"It keeps the order of observations.\"}],\"explanation\":\"The answer acknowledges that the split preserves order, but does so vaguely and without explicit reference to time, meeting the ‘recognizes ordering with ambiguity’ anchor.\",\"missing_or_incorrect\":[]},{\"criterion_id\":\"c2\",\"score\":0,\"status\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not mention any form of leakage or its prevention.\",\"missing_or_incorrect\":[\"Prevent future-to-past leakage\"]},{\"criterion_id\":\"c3\",\"score\":0,\"status\":\"absent\",\"evidence\":[],\"explanation\":\"The answer does not reference forecasting, unseen future data, or deployment simulation.\",\"missing_or_incorrect\":[\"Simulate forecasting on unseen future data\"]}],\"requires_followup\":false}",
+    "rubric": {
+      "required_concepts": [
+        "Preserve chronological order",
+        "Prevent future-to-past leakage",
+        "Simulate forecasting on unseen future data"
+      ],
+      "optional_concepts": [
+        "Concept drift",
+        "Walk-forward validation",
+        "Seasonality"
+      ],
+      "accepted_alternatives": [
+        "Train on past observations and test on later ones",
+        "Prevent look-ahead bias by avoiding exposure to future observations"
+      ],
+      "common_misconceptions": [
+        "Random shuffling is equivalent for a realistic forecasting test"
+      ],
+      "criteria": [
+        {
+          "id": "c1",
+          "dimension": "correctness",
+          "concept": "Preserve chronological order",
+          "weight": 34,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to time",
+            "Recognizes ordering with ambiguity",
+            "Describes a mostly clear chronological split",
+            "States or clearly describes chronological ordering"
+          ],
+          "allow_previous_context": false
+        },
+        {
+          "id": "c2",
+          "dimension": "reasoning",
+          "concept": "Prevent future-to-past leakage",
+          "weight": 33,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to leakage",
+            "Names leakage without its direction",
+            "Explains the direction with a minor ambiguity",
+            "Explains why training cannot see future information"
+          ],
+          "allow_previous_context": false
+        },
+        {
+          "id": "c3",
+          "dimension": "reasoning",
+          "concept": "Simulate forecasting on unseen future data",
+          "weight": 33,
+          "anchors": [
+            "Absent or incorrect",
+            "Alludes to validation",
+            "Mentions unseen data without its temporal role",
+            "Describes forecasting simulation with a minor ambiguity",
+            "Connects training on past data and evaluating on later data to deployment"
+          ],
+          "allow_previous_context": false
+        }
+      ],
+      "version": "2",
+      "question_id": "ml-6",
+      "question": "Why use a time-based split for forecasting?",
+      "role": "ml",
+      "seniority": "Unspecified",
+      "competency": "validation"
+    }
+  }
+]

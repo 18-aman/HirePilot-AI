@@ -1,0 +1,266 @@
+{
+  "15066616b9d6": {
+    "method": "original",
+    "fixture_id": "ml-1-1"
+  },
+  "ca90e296b468": {
+    "method": "original",
+    "fixture_id": "ml-1-2"
+  },
+  "e3dff4c661e9": {
+    "method": "original",
+    "fixture_id": "ml-3-1"
+  },
+  "3542206773fe": {
+    "method": "original",
+    "fixture_id": "ml-3-2"
+  },
+  "b171bed9ef13": {
+    "method": "original",
+    "fixture_id": "ml-4-1"
+  },
+  "149c778059fd": {
+    "method": "original",
+    "fixture_id": "ml-4-2"
+  },
+  "1772c87b3b4f": {
+    "method": "original",
+    "fixture_id": "ml-5-1"
+  },
+  "d9442d2b04c5": {
+    "method": "original",
+    "fixture_id": "ml-5-2"
+  },
+  "eb8d82557c8b": {
+    "method": "original",
+    "fixture_id": "ml-6-1"
+  },
+  "010e8988a3bf": {
+    "method": "original",
+    "fixture_id": "ml-6-2"
+  },
+  "a237eee1e196": {
+    "method": "original",
+    "fixture_id": "ml-7-1"
+  },
+  "97210b22f359": {
+    "method": "original",
+    "fixture_id": "ml-7-2"
+  },
+  "f0bed7b775f3": {
+    "method": "original",
+    "fixture_id": "python-1-1"
+  },
+  "1650077ba618": {
+    "method": "original",
+    "fixture_id": "python-1-2"
+  },
+  "f117bfa506b9": {
+    "method": "original",
+    "fixture_id": "python-2-1"
+  },
+  "1daedc37305b": {
+    "method": "original",
+    "fixture_id": "python-2-2"
+  },
+  "127f90819578": {
+    "method": "original",
+    "fixture_id": "python-3-1"
+  },
+  "f88266cf6773": {
+    "method": "original",
+    "fixture_id": "python-3-2"
+  },
+  "dadd0f5ff3bc": {
+    "method": "original",
+    "fixture_id": "python-5-1"
+  },
+  "e0b487aef2a1": {
+    "method": "original",
+    "fixture_id": "python-5-2"
+  },
+  "80562056ae65": {
+    "method": "original",
+    "fixture_id": "python-7-1"
+  },
+  "3c9144389250": {
+    "method": "original",
+    "fixture_id": "python-7-2"
+  },
+  "f80ee34abeb4": {
+    "method": "original",
+    "fixture_id": "python-10-1"
+  },
+  "0cd363da59c1": {
+    "method": "original",
+    "fixture_id": "python-10-2"
+  },
+  "3c0a971834ad": {
+    "method": "original",
+    "fixture_id": "se-1-1"
+  },
+  "9c16ee008817": {
+    "method": "original",
+    "fixture_id": "se-1-2"
+  },
+  "87be23cd6eca": {
+    "method": "original",
+    "fixture_id": "se-3-1"
+  },
+  "6a062f0694a6": {
+    "method": "original",
+    "fixture_id": "se-3-2"
+  },
+  "4bb700a1bd1d": {
+    "method": "original",
+    "fixture_id": "se-4-1"
+  },
+  "c91718857019": {
+    "method": "original",
+    "fixture_id": "se-4-2"
+  },
+  "f3b17ce83c43": {
+    "method": "original",
+    "fixture_id": "se-5-1"
+  },
+  "a5f8146742e1": {
+    "method": "original",
+    "fixture_id": "se-5-2"
+  },
+  "084b97f121e2": {
+    "method": "original",
+    "fixture_id": "se-6-1"
+  },
+  "bfbd636d70c6": {
+    "method": "original",
+    "fixture_id": "se-6-2"
+  },
+  "9d83224b48fb": {
+    "method": "original",
+    "fixture_id": "se-7-1"
+  },
+  "f491e146f1f4": {
+    "method": "original",
+    "fixture_id": "se-7-2"
+  },
+  "6bbe8b535024": {
+    "method": "rubric",
+    "fixture_id": "ml-1-1"
+  },
+  "ae8d42fb86dc": {
+    "method": "rubric",
+    "fixture_id": "ml-3-1"
+  },
+  "6e2bf0bb8d2b": {
+    "method": "rubric",
+    "fixture_id": "ml-3-2"
+  },
+  "61ac33bbe82b": {
+    "method": "rubric",
+    "fixture_id": "ml-4-1"
+  },
+  "f641d2698489": {
+    "method": "rubric",
+    "fixture_id": "ml-4-2"
+  },
+  "e1184a07a361": {
+    "method": "rubric",
+    "fixture_id": "ml-5-1"
+  },
+  "01a8ecc07506": {
+    "method": "rubric",
+    "fixture_id": "ml-5-2"
+  },
+  "732747d485f4": {
+    "method": "rubric",
+    "fixture_id": "ml-7-1"
+  },
+  "76e6d09c5494": {
+    "method": "rubric",
+    "fixture_id": "python-2-1"
+  },
+  "9026532c60c2": {
+    "method": "rubric",
+    "fixture_id": "python-2-2"
+  },
+  "899c868e31f9": {
+    "method": "rubric",
+    "fixture_id": "python-3-1"
+  },
+  "9f3a5e9721ac": {
+    "method": "rubric",
+    "fixture_id": "python-3-2"
+  },
+  "1e166f879e5b": {
+    "method": "rubric",
+    "fixture_id": "python-5-2"
+  },
+  "9ae9fe9c250b": {
+    "method": "rubric",
+    "fixture_id": "python-7-1"
+  },
+  "5931d494cfa6": {
+    "method": "rubric",
+    "fixture_id": "python-7-2"
+  },
+  "8110cddb5c64": {
+    "method": "rubric",
+    "fixture_id": "python-10-1"
+  },
+  "4053c4dba759": {
+    "method": "rubric",
+    "fixture_id": "python-10-2"
+  },
+  "21ba210f3be7": {
+    "method": "rubric",
+    "fixture_id": "se-1-1"
+  },
+  "c44df554271b": {
+    "method": "rubric",
+    "fixture_id": "se-1-2"
+  },
+  "1bfc6c92a00b": {
+    "method": "rubric",
+    "fixture_id": "se-3-2"
+  },
+  "8d0f364377d0": {
+    "method": "rubric",
+    "fixture_id": "se-4-1"
+  },
+  "145d7ab8692a": {
+    "method": "rubric",
+    "fixture_id": "se-4-2"
+  },
+  "9dbd09d9bfcb": {
+    "method": "rubric",
+    "fixture_id": "se-6-1"
+  },
+  "432953b1bd77": {
+    "method": "rubric",
+    "fixture_id": "se-7-1"
+  },
+  "5f4e89c7c22f": {
+    "method": "rubric",
+    "fixture_id": "python-1-1"
+  },
+  "476904e9a675": {
+    "method": "rubric",
+    "fixture_id": "python-1-2"
+  },
+  "1c8795b7d0b8": {
+    "method": "rubric",
+    "fixture_id": "ml-6-1"
+  },
+  "98fae01a944f": {
+    "method": "rubric",
+    "fixture_id": "ml-6-2"
+  },
+  "f2347ec39b7c": {
+    "method": "rubric",
+    "fixture_id": "se-5-1"
+  },
+  "3e48b191900a": {
+    "method": "rubric",
+    "fixture_id": "se-5-2"
+  }
+}

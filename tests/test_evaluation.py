@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -6,6 +7,8 @@ from evaluation.metrics import checked_score, percentile, quadratic_kappa, summa
 from evaluation.run import apply_reviews, load_fixtures, replay
 from evaluation.source import graph_namespace
 from test_workflow_baseline import score
+
+DEVELOPMENT_ONLY = os.getenv("HIREPILOT_DEVELOPMENT_ONLY") == "1"
 
 
 @pytest.mark.parametrize("raw, expected", [
@@ -30,6 +33,7 @@ def test_metrics_use_measured_pairs_and_preserve_missing_values():
     assert result["human_reviewed_mae"] is None
 
 
+@pytest.mark.skipif(DEVELOPMENT_ONLY, reason="Held-out fixtures sealed for this experiment")
 def test_fixture_inventory_and_split_isolation():
     development = load_fixtures("development", "cases")
     heldout = load_fixtures("heldout", "cases")
@@ -74,7 +78,8 @@ def test_scripted_replay_captures_model_routes_and_question_context(app):
 
 
 @pytest.mark.parametrize(
-    "fixture", load_fixtures("development", "scenarios") + load_fixtures("heldout", "scenarios"),
+    "fixture", load_fixtures("development", "scenarios")
+    + ([] if DEVELOPMENT_ONLY else load_fixtures("heldout", "scenarios")),
     ids=lambda fixture: fixture["id"],
 )
 def test_each_scenario_is_replayable_with_mocked_routes(app, fixture):

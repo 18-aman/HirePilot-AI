@@ -215,6 +215,30 @@ function viewTranscript(sessionId) {
         result.textContent = turn.status === "unscored" ? "Evaluation unavailable" : "No evaluation";
       }
       content.append(question, answer, result);
+      if (turn.rubric_status === "review_required") {
+        const rubricStatus = document.createElement("p");
+        rubricStatus.textContent = "Rubric review required. This turn uses the original evaluation method.";
+        content.append(rubricStatus);
+      }
+      if (Array.isArray(turn.evaluation?.criterion_assessments)) {
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = `Scoring evidence · ${turn.evaluation.answer_outcome}`;
+        details.append(summary);
+        for (const criterion of turn.evaluation.criterion_assessments) {
+          const item = document.createElement("p");
+          const quotes = criterion.evidence.map(e =>
+            `${e.source === "previous_answer" ? "Previous answer" : "Answer"}: “${e.quote}”`);
+          item.textContent = [
+            `${criterion.concept} · ${criterion.score}/4 · ${criterion.weight}% · ${criterion.status}`,
+            criterion.explanation,
+            ...quotes,
+            ...criterion.missing_or_incorrect
+          ].join(" · ");
+          details.append(item);
+        }
+        content.append(details);
+      }
     });
   }
   

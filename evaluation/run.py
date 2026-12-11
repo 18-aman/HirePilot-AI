@@ -56,7 +56,7 @@ class MeteredClient:
             call["system_fingerprint"] = getattr(response, "system_fingerprint", None)
             for field in ("prompt_tokens", "completion_tokens", "total_tokens"):
                 call[field] = getattr(getattr(response, "usage", None), field, None)
-            if kwargs.get("response_format") == {"type": "json_object"}:
+            if (kwargs.get("response_format") or {}).get("type") in {"json_object", "json_schema"}:
                 self.outputs.append(response.choices[0].message.content if response.choices else None)
             return response
         except Exception as exc:
