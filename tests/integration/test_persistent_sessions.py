@@ -495,3 +495,32 @@ def test_corrective_evidence_and_policy_survive_worker_recovery(database):
             assert db.get(CandidateSession, session_id).transcript[0]["grounding"] == saved
     finally:
         second.engine.dispose()
+
+
+def test_gated_question_generation_configuration_is_pinned_across_workers(database):
+    from backend.agents.grounded_questions import GroundedGraph
+    from test_grounded_question_evaluation import prepared, request_text
+    from test_grounded_retrieval import nodes
+
+    port, schema, first = database
+    _, retriever, hit = prepared(True)
+    graph = GroundedGraph(nodes(first.provider), retriever)
+    first.workflow.graph = ConfiguredEvaluator(graph, first.provider)
+    session_id = invite(first)
+    first.provider.replies[:] = ["{}", "{}", "Synthetic match",
+                                '{"competencies":["mutable defaults","B","C","D","E"]}', request_text(hit)]
+    opened = first.start(session_id)
+    second = Worker(port, schema)
+    second.workflow.graph = ConfiguredEvaluator(GroundedGraph(nodes(second.provider)), second.provider)
+    try:
+        assert second.call("resume", session_id)["turn_id"] == opened["turn_id"]
+        state = second.read(session_id).state
+        saved = state["turns"][opened["turn_id"]]["grounding"]
+        assert saved["profile"] == state["retrieval_profile"] == graph.profile
+        assert saved["profile"]["correction"] is False
+        assert saved["profile"]["vocabulary_sha256"] == retriever.identity["vocabulary_sha256"]
+        assert saved["citations"][0]["chunk_id"] == hit.id
+        assert state["evaluator_version"] == ORIGINAL_VERSION
+        assert not second.provider.calls
+    finally:
+        second.engine.dispose()

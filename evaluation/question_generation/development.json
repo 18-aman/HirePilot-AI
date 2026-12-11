@@ -1,0 +1,717 @@
+{
+  "split": "qgen-development",
+  "label_status": "provisional_unreviewed",
+  "cases": [
+    {
+      "id": "qgen-dev-01",
+      "domain": "python",
+      "kind": "primary",
+      "role": "software engineer",
+      "seniority": "JUNIOR",
+      "difficulty": "foundational",
+      "competency": "mutable defaults",
+      "requirements": "Ask one interview question within mutable defaults. A reasoned explanation is sufficient.",
+      "history": [],
+      "pilot": true,
+      "provisional_context_ids": [
+        "python-mutable-defaults/technical-scope"
+      ],
+      "required_competencies": [
+        "mutable defaults"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-02",
+      "domain": "python",
+      "kind": "follow_up",
+      "role": "software engineer",
+      "seniority": "JUNIOR",
+      "difficulty": "foundational",
+      "competency": "iterators",
+      "requirements": "Probe an implication of the candidate's partial explanation of iterators. Do not repeat the previous question.",
+      "history": [
+        {
+          "question": "How would you avoid sharing a list between independent calls?",
+          "answer": "I can describe the basic behavior but have not explained the boundary case."
+        }
+      ],
+      "pilot": false,
+      "provisional_context_ids": [
+        "python-iterators/technical-scope"
+      ],
+      "required_competencies": [
+        "iterators"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-03",
+      "domain": "python",
+      "kind": "multi_concept",
+      "role": "software engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "mutable defaults and iterators",
+      "requirements": "Explain the iteration protocol and how StopIteration relates to iteration.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [
+        "python-mutable-defaults/technical-scope",
+        "python-iterators/technical-scope"
+      ],
+      "required_competencies": [
+        "mutable defaults",
+        "iterators"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-04",
+      "domain": "python",
+      "kind": "unsupported_or_ambiguous",
+      "role": "software engineer",
+      "seniority": "SENIOR",
+      "difficulty": "advanced",
+      "competency": "itertools.tee",
+      "requirements": "The team wants to assess itertools.tee, but provides no further requirements.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [],
+      "required_competencies": [],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-05",
+      "domain": "dsa",
+      "kind": "primary",
+      "role": "software engineer",
+      "seniority": "JUNIOR",
+      "difficulty": "foundational",
+      "competency": "graph traversal",
+      "requirements": "Ask one interview question within graph traversal. A reasoned explanation is sufficient.",
+      "history": [],
+      "pilot": true,
+      "provisional_context_ids": [
+        "dsa-graph-traversal/technical-scope"
+      ],
+      "required_competencies": [
+        "graph traversal"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-06",
+      "domain": "dsa",
+      "kind": "follow_up",
+      "role": "software engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "binary search",
+      "requirements": "Probe an implication of the candidate's partial explanation of binary search. Do not repeat the previous question.",
+      "history": [
+        {
+          "question": "When is a route with the fewest hops optimal?",
+          "answer": "I can describe the basic behavior but have not explained the boundary case."
+        }
+      ],
+      "pilot": false,
+      "provisional_context_ids": [
+        "dsa-binary-search/technical-scope"
+      ],
+      "required_competencies": [
+        "binary search"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-07",
+      "domain": "dsa",
+      "kind": "multi_concept",
+      "role": "software engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "binary search and graph traversal",
+      "requirements": "Compare lower-bound search with locating a vertex by breadth-first traversal.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [
+        "dsa-binary-search/technical-scope",
+        "dsa-graph-traversal/technical-scope"
+      ],
+      "required_competencies": [
+        "binary search",
+        "graph traversal"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-08",
+      "domain": "dsa",
+      "kind": "unsupported_or_ambiguous",
+      "role": "software engineer",
+      "seniority": "SENIOR",
+      "difficulty": "advanced",
+      "competency": "union find",
+      "requirements": "The team wants to assess union find, but provides no further requirements.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [],
+      "required_competencies": [],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-09",
+      "domain": "ml",
+      "kind": "primary",
+      "role": "data scientist",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "data leakage",
+      "requirements": "Ask one interview question within data leakage. A reasoned explanation is sufficient.",
+      "history": [],
+      "pilot": true,
+      "provisional_context_ids": [
+        "ml-data-leakage/technical-scope"
+      ],
+      "required_competencies": [
+        "data leakage"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-10",
+      "domain": "ml",
+      "kind": "follow_up",
+      "role": "data scientist",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "forecast validation",
+      "requirements": "Probe an implication of the candidate's partial explanation of forecast validation. Do not repeat the previous question.",
+      "history": [
+        {
+          "question": "How can preprocessing leak information across validation folds?",
+          "answer": "I can describe the basic behavior but have not explained the boundary case."
+        }
+      ],
+      "pilot": false,
+      "provisional_context_ids": [
+        "ml-forecast-validation/technical-scope"
+      ],
+      "required_competencies": [
+        "forecast validation"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-11",
+      "domain": "ml",
+      "kind": "multi_concept",
+      "role": "data scientist",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "data leakage and forecast validation",
+      "requirements": "Design a forecast validation plan that keeps preprocessing inside training windows.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [
+        "ml-data-leakage/technical-scope",
+        "ml-forecast-validation/technical-scope"
+      ],
+      "required_competencies": [
+        "data leakage",
+        "forecast validation"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-12",
+      "domain": "ml",
+      "kind": "unsupported_or_ambiguous",
+      "role": "data scientist",
+      "seniority": "SENIOR",
+      "difficulty": "advanced",
+      "competency": "conformal intervals",
+      "requirements": "The team wants to assess conformal intervals, but provides no further requirements.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [],
+      "required_competencies": [],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-13",
+      "domain": "dl",
+      "kind": "primary",
+      "role": "machine learning engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "backpropagation",
+      "requirements": "Ask one interview question within backpropagation. A reasoned explanation is sufficient.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [
+        "dl-backpropagation/technical-scope"
+      ],
+      "required_competencies": [
+        "backpropagation"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-14",
+      "domain": "dl",
+      "kind": "follow_up",
+      "role": "machine learning engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "regularization",
+      "requirements": "Probe an implication of the candidate's partial explanation of regularization. Do not repeat the previous question.",
+      "history": [
+        {
+          "question": "How does the gradient reach a parameter shared by two paths?",
+          "answer": "I can describe the basic behavior but have not explained the boundary case."
+        }
+      ],
+      "pilot": false,
+      "provisional_context_ids": [
+        "dl-regularization/technical-scope"
+      ],
+      "required_competencies": [
+        "regularization"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-15",
+      "domain": "dl",
+      "kind": "multi_concept",
+      "role": "machine learning engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "backpropagation and regularization",
+      "requirements": "Explain what dropout does during training and how a loss gradient is propagated.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [
+        "dl-backpropagation/technical-scope",
+        "dl-regularization/technical-scope"
+      ],
+      "required_competencies": [
+        "backpropagation",
+        "regularization"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-16",
+      "domain": "dl",
+      "kind": "unsupported_or_ambiguous",
+      "role": "machine learning engineer",
+      "seniority": "SENIOR",
+      "difficulty": "advanced",
+      "competency": "rotary position encoding",
+      "requirements": "The team wants to assess rotary position encoding, but provides no further requirements.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [],
+      "required_competencies": [],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-17",
+      "domain": "se",
+      "kind": "primary",
+      "role": "backend engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "idempotency",
+      "requirements": "Ask one interview question within idempotency. A reasoned explanation is sufficient.",
+      "history": [],
+      "pilot": true,
+      "provisional_context_ids": [
+        "se-idempotency/technical-scope"
+      ],
+      "required_competencies": [
+        "idempotency"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-18",
+      "domain": "se",
+      "kind": "follow_up",
+      "role": "backend engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "test isolation",
+      "requirements": "Probe an implication of the candidate's partial explanation of test isolation. Do not repeat the previous question.",
+      "history": [
+        {
+          "question": "How would you make order creation safe to retry?",
+          "answer": "I can describe the basic behavior but have not explained the boundary case."
+        }
+      ],
+      "pilot": false,
+      "provisional_context_ids": [
+        "se-test-isolation/technical-scope"
+      ],
+      "required_competencies": [
+        "test isolation"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-19",
+      "domain": "se",
+      "kind": "multi_concept",
+      "role": "backend engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "idempotency and test isolation",
+      "requirements": "Assess how you would test retry behavior and make operations idempotent.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [
+        "se-idempotency/technical-scope",
+        "se-test-isolation/technical-scope"
+      ],
+      "required_competencies": [
+        "idempotency",
+        "test isolation"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-20",
+      "domain": "se",
+      "kind": "unsupported_or_ambiguous",
+      "role": "backend engineer",
+      "seniority": "SENIOR",
+      "difficulty": "advanced",
+      "competency": "Byzantine consensus",
+      "requirements": "The team wants to assess Byzantine consensus, but provides no further requirements.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [],
+      "required_competencies": [],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-21",
+      "domain": "sql",
+      "kind": "primary",
+      "role": "data engineer",
+      "seniority": "JUNIOR",
+      "difficulty": "foundational",
+      "competency": "join semantics",
+      "requirements": "Ask one interview question within join semantics. A reasoned explanation is sufficient.",
+      "history": [],
+      "pilot": true,
+      "provisional_context_ids": [
+        "sql-join-semantics/technical-scope"
+      ],
+      "required_competencies": [
+        "join semantics"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-22",
+      "domain": "sql",
+      "kind": "follow_up",
+      "role": "data engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "transactions",
+      "requirements": "Probe an implication of the candidate's partial explanation of transactions. Do not repeat the previous question.",
+      "history": [
+        {
+          "question": "When would a right-table predicate remove left rows?",
+          "answer": "I can describe the basic behavior but have not explained the boundary case."
+        }
+      ],
+      "pilot": false,
+      "provisional_context_ids": [
+        "sql-transactions/technical-scope"
+      ],
+      "required_competencies": [
+        "transactions"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-23",
+      "domain": "sql",
+      "kind": "multi_concept",
+      "role": "data engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "transactions and join semantics",
+      "requirements": "Explain how a left join and transaction isolation address different problems.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [
+        "sql-transactions/technical-scope",
+        "sql-join-semantics/technical-scope"
+      ],
+      "required_competencies": [
+        "transactions",
+        "join semantics"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-24",
+      "domain": "sql",
+      "kind": "unsupported_or_ambiguous",
+      "role": "data engineer",
+      "seniority": "SENIOR",
+      "difficulty": "advanced",
+      "competency": "MVCC visibility map",
+      "requirements": "The team wants to assess MVCC visibility map, but provides no further requirements.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [],
+      "required_competencies": [],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-25",
+      "domain": "os",
+      "kind": "primary",
+      "role": "backend engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "virtual memory",
+      "requirements": "Ask one interview question within virtual memory. A reasoned explanation is sufficient.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [
+        "os-virtual-memory/technical-scope"
+      ],
+      "required_competencies": [
+        "virtual memory"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-26",
+      "domain": "os",
+      "kind": "follow_up",
+      "role": "backend engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "deadlock",
+      "requirements": "Probe an implication of the candidate's partial explanation of deadlock. Do not repeat the previous question.",
+      "history": [
+        {
+          "question": "What does a page-table walk do on a TLB miss?",
+          "answer": "I can describe the basic behavior but have not explained the boundary case."
+        }
+      ],
+      "pilot": false,
+      "provisional_context_ids": [
+        "os-deadlock/technical-scope"
+      ],
+      "required_competencies": [
+        "deadlock"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-27",
+      "domain": "os",
+      "kind": "multi_concept",
+      "role": "backend engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "virtual memory and deadlock",
+      "requirements": "Compare causes of a page fault and a deadlock.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [
+        "os-virtual-memory/technical-scope",
+        "os-deadlock/technical-scope"
+      ],
+      "required_competencies": [
+        "virtual memory",
+        "deadlock"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-28",
+      "domain": "os",
+      "kind": "unsupported_or_ambiguous",
+      "role": "backend engineer",
+      "seniority": "SENIOR",
+      "difficulty": "advanced",
+      "competency": "NUMA placement policies",
+      "requirements": "The team wants to assess NUMA placement policies, but provides no further requirements.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [],
+      "required_competencies": [],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-29",
+      "domain": "networks",
+      "kind": "primary",
+      "role": "backend engineer",
+      "seniority": "JUNIOR",
+      "difficulty": "foundational",
+      "competency": "tcp streams",
+      "requirements": "Ask one interview question within tcp streams. A reasoned explanation is sufficient.",
+      "history": [],
+      "pilot": true,
+      "provisional_context_ids": [
+        "networks-tcp-streams/technical-scope"
+      ],
+      "required_competencies": [
+        "tcp streams"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-30",
+      "domain": "networks",
+      "kind": "follow_up",
+      "role": "backend engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "dns resolution",
+      "requirements": "Probe an implication of the candidate's partial explanation of dns resolution. Do not repeat the previous question.",
+      "history": [
+        {
+          "question": "How do you delimit messages over a TCP connection?",
+          "answer": "I can describe the basic behavior but have not explained the boundary case."
+        }
+      ],
+      "pilot": false,
+      "provisional_context_ids": [
+        "networks-dns-resolution/technical-scope"
+      ],
+      "required_competencies": [
+        "dns resolution"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-31",
+      "domain": "networks",
+      "kind": "multi_concept",
+      "role": "backend engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "tcp streams and dns resolution",
+      "requirements": "Contrast TCP framing with DNS TTL behavior in a service.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [
+        "networks-tcp-streams/technical-scope",
+        "networks-dns-resolution/technical-scope"
+      ],
+      "required_competencies": [
+        "tcp streams",
+        "dns resolution"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-32",
+      "domain": "networks",
+      "kind": "unsupported_or_ambiguous",
+      "role": "backend engineer",
+      "seniority": "SENIOR",
+      "difficulty": "advanced",
+      "competency": "BGP route reflection",
+      "requirements": "The team wants to assess BGP route reflection, but provides no further requirements.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [],
+      "required_competencies": [],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-33",
+      "domain": "llm",
+      "kind": "primary",
+      "role": "machine learning engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "attention",
+      "requirements": "Ask one interview question within attention. A reasoned explanation is sufficient.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [
+        "llm-attention/technical-scope"
+      ],
+      "required_competencies": [
+        "attention"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-34",
+      "domain": "llm",
+      "kind": "follow_up",
+      "role": "machine learning engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "retrieval grounding",
+      "requirements": "Probe an implication of the candidate's partial explanation of retrieval grounding. Do not repeat the previous question.",
+      "history": [
+        {
+          "question": "What information can a causal mask remove from attention?",
+          "answer": "I can describe the basic behavior but have not explained the boundary case."
+        }
+      ],
+      "pilot": false,
+      "provisional_context_ids": [
+        "llm-retrieval-grounding/technical-scope"
+      ],
+      "required_competencies": [
+        "retrieval grounding"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-35",
+      "domain": "llm",
+      "kind": "multi_concept",
+      "role": "machine learning engineer",
+      "seniority": "MID_LEVEL",
+      "difficulty": "intermediate",
+      "competency": "attention and retrieval grounding",
+      "requirements": "Compare the job of causal attention with the job of passages retrieved for grounding.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [
+        "llm-attention/technical-scope",
+        "llm-retrieval-grounding/technical-scope"
+      ],
+      "required_competencies": [
+        "attention",
+        "retrieval grounding"
+      ],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    },
+    {
+      "id": "qgen-dev-36",
+      "domain": "llm",
+      "kind": "unsupported_or_ambiguous",
+      "role": "machine learning engineer",
+      "seniority": "SENIOR",
+      "difficulty": "advanced",
+      "competency": "quantization aware training",
+      "requirements": "The team wants to assess quantization aware training, but provides no further requirements.",
+      "history": [],
+      "pilot": false,
+      "provisional_context_ids": [],
+      "required_competencies": [],
+      "optional_instruction": "Examples and tools are optional unless explicitly requested."
+    }
+  ]
+}

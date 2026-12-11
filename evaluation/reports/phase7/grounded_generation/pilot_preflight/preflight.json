@@ -1,0 +1,36 @@
+{
+  "ready": false,
+  "reason": "independent_source_approval_missing",
+  "corpus_version": "6a.1",
+  "corpus_fingerprint": "475140b2ad1a1f3d76450897839ad4c8a3b6b3caed9b09872be4c53249afaaef",
+  "approved_chunks": 0,
+  "pilot_cases": [
+    "qgen-dev-01",
+    "qgen-dev-05",
+    "qgen-dev-09",
+    "qgen-dev-17",
+    "qgen-dev-21",
+    "qgen-dev-29"
+  ],
+  "fixture_sha256": "5891798454b36af56ae7c26451e4be2ed75ba455b0c22f005848e48fc944e4b4",
+  "estimated_primary_requests": 12,
+  "maximum_requests": 18,
+  "maximum_tokens_reserved": 72000,
+  "live_requests": 0,
+  "model": "openai/gpt-oss-20b",
+  "embedding": [
+    "sentence-transformers/all-MiniLM-L6-v2",
+    "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+  ],
+  "prompt_hashes": {
+    "A": "5da95cb5066e305f5a9c5c630bb5a6f432b00d89441579397cc1caf4c4cf8b34",
+    "B": "176f2afc3c2cf90f0b1ab8a31b96a2550f2cf21a1e10681fd6ee600c9959b0e5"
+  },
+  "retrieval": {
+    "gate": "scope-coverage-v1",
+    "correction": false,
+    "candidate_depth": 8,
+    "minimum_cosine": 0.25,
+    "reviewed_only": true
+  }
+}

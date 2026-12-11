@@ -1,0 +1,47 @@
+{
+  "method": "Offline serialized prompt lengths. Grounded estimates use the expected note text without approving it or invoking the grounded generator.",
+  "provider_requests": 0,
+  "expected_requests": 12,
+  "max_requests": 18,
+  "ragas_judge_requests": 0,
+  "expected_prompt_bytes": 15536,
+  "heuristic_prompt_tokens_3_to_5_bytes_per_token": [
+    3107,
+    5179
+  ],
+  "maximum_completion_tokens_12_requests": 9216,
+  "maximum_completion_tokens_18_requests": 13824,
+  "hard_reservation_tokens": 72000,
+  "cases": [
+    {
+      "case_id": "qgen-dev-01",
+      "original_prompt_bytes": 1300,
+      "illustrative_grounded_prompt_bytes": 1318
+    },
+    {
+      "case_id": "qgen-dev-05",
+      "original_prompt_bytes": 1297,
+      "illustrative_grounded_prompt_bytes": 1288
+    },
+    {
+      "case_id": "qgen-dev-09",
+      "original_prompt_bytes": 1288,
+      "illustrative_grounded_prompt_bytes": 1301
+    },
+    {
+      "case_id": "qgen-dev-17",
+      "original_prompt_bytes": 1287,
+      "illustrative_grounded_prompt_bytes": 1281
+    },
+    {
+      "case_id": "qgen-dev-21",
+      "original_prompt_bytes": 1290,
+      "illustrative_grounded_prompt_bytes": 1290
+    },
+    {
+      "case_id": "qgen-dev-29",
+      "original_prompt_bytes": 1284,
+      "illustrative_grounded_prompt_bytes": 1312
+    }
+  ]
+}
