@@ -144,7 +144,9 @@ def get_session(session_id: str, db: Session = Depends(get_db)):
 
 from pydantic import BaseModel
 from typing import Literal
-from .agents.graph import groq_client, interview_graph
+from .agents import graph as interview_nodes
+from .agents.graph import groq_client
+from .agents.grounded_questions import GroundedGraph
 from .agents.evaluator_config import ConfiguredEvaluator
 from .services import stt_engine, tts_engine
 from .services.interview import InterviewWorkflow
@@ -153,7 +155,9 @@ from .services.question_audio import QuestionAudio
 
 interview_workflow = InterviewWorkflow(
     PostgresInterviewRepository(models.CandidateSession.__table__),
-    ConfiguredEvaluator.from_environment(interview_graph, groq_client, os.environ),
+    ConfiguredEvaluator.from_environment(
+        GroundedGraph.from_environment(interview_nodes, os.environ), groq_client, os.environ,
+    ),
     models.CandidateSession, stt_engine,
     QuestionAudio.from_url(tts_engine, os.getenv("REDIS_URL")),
 )

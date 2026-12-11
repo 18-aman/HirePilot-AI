@@ -24,7 +24,7 @@ INTERVIEW_DURATION_SECONDS = 40 * 60
 AUDIO_SUFFIXES = {".wav", ".webm", ".ogg", ".mp4", ".m4a", ".mp3"}
 
 
-def new_turn(question, competency, parent_turn_id=None, position=1, rubric=None, rubric_status=None):
+def new_turn(question, competency, parent_turn_id=None, position=1, rubric=None, rubric_status=None, grounding=None):
     turn = {
         "turn_id": rubric["question_id"] if rubric else str(uuid.uuid4()), "competency": competency, "question": question,
         "parent_turn_id": parent_turn_id, "position": position, "answer": None, "evaluation": None,
@@ -34,6 +34,8 @@ def new_turn(question, competency, parent_turn_id=None, position=1, rubric=None,
         turn["rubric"] = rubric
     if rubric_status:
         turn["rubric_status"] = rubric_status
+    if grounding is not None:
+        turn["grounding"] = grounding
     return turn
 
 
@@ -164,7 +166,8 @@ class InterviewWorkflow:
 
             turn = new_turn(state["current_question"], state["target_competency"],
                             rubric=state.pop("question_rubric", None),
-                            rubric_status=state.pop("question_rubric_status", None))
+                            rubric_status=state.pop("question_rubric_status", None),
+                            grounding=state.pop("question_grounding", None))
             started_at = datetime.now(timezone.utc)
             expires_at = started_at + timedelta(seconds=INTERVIEW_DURATION_SECONDS)
             response = {**self._question_response(req.session_id, turn), "match_analysis": state["match_analysis"],
@@ -342,7 +345,8 @@ class InterviewWorkflow:
                 parent_id = turn_id if updated["route_token"] == "FOLLOW_UP" else None
                 next_turn = new_turn(updated["current_question"], updated["target_competency"],
                                      parent_id, position=len(turns) + 1, rubric=updated.pop("question_rubric", None),
-                                     rubric_status=updated.pop("question_rubric_status", None))
+                                     rubric_status=updated.pop("question_rubric_status", None),
+                                     grounding=updated.pop("question_grounding", None))
                 turns[next_turn["turn_id"]] = next_turn
                 updated["active_turn_id"] = next_turn["turn_id"]
                 response = self._question_response(session_id, next_turn)

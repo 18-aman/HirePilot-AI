@@ -420,3 +420,36 @@ def test_redis_cache_loss_leaves_postgres_session_unchanged(database):
         cache.delete(key)
         cache.close()
         second.engine.dispose()
+
+
+def test_question_provenance_survives_worker_switch_and_finalization(database):
+    from backend.agents.grounded_questions import GroundedGraph
+    from test_grounded_retrieval import draft, hit, local_retriever, nodes
+
+    port, schema, first = database
+    session_id = invite(first)
+    first.workflow.graph = ConfiguredEvaluator(GroundedGraph(nodes(first.provider), local_retriever(hit())),
+                                               first.provider)
+    first.provider.replies[:] = ["{}", "{}", "Synthetic match",
+                                '{"competencies":["Python mutable defaults","B","C","D","E"]}', draft()]
+    opened = first.start(session_id)
+    second = Worker(port, schema, [score(8), "Ungrounded question after worker recovery?"])
+    second.workflow.graph = ConfiguredEvaluator(GroundedGraph(nodes(second.provider)), second.provider)
+    try:
+        snapshot = second.read(session_id).state
+        saved_grounding = snapshot["turns"][opened["turn_id"]]["grounding"]
+        assert saved_grounding["citations"][0]["quote"] == hit().text
+        assert snapshot["retrieval_profile"] == saved_grounding["profile"]
+        restored = second.call("resume", session_id)
+        assert restored["turn_id"] == opened["turn_id"]
+        result = second.call("answer_text", session_id, opened["turn_id"], "Synthetic answer.")
+        assert result["evaluation"]["technical_correctness_rating"] == 8
+        next_turn = second.read(session_id).state["turns"][result["turn_id"]]
+        assert next_turn["grounding"]["reason"] == "index_unavailable_or_changed"
+        second.call("event", session_id, "termination")
+        with Session(second.engine) as db:
+            row = db.get(CandidateSession, session_id)
+            assert row.transcript[0]["grounding"] == saved_grounding
+            assert row.transcript[0]["scoring_version"] == ORIGINAL_VERSION
+    finally:
+        second.engine.dispose()

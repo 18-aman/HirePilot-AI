@@ -1,0 +1,363 @@
+{
+  "split": "development",
+  "label_status": "provisional_unreviewed",
+  "queries": [
+    {
+      "id": "dev-01",
+      "domain": "python",
+      "kind": "direct_identifier",
+      "query": "default arguments and shared list state",
+      "relevance": {
+        "python-mutable-defaults/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-02",
+      "domain": "python",
+      "kind": "paraphrase",
+      "query": "Why does an omitted list argument remember items from a previous call?",
+      "relevance": {
+        "python-mutable-defaults/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-03",
+      "domain": "python",
+      "kind": "direct_identifier",
+      "query": "iter() next() StopIteration",
+      "relevance": {
+        "python-iterators/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-04",
+      "domain": "python",
+      "kind": "paraphrase",
+      "query": "Why is the second loop over the same generator empty?",
+      "relevance": {
+        "python-iterators/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-05",
+      "domain": "dsa",
+      "kind": "direct_identifier",
+      "query": "binary search and lower bound",
+      "relevance": {
+        "dsa-binary-search/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-06",
+      "domain": "dsa",
+      "kind": "paraphrase",
+      "query": "How can I find the earliest occurrence of a repeated entry without scanning the whole array?",
+      "relevance": {
+        "dsa-binary-search/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-07",
+      "domain": "dsa",
+      "kind": "direct_identifier",
+      "query": "BFS FIFO queue shortest paths",
+      "relevance": {
+        "dsa-graph-traversal/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-08",
+      "domain": "dsa",
+      "kind": "paraphrase",
+      "query": "How can I find a route requiring the fewest transfers when every hop costs the same?",
+      "relevance": {
+        "dsa-graph-traversal/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-09",
+      "domain": "ml",
+      "kind": "direct_identifier",
+      "query": "cross-validation data leakage and preprocessing",
+      "relevance": {
+        "ml-data-leakage/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-10",
+      "domain": "ml",
+      "kind": "paraphrase",
+      "query": "What goes wrong if I standardize the entire dataset before evaluating a pipeline?",
+      "relevance": {
+        "ml-data-leakage/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-11",
+      "domain": "ml",
+      "kind": "direct_identifier",
+      "query": "time series rolling origin backtest",
+      "relevance": {
+        "ml-forecast-validation/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-12",
+      "domain": "ml",
+      "kind": "paraphrase",
+      "query": "How can I estimate tomorrow's prediction error without letting the learner see the future?",
+      "relevance": {
+        "ml-forecast-validation/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-13",
+      "domain": "dl",
+      "kind": "direct_identifier",
+      "query": "chain rule and gradient accumulation",
+      "relevance": {
+        "dl-backpropagation/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-14",
+      "domain": "dl",
+      "kind": "paraphrase",
+      "query": "How does one parameter receive gradients from two paths to the loss?",
+      "relevance": {
+        "dl-backpropagation/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-15",
+      "domain": "dl",
+      "kind": "direct_identifier",
+      "query": "dropout train versus inference",
+      "relevance": {
+        "dl-regularization/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-16",
+      "domain": "dl",
+      "kind": "paraphrase",
+      "query": "Why do random masks disappear when evaluating a trained network?",
+      "relevance": {
+        "dl-regularization/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-17",
+      "domain": "se",
+      "kind": "direct_identifier",
+      "query": "idempotency key retry semantics",
+      "relevance": {
+        "se-idempotency/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-18",
+      "domain": "se",
+      "kind": "paraphrase",
+      "query": "How can retrying after a lost response avoid creating a second order?",
+      "relevance": {
+        "se-idempotency/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-19",
+      "domain": "se",
+      "kind": "direct_identifier",
+      "query": "unit testing fakes and integration tests",
+      "relevance": {
+        "se-test-isolation/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-20",
+      "domain": "se",
+      "kind": "paraphrase",
+      "query": "Why might a passing fake-based database test miss a transaction problem?",
+      "relevance": {
+        "se-test-isolation/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-21",
+      "domain": "sql",
+      "kind": "direct_identifier",
+      "query": "SQL COMMIT ROLLBACK isolation",
+      "relevance": {
+        "sql-transactions/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-22",
+      "domain": "sql",
+      "kind": "paraphrase",
+      "query": "What should a client do when a serializable transaction loses a concurrency conflict?",
+      "relevance": {
+        "sql-transactions/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-23",
+      "domain": "sql",
+      "kind": "direct_identifier",
+      "query": "LEFT JOIN ON versus WHERE NULL",
+      "relevance": {
+        "sql-join-semantics/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-24",
+      "domain": "sql",
+      "kind": "paraphrase",
+      "query": "Why did adding a filter on the optional table make rows vanish?",
+      "relevance": {
+        "sql-join-semantics/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-25",
+      "domain": "os",
+      "kind": "direct_identifier",
+      "query": "TLB page fault and page tables",
+      "relevance": {
+        "os-virtual-memory/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-26",
+      "domain": "os",
+      "kind": "paraphrase",
+      "query": "What can happen when an address references a page that is absent from physical memory?",
+      "relevance": {
+        "os-virtual-memory/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-27",
+      "domain": "os",
+      "kind": "direct_identifier",
+      "query": "deadlock circular wait lock ordering",
+      "relevance": {
+        "os-deadlock/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-28",
+      "domain": "os",
+      "kind": "paraphrase",
+      "query": "Why can acquiring the same two locks in opposite orders freeze a program?",
+      "relevance": {
+        "os-deadlock/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-29",
+      "domain": "networks",
+      "kind": "direct_identifier",
+      "query": "TCP recv() framing",
+      "relevance": {
+        "networks-tcp-streams/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-30",
+      "domain": "networks",
+      "kind": "paraphrase",
+      "query": "Why can two sends arrive in one read even though the connection is reliable?",
+      "relevance": {
+        "networks-tcp-streams/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-31",
+      "domain": "networks",
+      "kind": "direct_identifier",
+      "query": "DNS TTL recursive resolver",
+      "relevance": {
+        "networks-dns-resolution/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-32",
+      "domain": "networks",
+      "kind": "paraphrase",
+      "query": "Why do users briefly keep reaching an old server after a DNS record changes?",
+      "relevance": {
+        "networks-dns-resolution/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-33",
+      "domain": "llm",
+      "kind": "direct_identifier",
+      "query": "scaled dot-product attention causal mask",
+      "relevance": {
+        "llm-attention/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-34",
+      "domain": "llm",
+      "kind": "paraphrase",
+      "query": "How does an autoregressive decoder keep future tokens out of its attention calculation?",
+      "relevance": {
+        "llm-attention/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-35",
+      "domain": "llm",
+      "kind": "direct_identifier",
+      "query": "retrieval augmented generation citation provenance",
+      "relevance": {
+        "llm-retrieval-grounding/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-36",
+      "domain": "llm",
+      "kind": "paraphrase",
+      "query": "What does a valid citation still fail to prove about a generated statement?",
+      "relevance": {
+        "llm-retrieval-grounding/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-37",
+      "domain": "ml",
+      "kind": "multiple_concepts",
+      "query": "Why must preprocessing respect time boundaries when validating forecasts?",
+      "relevance": {
+        "ml-data-leakage/technical-scope": 2,
+        "ml-forecast-validation/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-38",
+      "domain": "os",
+      "kind": "ambiguous",
+      "query": "Which kind of waiting can stop all progress?",
+      "relevance": {
+        "os-deadlock/technical-scope": 2
+      }
+    },
+    {
+      "id": "dev-39",
+      "domain": "python",
+      "kind": "no_evidence",
+      "query": "What exact ABI tag identifies a free-threaded Python extension?",
+      "relevance": {}
+    },
+    {
+      "id": "dev-40",
+      "domain": "networks",
+      "kind": "no_evidence",
+      "query": "How do BGP route reflectors avoid routing loops?",
+      "relevance": {}
+    }
+  ]
+}

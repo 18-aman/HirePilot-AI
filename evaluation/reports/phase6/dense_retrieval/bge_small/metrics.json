@@ -1,0 +1,3224 @@
+{
+  "fixture_sha256": "93b326eb9b06ba72c9d71cbe2b65b79b5364f688c383cf9ba91b35df90f5ab8d",
+  "label_status": "provisional_unreviewed",
+  "index": {
+    "schema": 1,
+    "corpus": "475140b2ad1a1f3d76450897839ad4c8a3b6b3caed9b09872be4c53249afaaef",
+    "encoder": [
+      "BAAI/bge-small-en-v1.5",
+      "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+    ],
+    "dimension": 384
+  },
+  "corpus_version": "6a.1",
+  "indexed_chunks": 18,
+  "k": 3,
+  "minimum_score": 0.25,
+  "setup_ms": 32508.17439999082,
+  "packages": {
+    "torch": "2.15.0+cpu",
+    "sentence-transformers": "5.7.0",
+    "faiss-cpu": "1.16.1"
+  },
+  "aggregate": {
+    "precision": 0.3421052631578947,
+    "recall": 1.0,
+    "hit": 1,
+    "rr": 0.9868421052631579,
+    "ndcg": 0.9902876250939857,
+    "queries": 40,
+    "answerable": 38,
+    "no_relevant_result_rate": 0.05,
+    "answerable_miss_rate": 0,
+    "unanswerable_false_positive_rate": 1,
+    "competency_coverage": 1.0,
+    "duplicate_rate": 0.0,
+    "latency_p50_ms": 27.500549993419554,
+    "latency_p95_ms": 37.98519500487598
+  },
+  "by_domain": {
+    "dl": {
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "queries": 4,
+      "answerable": 4,
+      "no_relevant_result_rate": 0,
+      "answerable_miss_rate": 0,
+      "unanswerable_false_positive_rate": null,
+      "competency_coverage": 1.0,
+      "duplicate_rate": 0.0,
+      "latency_p50_ms": 35.19109999615466,
+      "latency_p95_ms": 43.40087999444222
+    },
+    "dsa": {
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "queries": 4,
+      "answerable": 4,
+      "no_relevant_result_rate": 0,
+      "answerable_miss_rate": 0,
+      "unanswerable_false_positive_rate": null,
+      "competency_coverage": 1.0,
+      "duplicate_rate": 0.0,
+      "latency_p50_ms": 27.081950000138022,
+      "latency_p95_ms": 32.73482499571401
+    },
+    "llm": {
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "queries": 4,
+      "answerable": 4,
+      "no_relevant_result_rate": 0,
+      "answerable_miss_rate": 0,
+      "unanswerable_false_positive_rate": null,
+      "competency_coverage": 1.0,
+      "duplicate_rate": 0.0,
+      "latency_p50_ms": 29.715650001890026,
+      "latency_p95_ms": 34.23608000011882
+    },
+    "ml": {
+      "precision": 0.39999999999999997,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "queries": 5,
+      "answerable": 5,
+      "no_relevant_result_rate": 0,
+      "answerable_miss_rate": 0,
+      "unanswerable_false_positive_rate": null,
+      "competency_coverage": 1.0,
+      "duplicate_rate": 0.0,
+      "latency_p50_ms": 27.18609999283217,
+      "latency_p95_ms": 28.705640000407584
+    },
+    "networks": {
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "queries": 5,
+      "answerable": 4,
+      "no_relevant_result_rate": 0.2,
+      "answerable_miss_rate": 0,
+      "unanswerable_false_positive_rate": 1,
+      "competency_coverage": 1.0,
+      "duplicate_rate": 0.0,
+      "latency_p50_ms": 25.35599999828264,
+      "latency_p95_ms": 26.21579999977257
+    },
+    "os": {
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "queries": 5,
+      "answerable": 5,
+      "no_relevant_result_rate": 0,
+      "answerable_miss_rate": 0,
+      "unanswerable_false_positive_rate": null,
+      "competency_coverage": 1.0,
+      "duplicate_rate": 0.0,
+      "latency_p50_ms": 26.05559999938123,
+      "latency_p95_ms": 28.369759995257482
+    },
+    "python": {
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "queries": 5,
+      "answerable": 4,
+      "no_relevant_result_rate": 0.2,
+      "answerable_miss_rate": 0,
+      "unanswerable_false_positive_rate": 1,
+      "competency_coverage": 1.0,
+      "duplicate_rate": 0.0,
+      "latency_p50_ms": 28.756400002748705,
+      "latency_p95_ms": 29.44525999482721
+    },
+    "se": {
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.875,
+      "ndcg": 0.9077324383928643,
+      "queries": 4,
+      "answerable": 4,
+      "no_relevant_result_rate": 0,
+      "answerable_miss_rate": 0,
+      "unanswerable_false_positive_rate": null,
+      "competency_coverage": 1.0,
+      "duplicate_rate": 0.0,
+      "latency_p50_ms": 33.72700000181794,
+      "latency_p95_ms": 43.21071499216487
+    },
+    "sql": {
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "queries": 4,
+      "answerable": 4,
+      "no_relevant_result_rate": 0,
+      "answerable_miss_rate": 0,
+      "unanswerable_false_positive_rate": null,
+      "competency_coverage": 1.0,
+      "duplicate_rate": 0.0,
+      "latency_p50_ms": 27.081050000560936,
+      "latency_p95_ms": 32.32965000643162
+    }
+  },
+  "cases": [
+    {
+      "id": "dev-01",
+      "domain": "python",
+      "kind": "direct_identifier",
+      "query": "default arguments and shared list state",
+      "relevance": {
+        "python-mutable-defaults/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "python-mutable-defaults/technical-scope",
+          "score": 0.8258954286575317,
+          "source": {
+            "id": "python-mutable-defaults",
+            "file": "python-mutable-defaults.md",
+            "domain": "python",
+            "competency": "mutable defaults",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.python.org/3/tutorial/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "fefca50aa034c1418c9324096761a337042ef9ce8266d8af9a97d9d2bca55ee9"
+        },
+        {
+          "chunk_id": "networks-dns-resolution/technical-scope",
+          "score": 0.6040710210800171,
+          "source": {
+            "id": "networks-dns-resolution",
+            "file": "networks-dns-resolution.md",
+            "domain": "networks",
+            "competency": "dns resolution",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc1034",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "a4c2d832036d59cfc87820964d6a841871da69365deb77dd6fbd00008d462ec0"
+        },
+        {
+          "chunk_id": "python-iterators/technical-scope",
+          "score": 0.58447265625,
+          "source": {
+            "id": "python-iterators",
+            "file": "python-iterators.md",
+            "domain": "python",
+            "competency": "iterators",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.python.org/3/tutorial/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "ab2268e3f63e5bd2e3a68e010df0fc35f6329c32407da93846921a5f5a33df37"
+        }
+      ],
+      "latency_ms": 28.756400002748705,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-02",
+      "domain": "python",
+      "kind": "paraphrase",
+      "query": "Why does an omitted list argument remember items from a previous call?",
+      "relevance": {
+        "python-mutable-defaults/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "python-mutable-defaults/technical-scope",
+          "score": 0.7377651929855347,
+          "source": {
+            "id": "python-mutable-defaults",
+            "file": "python-mutable-defaults.md",
+            "domain": "python",
+            "competency": "mutable defaults",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.python.org/3/tutorial/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "fefca50aa034c1418c9324096761a337042ef9ce8266d8af9a97d9d2bca55ee9"
+        },
+        {
+          "chunk_id": "python-iterators/technical-scope",
+          "score": 0.6303051710128784,
+          "source": {
+            "id": "python-iterators",
+            "file": "python-iterators.md",
+            "domain": "python",
+            "competency": "iterators",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.python.org/3/tutorial/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "ab2268e3f63e5bd2e3a68e010df0fc35f6329c32407da93846921a5f5a33df37"
+        },
+        {
+          "chunk_id": "llm-retrieval-grounding/technical-scope",
+          "score": 0.5910279750823975,
+          "source": {
+            "id": "llm-retrieval-grounding",
+            "file": "llm-retrieval-grounding.md",
+            "domain": "llm",
+            "competency": "retrieval grounding",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://arxiv.org/abs/2005.11401",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "6d02ad66e0809a564c58e65d2a06c68ecc77721d4d0fa51a8813337b50c47956"
+        }
+      ],
+      "latency_ms": 29.544099990744144,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-03",
+      "domain": "python",
+      "kind": "direct_identifier",
+      "query": "iter() next() StopIteration",
+      "relevance": {
+        "python-iterators/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "python-iterators/technical-scope",
+          "score": 0.7732580900192261,
+          "source": {
+            "id": "python-iterators",
+            "file": "python-iterators.md",
+            "domain": "python",
+            "competency": "iterators",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.python.org/3/tutorial/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "ab2268e3f63e5bd2e3a68e010df0fc35f6329c32407da93846921a5f5a33df37"
+        },
+        {
+          "chunk_id": "dsa-binary-search/technical-scope",
+          "score": 0.5885022878646851,
+          "source": {
+            "id": "dsa-binary-search",
+            "file": "dsa-binary-search.md",
+            "domain": "dsa",
+            "competency": "binary search",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "4be1db746cc82deb06ab4bbb3f112ddac0352055829c46179214b2fd3b46946d"
+        },
+        {
+          "chunk_id": "networks-dns-resolution/technical-scope",
+          "score": 0.5697526931762695,
+          "source": {
+            "id": "networks-dns-resolution",
+            "file": "networks-dns-resolution.md",
+            "domain": "networks",
+            "competency": "dns resolution",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc1034",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "a4c2d832036d59cfc87820964d6a841871da69365deb77dd6fbd00008d462ec0"
+        }
+      ],
+      "latency_ms": 26.162300011492334,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-04",
+      "domain": "python",
+      "kind": "paraphrase",
+      "query": "Why is the second loop over the same generator empty?",
+      "relevance": {
+        "python-iterators/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "python-iterators/technical-scope",
+          "score": 0.6687950491905212,
+          "source": {
+            "id": "python-iterators",
+            "file": "python-iterators.md",
+            "domain": "python",
+            "competency": "iterators",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.python.org/3/tutorial/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "ab2268e3f63e5bd2e3a68e010df0fc35f6329c32407da93846921a5f5a33df37"
+        },
+        {
+          "chunk_id": "python-mutable-defaults/technical-scope",
+          "score": 0.5750274658203125,
+          "source": {
+            "id": "python-mutable-defaults",
+            "file": "python-mutable-defaults.md",
+            "domain": "python",
+            "competency": "mutable defaults",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.python.org/3/tutorial/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "fefca50aa034c1418c9324096761a337042ef9ce8266d8af9a97d9d2bca55ee9"
+        },
+        {
+          "chunk_id": "dsa-binary-search/technical-scope",
+          "score": 0.5508340001106262,
+          "source": {
+            "id": "dsa-binary-search",
+            "file": "dsa-binary-search.md",
+            "domain": "dsa",
+            "competency": "binary search",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "4be1db746cc82deb06ab4bbb3f112ddac0352055829c46179214b2fd3b46946d"
+        }
+      ],
+      "latency_ms": 25.38359999016393,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-05",
+      "domain": "dsa",
+      "kind": "direct_identifier",
+      "query": "binary search and lower bound",
+      "relevance": {
+        "dsa-binary-search/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "dsa-binary-search/technical-scope",
+          "score": 0.8543111681938171,
+          "source": {
+            "id": "dsa-binary-search",
+            "file": "dsa-binary-search.md",
+            "domain": "dsa",
+            "competency": "binary search",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "4be1db746cc82deb06ab4bbb3f112ddac0352055829c46179214b2fd3b46946d"
+        },
+        {
+          "chunk_id": "dsa-graph-traversal/technical-scope",
+          "score": 0.6823124885559082,
+          "source": {
+            "id": "dsa-graph-traversal",
+            "file": "dsa-graph-traversal.md",
+            "domain": "dsa",
+            "competency": "graph traversal",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "e03dcc71c12023d4c4ed20c7c501f1f6b700ccb538632f3e5d6d070c5b8bfe26"
+        },
+        {
+          "chunk_id": "llm-attention/technical-scope",
+          "score": 0.6619517803192139,
+          "source": {
+            "id": "llm-attention",
+            "file": "llm-attention.md",
+            "domain": "llm",
+            "competency": "attention",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://arxiv.org/abs/1706.03762",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "e00380e82391166817f00f9ccee8a19848cc5ac9c2588b67fb9464b09ab275c2"
+        }
+      ],
+      "latency_ms": 19.646499989903532,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-06",
+      "domain": "dsa",
+      "kind": "paraphrase",
+      "query": "How can I find the earliest occurrence of a repeated entry without scanning the whole array?",
+      "relevance": {
+        "dsa-binary-search/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "dsa-binary-search/technical-scope",
+          "score": 0.7114752531051636,
+          "source": {
+            "id": "dsa-binary-search",
+            "file": "dsa-binary-search.md",
+            "domain": "dsa",
+            "competency": "binary search",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "4be1db746cc82deb06ab4bbb3f112ddac0352055829c46179214b2fd3b46946d"
+        },
+        {
+          "chunk_id": "dsa-graph-traversal/technical-scope",
+          "score": 0.6356459856033325,
+          "source": {
+            "id": "dsa-graph-traversal",
+            "file": "dsa-graph-traversal.md",
+            "domain": "dsa",
+            "competency": "graph traversal",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "e03dcc71c12023d4c4ed20c7c501f1f6b700ccb538632f3e5d6d070c5b8bfe26"
+        },
+        {
+          "chunk_id": "networks-dns-resolution/technical-scope",
+          "score": 0.6015546917915344,
+          "source": {
+            "id": "networks-dns-resolution",
+            "file": "networks-dns-resolution.md",
+            "domain": "networks",
+            "competency": "dns resolution",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc1034",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "a4c2d832036d59cfc87820964d6a841871da69365deb77dd6fbd00008d462ec0"
+        }
+      ],
+      "latency_ms": 33.005499994033016,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-07",
+      "domain": "dsa",
+      "kind": "direct_identifier",
+      "query": "BFS FIFO queue shortest paths",
+      "relevance": {
+        "dsa-graph-traversal/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "dsa-graph-traversal/technical-scope",
+          "score": 0.8393410444259644,
+          "source": {
+            "id": "dsa-graph-traversal",
+            "file": "dsa-graph-traversal.md",
+            "domain": "dsa",
+            "competency": "graph traversal",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "e03dcc71c12023d4c4ed20c7c501f1f6b700ccb538632f3e5d6d070c5b8bfe26"
+        },
+        {
+          "chunk_id": "dsa-binary-search/technical-scope",
+          "score": 0.6409538984298706,
+          "source": {
+            "id": "dsa-binary-search",
+            "file": "dsa-binary-search.md",
+            "domain": "dsa",
+            "competency": "binary search",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "4be1db746cc82deb06ab4bbb3f112ddac0352055829c46179214b2fd3b46946d"
+        },
+        {
+          "chunk_id": "dl-backpropagation/technical-scope",
+          "score": 0.5865741968154907,
+          "source": {
+            "id": "dl-backpropagation",
+            "file": "dl-backpropagation.md",
+            "domain": "dl",
+            "competency": "backpropagation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d8c19546c43255abfb713a3363e792285f9ef817e99b7bae0baa117c51f2a4f4"
+        }
+      ],
+      "latency_ms": 22.962899995036423,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-08",
+      "domain": "dsa",
+      "kind": "paraphrase",
+      "query": "How can I find a route requiring the fewest transfers when every hop costs the same?",
+      "relevance": {
+        "dsa-graph-traversal/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "dsa-graph-traversal/technical-scope",
+          "score": 0.6118525266647339,
+          "source": {
+            "id": "dsa-graph-traversal",
+            "file": "dsa-graph-traversal.md",
+            "domain": "dsa",
+            "competency": "graph traversal",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "e03dcc71c12023d4c4ed20c7c501f1f6b700ccb538632f3e5d6d070c5b8bfe26"
+        },
+        {
+          "chunk_id": "dsa-binary-search/technical-scope",
+          "score": 0.588472306728363,
+          "source": {
+            "id": "dsa-binary-search",
+            "file": "dsa-binary-search.md",
+            "domain": "dsa",
+            "competency": "binary search",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "4be1db746cc82deb06ab4bbb3f112ddac0352055829c46179214b2fd3b46946d"
+        },
+        {
+          "chunk_id": "dl-backpropagation/technical-scope",
+          "score": 0.5658332705497742,
+          "source": {
+            "id": "dl-backpropagation",
+            "file": "dl-backpropagation.md",
+            "domain": "dl",
+            "competency": "backpropagation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d8c19546c43255abfb713a3363e792285f9ef817e99b7bae0baa117c51f2a4f4"
+        }
+      ],
+      "latency_ms": 31.20100000523962,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-09",
+      "domain": "ml",
+      "kind": "direct_identifier",
+      "query": "cross-validation data leakage and preprocessing",
+      "relevance": {
+        "ml-data-leakage/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "ml-data-leakage/technical-scope",
+          "score": 0.8329606056213379,
+          "source": {
+            "id": "ml-data-leakage",
+            "file": "ml-data-leakage.md",
+            "domain": "ml",
+            "competency": "data leakage",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/common_pitfalls.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d22a1a5fbdbaab42c4aaba510196c34fa7f523c8d315d096c563d3daffbb65cc"
+        },
+        {
+          "chunk_id": "llm-attention/technical-scope",
+          "score": 0.6625047922134399,
+          "source": {
+            "id": "llm-attention",
+            "file": "llm-attention.md",
+            "domain": "llm",
+            "competency": "attention",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://arxiv.org/abs/1706.03762",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "e00380e82391166817f00f9ccee8a19848cc5ac9c2588b67fb9464b09ab275c2"
+        },
+        {
+          "chunk_id": "ml-forecast-validation/technical-scope",
+          "score": 0.6579670906066895,
+          "source": {
+            "id": "ml-forecast-validation",
+            "file": "ml-forecast-validation.md",
+            "domain": "ml",
+            "competency": "forecast validation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "992db8cf02feb3555542a6b37fc55adcd0376ceeeed68c01770cc644059268fb"
+        }
+      ],
+      "latency_ms": 23.717699994449504,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-10",
+      "domain": "ml",
+      "kind": "paraphrase",
+      "query": "What goes wrong if I standardize the entire dataset before evaluating a pipeline?",
+      "relevance": {
+        "ml-data-leakage/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "ml-data-leakage/technical-scope",
+          "score": 0.7018308043479919,
+          "source": {
+            "id": "ml-data-leakage",
+            "file": "ml-data-leakage.md",
+            "domain": "ml",
+            "competency": "data leakage",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/common_pitfalls.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d22a1a5fbdbaab42c4aaba510196c34fa7f523c8d315d096c563d3daffbb65cc"
+        },
+        {
+          "chunk_id": "ml-forecast-validation/technical-scope",
+          "score": 0.6307665109634399,
+          "source": {
+            "id": "ml-forecast-validation",
+            "file": "ml-forecast-validation.md",
+            "domain": "ml",
+            "competency": "forecast validation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "992db8cf02feb3555542a6b37fc55adcd0376ceeeed68c01770cc644059268fb"
+        },
+        {
+          "chunk_id": "dl-backpropagation/technical-scope",
+          "score": 0.5874678492546082,
+          "source": {
+            "id": "dl-backpropagation",
+            "file": "dl-backpropagation.md",
+            "domain": "dl",
+            "competency": "backpropagation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d8c19546c43255abfb713a3363e792285f9ef817e99b7bae0baa117c51f2a4f4"
+        }
+      ],
+      "latency_ms": 28.928300002007745,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-11",
+      "domain": "ml",
+      "kind": "direct_identifier",
+      "query": "time series rolling origin backtest",
+      "relevance": {
+        "ml-forecast-validation/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "ml-forecast-validation/technical-scope",
+          "score": 0.7921206951141357,
+          "source": {
+            "id": "ml-forecast-validation",
+            "file": "ml-forecast-validation.md",
+            "domain": "ml",
+            "competency": "forecast validation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "992db8cf02feb3555542a6b37fc55adcd0376ceeeed68c01770cc644059268fb"
+        },
+        {
+          "chunk_id": "dl-backpropagation/technical-scope",
+          "score": 0.6251111030578613,
+          "source": {
+            "id": "dl-backpropagation",
+            "file": "dl-backpropagation.md",
+            "domain": "dl",
+            "competency": "backpropagation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d8c19546c43255abfb713a3363e792285f9ef817e99b7bae0baa117c51f2a4f4"
+        },
+        {
+          "chunk_id": "ml-data-leakage/technical-scope",
+          "score": 0.5889254808425903,
+          "source": {
+            "id": "ml-data-leakage",
+            "file": "ml-data-leakage.md",
+            "domain": "ml",
+            "competency": "data leakage",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/common_pitfalls.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d22a1a5fbdbaab42c4aaba510196c34fa7f523c8d315d096c563d3daffbb65cc"
+        }
+      ],
+      "latency_ms": 26.74319999641739,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-12",
+      "domain": "ml",
+      "kind": "paraphrase",
+      "query": "How can I estimate tomorrow's prediction error without letting the learner see the future?",
+      "relevance": {
+        "ml-forecast-validation/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "ml-forecast-validation/technical-scope",
+          "score": 0.6319900155067444,
+          "source": {
+            "id": "ml-forecast-validation",
+            "file": "ml-forecast-validation.md",
+            "domain": "ml",
+            "competency": "forecast validation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "992db8cf02feb3555542a6b37fc55adcd0376ceeeed68c01770cc644059268fb"
+        },
+        {
+          "chunk_id": "ml-data-leakage/technical-scope",
+          "score": 0.6306864619255066,
+          "source": {
+            "id": "ml-data-leakage",
+            "file": "ml-data-leakage.md",
+            "domain": "ml",
+            "competency": "data leakage",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/common_pitfalls.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d22a1a5fbdbaab42c4aaba510196c34fa7f523c8d315d096c563d3daffbb65cc"
+        },
+        {
+          "chunk_id": "dl-regularization/technical-scope",
+          "score": 0.6166847348213196,
+          "source": {
+            "id": "dl-regularization",
+            "file": "dl-regularization.md",
+            "domain": "dl",
+            "competency": "regularization",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/docs/stable/generated/torch.nn.Dropout.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f8a368696c704794441da21c78575970ba06cde47c94185306620802667ba585"
+        }
+      ],
+      "latency_ms": 27.18609999283217,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-13",
+      "domain": "dl",
+      "kind": "direct_identifier",
+      "query": "chain rule and gradient accumulation",
+      "relevance": {
+        "dl-backpropagation/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "dl-backpropagation/technical-scope",
+          "score": 0.7907227873802185,
+          "source": {
+            "id": "dl-backpropagation",
+            "file": "dl-backpropagation.md",
+            "domain": "dl",
+            "competency": "backpropagation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d8c19546c43255abfb713a3363e792285f9ef817e99b7bae0baa117c51f2a4f4"
+        },
+        {
+          "chunk_id": "dsa-graph-traversal/technical-scope",
+          "score": 0.6677358150482178,
+          "source": {
+            "id": "dsa-graph-traversal",
+            "file": "dsa-graph-traversal.md",
+            "domain": "dsa",
+            "competency": "graph traversal",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "e03dcc71c12023d4c4ed20c7c501f1f6b700ccb538632f3e5d6d070c5b8bfe26"
+        },
+        {
+          "chunk_id": "dl-regularization/technical-scope",
+          "score": 0.645477294921875,
+          "source": {
+            "id": "dl-regularization",
+            "file": "dl-regularization.md",
+            "domain": "dl",
+            "competency": "regularization",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/docs/stable/generated/torch.nn.Dropout.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f8a368696c704794441da21c78575970ba06cde47c94185306620802667ba585"
+        }
+      ],
+      "latency_ms": 33.52699999231845,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-14",
+      "domain": "dl",
+      "kind": "paraphrase",
+      "query": "How does one parameter receive gradients from two paths to the loss?",
+      "relevance": {
+        "dl-backpropagation/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "dl-backpropagation/technical-scope",
+          "score": 0.7663098573684692,
+          "source": {
+            "id": "dl-backpropagation",
+            "file": "dl-backpropagation.md",
+            "domain": "dl",
+            "competency": "backpropagation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d8c19546c43255abfb713a3363e792285f9ef817e99b7bae0baa117c51f2a4f4"
+        },
+        {
+          "chunk_id": "dl-regularization/technical-scope",
+          "score": 0.6535631418228149,
+          "source": {
+            "id": "dl-regularization",
+            "file": "dl-regularization.md",
+            "domain": "dl",
+            "competency": "regularization",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/docs/stable/generated/torch.nn.Dropout.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f8a368696c704794441da21c78575970ba06cde47c94185306620802667ba585"
+        },
+        {
+          "chunk_id": "dsa-graph-traversal/technical-scope",
+          "score": 0.6414293646812439,
+          "source": {
+            "id": "dsa-graph-traversal",
+            "file": "dsa-graph-traversal.md",
+            "domain": "dsa",
+            "competency": "graph traversal",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "e03dcc71c12023d4c4ed20c7c501f1f6b700ccb538632f3e5d6d070c5b8bfe26"
+        }
+      ],
+      "latency_ms": 44.55599999346305,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-15",
+      "domain": "dl",
+      "kind": "direct_identifier",
+      "query": "dropout train versus inference",
+      "relevance": {
+        "dl-regularization/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "dl-regularization/technical-scope",
+          "score": 0.8004817962646484,
+          "source": {
+            "id": "dl-regularization",
+            "file": "dl-regularization.md",
+            "domain": "dl",
+            "competency": "regularization",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/docs/stable/generated/torch.nn.Dropout.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f8a368696c704794441da21c78575970ba06cde47c94185306620802667ba585"
+        },
+        {
+          "chunk_id": "ml-forecast-validation/technical-scope",
+          "score": 0.6202698349952698,
+          "source": {
+            "id": "ml-forecast-validation",
+            "file": "ml-forecast-validation.md",
+            "domain": "ml",
+            "competency": "forecast validation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "992db8cf02feb3555542a6b37fc55adcd0376ceeeed68c01770cc644059268fb"
+        },
+        {
+          "chunk_id": "llm-retrieval-grounding/technical-scope",
+          "score": 0.61497563123703,
+          "source": {
+            "id": "llm-retrieval-grounding",
+            "file": "llm-retrieval-grounding.md",
+            "domain": "llm",
+            "competency": "retrieval grounding",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://arxiv.org/abs/2005.11401",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "6d02ad66e0809a564c58e65d2a06c68ecc77721d4d0fa51a8813337b50c47956"
+        }
+      ],
+      "latency_ms": 29.791699998895638,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-16",
+      "domain": "dl",
+      "kind": "paraphrase",
+      "query": "Why do random masks disappear when evaluating a trained network?",
+      "relevance": {
+        "dl-regularization/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "dl-regularization/technical-scope",
+          "score": 0.7387100458145142,
+          "source": {
+            "id": "dl-regularization",
+            "file": "dl-regularization.md",
+            "domain": "dl",
+            "competency": "regularization",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/docs/stable/generated/torch.nn.Dropout.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f8a368696c704794441da21c78575970ba06cde47c94185306620802667ba585"
+        },
+        {
+          "chunk_id": "ml-data-leakage/technical-scope",
+          "score": 0.6398700475692749,
+          "source": {
+            "id": "ml-data-leakage",
+            "file": "ml-data-leakage.md",
+            "domain": "ml",
+            "competency": "data leakage",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/common_pitfalls.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d22a1a5fbdbaab42c4aaba510196c34fa7f523c8d315d096c563d3daffbb65cc"
+        },
+        {
+          "chunk_id": "dl-backpropagation/technical-scope",
+          "score": 0.6314411163330078,
+          "source": {
+            "id": "dl-backpropagation",
+            "file": "dl-backpropagation.md",
+            "domain": "dl",
+            "competency": "backpropagation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d8c19546c43255abfb713a3363e792285f9ef817e99b7bae0baa117c51f2a4f4"
+        }
+      ],
+      "latency_ms": 36.85519999999087,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-17",
+      "domain": "se",
+      "kind": "direct_identifier",
+      "query": "idempotency key retry semantics",
+      "relevance": {
+        "se-idempotency/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "se-idempotency/technical-scope",
+          "score": 0.8662979602813721,
+          "source": {
+            "id": "se-idempotency",
+            "file": "se-idempotency.md",
+            "domain": "se",
+            "competency": "idempotency",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f41e70722001a767fa64d9b451db61bc3a6f4dafd1b9d68a0b1bc87c7c309bab"
+        },
+        {
+          "chunk_id": "llm-attention/technical-scope",
+          "score": 0.6364132165908813,
+          "source": {
+            "id": "llm-attention",
+            "file": "llm-attention.md",
+            "domain": "llm",
+            "competency": "attention",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://arxiv.org/abs/1706.03762",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "e00380e82391166817f00f9ccee8a19848cc5ac9c2588b67fb9464b09ab275c2"
+        },
+        {
+          "chunk_id": "llm-retrieval-grounding/technical-scope",
+          "score": 0.6281442046165466,
+          "source": {
+            "id": "llm-retrieval-grounding",
+            "file": "llm-retrieval-grounding.md",
+            "domain": "llm",
+            "competency": "retrieval grounding",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://arxiv.org/abs/2005.11401",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "6d02ad66e0809a564c58e65d2a06c68ecc77721d4d0fa51a8813337b50c47956"
+        }
+      ],
+      "latency_ms": 44.19049998978153,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-18",
+      "domain": "se",
+      "kind": "paraphrase",
+      "query": "How can retrying after a lost response avoid creating a second order?",
+      "relevance": {
+        "se-idempotency/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "networks-dns-resolution/technical-scope",
+          "score": 0.6717034578323364,
+          "source": {
+            "id": "networks-dns-resolution",
+            "file": "networks-dns-resolution.md",
+            "domain": "networks",
+            "competency": "dns resolution",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc1034",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "a4c2d832036d59cfc87820964d6a841871da69365deb77dd6fbd00008d462ec0"
+        },
+        {
+          "chunk_id": "se-idempotency/technical-scope",
+          "score": 0.6109603643417358,
+          "source": {
+            "id": "se-idempotency",
+            "file": "se-idempotency.md",
+            "domain": "se",
+            "competency": "idempotency",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f41e70722001a767fa64d9b451db61bc3a6f4dafd1b9d68a0b1bc87c7c309bab"
+        },
+        {
+          "chunk_id": "dsa-binary-search/technical-scope",
+          "score": 0.5981566905975342,
+          "source": {
+            "id": "dsa-binary-search",
+            "file": "dsa-binary-search.md",
+            "domain": "dsa",
+            "competency": "binary search",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "4be1db746cc82deb06ab4bbb3f112ddac0352055829c46179214b2fd3b46946d"
+        }
+      ],
+      "latency_ms": 37.65860000567045,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 0.5,
+      "ndcg": 0.6309297535714574,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-19",
+      "domain": "se",
+      "kind": "direct_identifier",
+      "query": "unit testing fakes and integration tests",
+      "relevance": {
+        "se-test-isolation/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "se-test-isolation/technical-scope",
+          "score": 0.7755676507949829,
+          "source": {
+            "id": "se-test-isolation",
+            "file": "se-test-isolation.md",
+            "domain": "se",
+            "competency": "test isolation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://testing.googleblog.com/2010/12/test-sizes.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "3db2d9c1a2c4f15144a7f9db796a7cf99f1682defe7f0664508dee122cbcee5c"
+        },
+        {
+          "chunk_id": "ml-data-leakage/technical-scope",
+          "score": 0.6297584176063538,
+          "source": {
+            "id": "ml-data-leakage",
+            "file": "ml-data-leakage.md",
+            "domain": "ml",
+            "competency": "data leakage",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/common_pitfalls.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d22a1a5fbdbaab42c4aaba510196c34fa7f523c8d315d096c563d3daffbb65cc"
+        },
+        {
+          "chunk_id": "ml-forecast-validation/technical-scope",
+          "score": 0.6097556352615356,
+          "source": {
+            "id": "ml-forecast-validation",
+            "file": "ml-forecast-validation.md",
+            "domain": "ml",
+            "competency": "forecast validation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "992db8cf02feb3555542a6b37fc55adcd0376ceeeed68c01770cc644059268fb"
+        }
+      ],
+      "latency_ms": 29.795399997965433,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-20",
+      "domain": "se",
+      "kind": "paraphrase",
+      "query": "Why might a passing fake-based database test miss a transaction problem?",
+      "relevance": {
+        "se-test-isolation/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "se-test-isolation/technical-scope",
+          "score": 0.6779418587684631,
+          "source": {
+            "id": "se-test-isolation",
+            "file": "se-test-isolation.md",
+            "domain": "se",
+            "competency": "test isolation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://testing.googleblog.com/2010/12/test-sizes.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "3db2d9c1a2c4f15144a7f9db796a7cf99f1682defe7f0664508dee122cbcee5c"
+        },
+        {
+          "chunk_id": "sql-transactions/technical-scope",
+          "score": 0.6208188533782959,
+          "source": {
+            "id": "sql-transactions",
+            "file": "sql-transactions.md",
+            "domain": "sql",
+            "competency": "transactions",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.postgresql.org/docs/current/tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "90b8d6a5cc9e4154679a88586f4f577eb202425ef394f2271aac7b400c072ab9"
+        },
+        {
+          "chunk_id": "os-virtual-memory/technical-scope",
+          "score": 0.6158185601234436,
+          "source": {
+            "id": "os-virtual-memory",
+            "file": "os-virtual-memory.md",
+            "domain": "os",
+            "competency": "virtual memory",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "242cc59f895c815912795914b95e836d889723884e9e0145feac982517fafc85"
+        }
+      ],
+      "latency_ms": 25.23970000038389,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-21",
+      "domain": "sql",
+      "kind": "direct_identifier",
+      "query": "SQL COMMIT ROLLBACK isolation",
+      "relevance": {
+        "sql-transactions/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "sql-transactions/technical-scope",
+          "score": 0.7351251244544983,
+          "source": {
+            "id": "sql-transactions",
+            "file": "sql-transactions.md",
+            "domain": "sql",
+            "competency": "transactions",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.postgresql.org/docs/current/tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "90b8d6a5cc9e4154679a88586f4f577eb202425ef394f2271aac7b400c072ab9"
+        },
+        {
+          "chunk_id": "ml-forecast-validation/technical-scope",
+          "score": 0.6262271404266357,
+          "source": {
+            "id": "ml-forecast-validation",
+            "file": "ml-forecast-validation.md",
+            "domain": "ml",
+            "competency": "forecast validation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "992db8cf02feb3555542a6b37fc55adcd0376ceeeed68c01770cc644059268fb"
+        },
+        {
+          "chunk_id": "sql-join-semantics/technical-scope",
+          "score": 0.617206871509552,
+          "source": {
+            "id": "sql-join-semantics",
+            "file": "sql-join-semantics.md",
+            "domain": "sql",
+            "competency": "join semantics",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.postgresql.org/docs/current/tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "3031c13d19081849e921b588b2bd28e8440c9d4f33569f16a0884491f286fe53"
+        }
+      ],
+      "latency_ms": 23.660099992412142,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-22",
+      "domain": "sql",
+      "kind": "paraphrase",
+      "query": "What should a client do when a serializable transaction loses a concurrency conflict?",
+      "relevance": {
+        "sql-transactions/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "sql-transactions/technical-scope",
+          "score": 0.737036406993866,
+          "source": {
+            "id": "sql-transactions",
+            "file": "sql-transactions.md",
+            "domain": "sql",
+            "competency": "transactions",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.postgresql.org/docs/current/tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "90b8d6a5cc9e4154679a88586f4f577eb202425ef394f2271aac7b400c072ab9"
+        },
+        {
+          "chunk_id": "os-deadlock/technical-scope",
+          "score": 0.6487023234367371,
+          "source": {
+            "id": "os-deadlock",
+            "file": "os-deadlock.md",
+            "domain": "os",
+            "competency": "deadlock",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "10bfb88b67bb6b453c43ad0b9fbfeb696330afb5167cda1d9b471a223473e3f1"
+        },
+        {
+          "chunk_id": "networks-tcp-streams/technical-scope",
+          "score": 0.6368322968482971,
+          "source": {
+            "id": "networks-tcp-streams",
+            "file": "networks-tcp-streams.md",
+            "domain": "networks",
+            "competency": "tcp streams",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc9293",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "0a33eb82e5bb6fcb85b73a99d4d3ef380eecbf7cd005cab967ddac72459b7cec"
+        }
+      ],
+      "latency_ms": 32.751000006101094,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-23",
+      "domain": "sql",
+      "kind": "direct_identifier",
+      "query": "LEFT JOIN ON versus WHERE NULL",
+      "relevance": {
+        "sql-join-semantics/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "sql-join-semantics/technical-scope",
+          "score": 0.8081275224685669,
+          "source": {
+            "id": "sql-join-semantics",
+            "file": "sql-join-semantics.md",
+            "domain": "sql",
+            "competency": "join semantics",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.postgresql.org/docs/current/tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "3031c13d19081849e921b588b2bd28e8440c9d4f33569f16a0884491f286fe53"
+        },
+        {
+          "chunk_id": "dsa-binary-search/technical-scope",
+          "score": 0.6055459976196289,
+          "source": {
+            "id": "dsa-binary-search",
+            "file": "dsa-binary-search.md",
+            "domain": "dsa",
+            "competency": "binary search",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "4be1db746cc82deb06ab4bbb3f112ddac0352055829c46179214b2fd3b46946d"
+        },
+        {
+          "chunk_id": "networks-dns-resolution/technical-scope",
+          "score": 0.584510087966919,
+          "source": {
+            "id": "networks-dns-resolution",
+            "file": "networks-dns-resolution.md",
+            "domain": "networks",
+            "competency": "dns resolution",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc1034",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "a4c2d832036d59cfc87820964d6a841871da69365deb77dd6fbd00008d462ec0"
+        }
+      ],
+      "latency_ms": 29.942000008304603,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-24",
+      "domain": "sql",
+      "kind": "paraphrase",
+      "query": "Why did adding a filter on the optional table make rows vanish?",
+      "relevance": {
+        "sql-join-semantics/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "sql-join-semantics/technical-scope",
+          "score": 0.7037457823753357,
+          "source": {
+            "id": "sql-join-semantics",
+            "file": "sql-join-semantics.md",
+            "domain": "sql",
+            "competency": "join semantics",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.postgresql.org/docs/current/tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "3031c13d19081849e921b588b2bd28e8440c9d4f33569f16a0884491f286fe53"
+        },
+        {
+          "chunk_id": "python-mutable-defaults/technical-scope",
+          "score": 0.5934926867485046,
+          "source": {
+            "id": "python-mutable-defaults",
+            "file": "python-mutable-defaults.md",
+            "domain": "python",
+            "competency": "mutable defaults",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.python.org/3/tutorial/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "fefca50aa034c1418c9324096761a337042ef9ce8266d8af9a97d9d2bca55ee9"
+        },
+        {
+          "chunk_id": "dl-regularization/technical-scope",
+          "score": 0.5734652876853943,
+          "source": {
+            "id": "dl-regularization",
+            "file": "dl-regularization.md",
+            "domain": "dl",
+            "competency": "regularization",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/docs/stable/generated/torch.nn.Dropout.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f8a368696c704794441da21c78575970ba06cde47c94185306620802667ba585"
+        }
+      ],
+      "latency_ms": 24.220099992817268,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-25",
+      "domain": "os",
+      "kind": "direct_identifier",
+      "query": "TLB page fault and page tables",
+      "relevance": {
+        "os-virtual-memory/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "os-virtual-memory/technical-scope",
+          "score": 0.6535395979881287,
+          "source": {
+            "id": "os-virtual-memory",
+            "file": "os-virtual-memory.md",
+            "domain": "os",
+            "competency": "virtual memory",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "242cc59f895c815912795914b95e836d889723884e9e0145feac982517fafc85"
+        },
+        {
+          "chunk_id": "sql-transactions/technical-scope",
+          "score": 0.5967547297477722,
+          "source": {
+            "id": "sql-transactions",
+            "file": "sql-transactions.md",
+            "domain": "sql",
+            "competency": "transactions",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.postgresql.org/docs/current/tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "90b8d6a5cc9e4154679a88586f4f577eb202425ef394f2271aac7b400c072ab9"
+        },
+        {
+          "chunk_id": "networks-dns-resolution/technical-scope",
+          "score": 0.5719941854476929,
+          "source": {
+            "id": "networks-dns-resolution",
+            "file": "networks-dns-resolution.md",
+            "domain": "networks",
+            "competency": "dns resolution",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc1034",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "a4c2d832036d59cfc87820964d6a841871da69365deb77dd6fbd00008d462ec0"
+        }
+      ],
+      "latency_ms": 22.65469999110792,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-26",
+      "domain": "os",
+      "kind": "paraphrase",
+      "query": "What can happen when an address references a page that is absent from physical memory?",
+      "relevance": {
+        "os-virtual-memory/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "os-virtual-memory/technical-scope",
+          "score": 0.7502822875976562,
+          "source": {
+            "id": "os-virtual-memory",
+            "file": "os-virtual-memory.md",
+            "domain": "os",
+            "competency": "virtual memory",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "242cc59f895c815912795914b95e836d889723884e9e0145feac982517fafc85"
+        },
+        {
+          "chunk_id": "networks-dns-resolution/technical-scope",
+          "score": 0.583663284778595,
+          "source": {
+            "id": "networks-dns-resolution",
+            "file": "networks-dns-resolution.md",
+            "domain": "networks",
+            "competency": "dns resolution",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc1034",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "a4c2d832036d59cfc87820964d6a841871da69365deb77dd6fbd00008d462ec0"
+        },
+        {
+          "chunk_id": "os-deadlock/technical-scope",
+          "score": 0.5626152753829956,
+          "source": {
+            "id": "os-deadlock",
+            "file": "os-deadlock.md",
+            "domain": "os",
+            "competency": "deadlock",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "10bfb88b67bb6b453c43ad0b9fbfeb696330afb5167cda1d9b471a223473e3f1"
+        }
+      ],
+      "latency_ms": 28.78989999589976,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-27",
+      "domain": "os",
+      "kind": "direct_identifier",
+      "query": "deadlock circular wait lock ordering",
+      "relevance": {
+        "os-deadlock/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "os-deadlock/technical-scope",
+          "score": 0.8241541385650635,
+          "source": {
+            "id": "os-deadlock",
+            "file": "os-deadlock.md",
+            "domain": "os",
+            "competency": "deadlock",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "10bfb88b67bb6b453c43ad0b9fbfeb696330afb5167cda1d9b471a223473e3f1"
+        },
+        {
+          "chunk_id": "dsa-binary-search/technical-scope",
+          "score": 0.6377274394035339,
+          "source": {
+            "id": "dsa-binary-search",
+            "file": "dsa-binary-search.md",
+            "domain": "dsa",
+            "competency": "binary search",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "4be1db746cc82deb06ab4bbb3f112ddac0352055829c46179214b2fd3b46946d"
+        },
+        {
+          "chunk_id": "networks-tcp-streams/technical-scope",
+          "score": 0.61472487449646,
+          "source": {
+            "id": "networks-tcp-streams",
+            "file": "networks-tcp-streams.md",
+            "domain": "networks",
+            "competency": "tcp streams",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc9293",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "0a33eb82e5bb6fcb85b73a99d4d3ef380eecbf7cd005cab967ddac72459b7cec"
+        }
+      ],
+      "latency_ms": 26.689199992688373,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-28",
+      "domain": "os",
+      "kind": "paraphrase",
+      "query": "Why can acquiring the same two locks in opposite orders freeze a program?",
+      "relevance": {
+        "os-deadlock/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "os-deadlock/technical-scope",
+          "score": 0.7140489816665649,
+          "source": {
+            "id": "os-deadlock",
+            "file": "os-deadlock.md",
+            "domain": "os",
+            "competency": "deadlock",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "10bfb88b67bb6b453c43ad0b9fbfeb696330afb5167cda1d9b471a223473e3f1"
+        },
+        {
+          "chunk_id": "se-idempotency/technical-scope",
+          "score": 0.6577751040458679,
+          "source": {
+            "id": "se-idempotency",
+            "file": "se-idempotency.md",
+            "domain": "se",
+            "competency": "idempotency",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f41e70722001a767fa64d9b451db61bc3a6f4dafd1b9d68a0b1bc87c7c309bab"
+        },
+        {
+          "chunk_id": "dsa-binary-search/technical-scope",
+          "score": 0.6191039681434631,
+          "source": {
+            "id": "dsa-binary-search",
+            "file": "dsa-binary-search.md",
+            "domain": "dsa",
+            "competency": "binary search",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "4be1db746cc82deb06ab4bbb3f112ddac0352055829c46179214b2fd3b46946d"
+        }
+      ],
+      "latency_ms": 24.64450000843499,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-29",
+      "domain": "networks",
+      "kind": "direct_identifier",
+      "query": "TCP recv() framing",
+      "relevance": {
+        "networks-tcp-streams/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "networks-tcp-streams/technical-scope",
+          "score": 0.7816847562789917,
+          "source": {
+            "id": "networks-tcp-streams",
+            "file": "networks-tcp-streams.md",
+            "domain": "networks",
+            "competency": "tcp streams",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc9293",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "0a33eb82e5bb6fcb85b73a99d4d3ef380eecbf7cd005cab967ddac72459b7cec"
+        },
+        {
+          "chunk_id": "networks-dns-resolution/technical-scope",
+          "score": 0.6446422338485718,
+          "source": {
+            "id": "networks-dns-resolution",
+            "file": "networks-dns-resolution.md",
+            "domain": "networks",
+            "competency": "dns resolution",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc1034",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "a4c2d832036d59cfc87820964d6a841871da69365deb77dd6fbd00008d462ec0"
+        },
+        {
+          "chunk_id": "os-virtual-memory/technical-scope",
+          "score": 0.6342368125915527,
+          "source": {
+            "id": "os-virtual-memory",
+            "file": "os-virtual-memory.md",
+            "domain": "os",
+            "competency": "virtual memory",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "242cc59f895c815912795914b95e836d889723884e9e0145feac982517fafc85"
+        }
+      ],
+      "latency_ms": 24.44580000883434,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-30",
+      "domain": "networks",
+      "kind": "paraphrase",
+      "query": "Why can two sends arrive in one read even though the connection is reliable?",
+      "relevance": {
+        "networks-tcp-streams/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "networks-tcp-streams/technical-scope",
+          "score": 0.658480167388916,
+          "source": {
+            "id": "networks-tcp-streams",
+            "file": "networks-tcp-streams.md",
+            "domain": "networks",
+            "competency": "tcp streams",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc9293",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "0a33eb82e5bb6fcb85b73a99d4d3ef380eecbf7cd005cab967ddac72459b7cec"
+        },
+        {
+          "chunk_id": "os-virtual-memory/technical-scope",
+          "score": 0.6041240692138672,
+          "source": {
+            "id": "os-virtual-memory",
+            "file": "os-virtual-memory.md",
+            "domain": "os",
+            "competency": "virtual memory",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "242cc59f895c815912795914b95e836d889723884e9e0145feac982517fafc85"
+        },
+        {
+          "chunk_id": "sql-transactions/technical-scope",
+          "score": 0.5837171673774719,
+          "source": {
+            "id": "sql-transactions",
+            "file": "sql-transactions.md",
+            "domain": "sql",
+            "competency": "transactions",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.postgresql.org/docs/current/tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "90b8d6a5cc9e4154679a88586f4f577eb202425ef394f2271aac7b400c072ab9"
+        }
+      ],
+      "latency_ms": 25.671399998827837,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-31",
+      "domain": "networks",
+      "kind": "direct_identifier",
+      "query": "DNS TTL recursive resolver",
+      "relevance": {
+        "networks-dns-resolution/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "networks-dns-resolution/technical-scope",
+          "score": 0.8105943202972412,
+          "source": {
+            "id": "networks-dns-resolution",
+            "file": "networks-dns-resolution.md",
+            "domain": "networks",
+            "competency": "dns resolution",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc1034",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "a4c2d832036d59cfc87820964d6a841871da69365deb77dd6fbd00008d462ec0"
+        },
+        {
+          "chunk_id": "os-virtual-memory/technical-scope",
+          "score": 0.612104058265686,
+          "source": {
+            "id": "os-virtual-memory",
+            "file": "os-virtual-memory.md",
+            "domain": "os",
+            "competency": "virtual memory",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "242cc59f895c815912795914b95e836d889723884e9e0145feac982517fafc85"
+        },
+        {
+          "chunk_id": "dl-backpropagation/technical-scope",
+          "score": 0.5817133784294128,
+          "source": {
+            "id": "dl-backpropagation",
+            "file": "dl-backpropagation.md",
+            "domain": "dl",
+            "competency": "backpropagation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d8c19546c43255abfb713a3363e792285f9ef817e99b7bae0baa117c51f2a4f4"
+        }
+      ],
+      "latency_ms": 26.351900000008754,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-32",
+      "domain": "networks",
+      "kind": "paraphrase",
+      "query": "Why do users briefly keep reaching an old server after a DNS record changes?",
+      "relevance": {
+        "networks-dns-resolution/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "networks-dns-resolution/technical-scope",
+          "score": 0.679916262626648,
+          "source": {
+            "id": "networks-dns-resolution",
+            "file": "networks-dns-resolution.md",
+            "domain": "networks",
+            "competency": "dns resolution",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc1034",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "a4c2d832036d59cfc87820964d6a841871da69365deb77dd6fbd00008d462ec0"
+        },
+        {
+          "chunk_id": "os-virtual-memory/technical-scope",
+          "score": 0.6315573453903198,
+          "source": {
+            "id": "os-virtual-memory",
+            "file": "os-virtual-memory.md",
+            "domain": "os",
+            "competency": "virtual memory",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "242cc59f895c815912795914b95e836d889723884e9e0145feac982517fafc85"
+        },
+        {
+          "chunk_id": "se-idempotency/technical-scope",
+          "score": 0.5780450105667114,
+          "source": {
+            "id": "se-idempotency",
+            "file": "se-idempotency.md",
+            "domain": "se",
+            "competency": "idempotency",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f41e70722001a767fa64d9b451db61bc3a6f4dafd1b9d68a0b1bc87c7c309bab"
+        }
+      ],
+      "latency_ms": 25.35599999828264,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-33",
+      "domain": "llm",
+      "kind": "direct_identifier",
+      "query": "scaled dot-product attention causal mask",
+      "relevance": {
+        "llm-attention/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "llm-attention/technical-scope",
+          "score": 0.821821391582489,
+          "source": {
+            "id": "llm-attention",
+            "file": "llm-attention.md",
+            "domain": "llm",
+            "competency": "attention",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://arxiv.org/abs/1706.03762",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "e00380e82391166817f00f9ccee8a19848cc5ac9c2588b67fb9464b09ab275c2"
+        },
+        {
+          "chunk_id": "dl-regularization/technical-scope",
+          "score": 0.6726668477058411,
+          "source": {
+            "id": "dl-regularization",
+            "file": "dl-regularization.md",
+            "domain": "dl",
+            "competency": "regularization",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/docs/stable/generated/torch.nn.Dropout.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f8a368696c704794441da21c78575970ba06cde47c94185306620802667ba585"
+        },
+        {
+          "chunk_id": "dl-backpropagation/technical-scope",
+          "score": 0.6084569096565247,
+          "source": {
+            "id": "dl-backpropagation",
+            "file": "dl-backpropagation.md",
+            "domain": "dl",
+            "competency": "backpropagation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d8c19546c43255abfb713a3363e792285f9ef817e99b7bae0baa117c51f2a4f4"
+        }
+      ],
+      "latency_ms": 24.944499993580393,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-34",
+      "domain": "llm",
+      "kind": "paraphrase",
+      "query": "How does an autoregressive decoder keep future tokens out of its attention calculation?",
+      "relevance": {
+        "llm-attention/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "llm-attention/technical-scope",
+          "score": 0.6897642612457275,
+          "source": {
+            "id": "llm-attention",
+            "file": "llm-attention.md",
+            "domain": "llm",
+            "competency": "attention",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://arxiv.org/abs/1706.03762",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "e00380e82391166817f00f9ccee8a19848cc5ac9c2588b67fb9464b09ab275c2"
+        },
+        {
+          "chunk_id": "dl-regularization/technical-scope",
+          "score": 0.6477767825126648,
+          "source": {
+            "id": "dl-regularization",
+            "file": "dl-regularization.md",
+            "domain": "dl",
+            "competency": "regularization",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/docs/stable/generated/torch.nn.Dropout.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f8a368696c704794441da21c78575970ba06cde47c94185306620802667ba585"
+        },
+        {
+          "chunk_id": "ml-data-leakage/technical-scope",
+          "score": 0.6417309045791626,
+          "source": {
+            "id": "ml-data-leakage",
+            "file": "ml-data-leakage.md",
+            "domain": "ml",
+            "competency": "data leakage",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/common_pitfalls.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d22a1a5fbdbaab42c4aaba510196c34fa7f523c8d315d096c563d3daffbb65cc"
+        }
+      ],
+      "latency_ms": 34.955299997818656,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-35",
+      "domain": "llm",
+      "kind": "direct_identifier",
+      "query": "retrieval augmented generation citation provenance",
+      "relevance": {
+        "llm-retrieval-grounding/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "llm-retrieval-grounding/technical-scope",
+          "score": 0.7255840301513672,
+          "source": {
+            "id": "llm-retrieval-grounding",
+            "file": "llm-retrieval-grounding.md",
+            "domain": "llm",
+            "competency": "retrieval grounding",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://arxiv.org/abs/2005.11401",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "6d02ad66e0809a564c58e65d2a06c68ecc77721d4d0fa51a8813337b50c47956"
+        },
+        {
+          "chunk_id": "os-virtual-memory/technical-scope",
+          "score": 0.6174231767654419,
+          "source": {
+            "id": "os-virtual-memory",
+            "file": "os-virtual-memory.md",
+            "domain": "os",
+            "competency": "virtual memory",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "242cc59f895c815912795914b95e836d889723884e9e0145feac982517fafc85"
+        },
+        {
+          "chunk_id": "llm-attention/technical-scope",
+          "score": 0.6160093545913696,
+          "source": {
+            "id": "llm-attention",
+            "file": "llm-attention.md",
+            "domain": "llm",
+            "competency": "attention",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://arxiv.org/abs/1706.03762",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "e00380e82391166817f00f9ccee8a19848cc5ac9c2588b67fb9464b09ab275c2"
+        }
+      ],
+      "latency_ms": 30.16050001315307,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-36",
+      "domain": "llm",
+      "kind": "paraphrase",
+      "query": "What does a valid citation still fail to prove about a generated statement?",
+      "relevance": {
+        "llm-retrieval-grounding/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "llm-retrieval-grounding/technical-scope",
+          "score": 0.6614211797714233,
+          "source": {
+            "id": "llm-retrieval-grounding",
+            "file": "llm-retrieval-grounding.md",
+            "domain": "llm",
+            "competency": "retrieval grounding",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://arxiv.org/abs/2005.11401",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "6d02ad66e0809a564c58e65d2a06c68ecc77721d4d0fa51a8813337b50c47956"
+        },
+        {
+          "chunk_id": "se-idempotency/technical-scope",
+          "score": 0.597412109375,
+          "source": {
+            "id": "se-idempotency",
+            "file": "se-idempotency.md",
+            "domain": "se",
+            "competency": "idempotency",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f41e70722001a767fa64d9b451db61bc3a6f4dafd1b9d68a0b1bc87c7c309bab"
+        },
+        {
+          "chunk_id": "ml-data-leakage/technical-scope",
+          "score": 0.5808907747268677,
+          "source": {
+            "id": "ml-data-leakage",
+            "file": "ml-data-leakage.md",
+            "domain": "ml",
+            "competency": "data leakage",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/common_pitfalls.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d22a1a5fbdbaab42c4aaba510196c34fa7f523c8d315d096c563d3daffbb65cc"
+        }
+      ],
+      "latency_ms": 29.270799990626983,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-37",
+      "domain": "ml",
+      "kind": "multiple_concepts",
+      "query": "Why must preprocessing respect time boundaries when validating forecasts?",
+      "relevance": {
+        "ml-data-leakage/technical-scope": 2,
+        "ml-forecast-validation/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "ml-forecast-validation/technical-scope",
+          "score": 0.7214744091033936,
+          "source": {
+            "id": "ml-forecast-validation",
+            "file": "ml-forecast-validation.md",
+            "domain": "ml",
+            "competency": "forecast validation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "992db8cf02feb3555542a6b37fc55adcd0376ceeeed68c01770cc644059268fb"
+        },
+        {
+          "chunk_id": "ml-data-leakage/technical-scope",
+          "score": 0.7010751962661743,
+          "source": {
+            "id": "ml-data-leakage",
+            "file": "ml-data-leakage.md",
+            "domain": "ml",
+            "competency": "data leakage",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://scikit-learn.org/stable/common_pitfalls.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d22a1a5fbdbaab42c4aaba510196c34fa7f523c8d315d096c563d3daffbb65cc"
+        },
+        {
+          "chunk_id": "dl-backpropagation/technical-scope",
+          "score": 0.6093772649765015,
+          "source": {
+            "id": "dl-backpropagation",
+            "file": "dl-backpropagation.md",
+            "domain": "dl",
+            "competency": "backpropagation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d8c19546c43255abfb713a3363e792285f9ef817e99b7bae0baa117c51f2a4f4"
+        }
+      ],
+      "latency_ms": 27.81499999400694,
+      "precision": 0.6666666666666666,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-38",
+      "domain": "os",
+      "kind": "ambiguous",
+      "query": "Which kind of waiting can stop all progress?",
+      "relevance": {
+        "os-deadlock/technical-scope": 2
+      },
+      "results": [
+        {
+          "chunk_id": "os-deadlock/technical-scope",
+          "score": 0.6459298133850098,
+          "source": {
+            "id": "os-deadlock",
+            "file": "os-deadlock.md",
+            "domain": "os",
+            "competency": "deadlock",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "10bfb88b67bb6b453c43ad0b9fbfeb696330afb5167cda1d9b471a223473e3f1"
+        },
+        {
+          "chunk_id": "python-iterators/technical-scope",
+          "score": 0.5700757503509521,
+          "source": {
+            "id": "python-iterators",
+            "file": "python-iterators.md",
+            "domain": "python",
+            "competency": "iterators",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.python.org/3/tutorial/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "ab2268e3f63e5bd2e3a68e010df0fc35f6329c32407da93846921a5f5a33df37"
+        },
+        {
+          "chunk_id": "dl-regularization/technical-scope",
+          "score": 0.5624277591705322,
+          "source": {
+            "id": "dl-regularization",
+            "file": "dl-regularization.md",
+            "domain": "dl",
+            "competency": "regularization",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/docs/stable/generated/torch.nn.Dropout.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "f8a368696c704794441da21c78575970ba06cde47c94185306620802667ba585"
+        }
+      ],
+      "latency_ms": 26.05559999938123,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "hit": 1,
+      "rr": 1.0,
+      "ndcg": 1.0,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-39",
+      "domain": "python",
+      "kind": "no_evidence",
+      "query": "What exact ABI tag identifies a free-threaded Python extension?",
+      "relevance": {},
+      "results": [
+        {
+          "chunk_id": "llm-retrieval-grounding/technical-scope",
+          "score": 0.616858959197998,
+          "source": {
+            "id": "llm-retrieval-grounding",
+            "file": "llm-retrieval-grounding.md",
+            "domain": "llm",
+            "competency": "retrieval grounding",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://arxiv.org/abs/2005.11401",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "6d02ad66e0809a564c58e65d2a06c68ecc77721d4d0fa51a8813337b50c47956"
+        },
+        {
+          "chunk_id": "networks-tcp-streams/technical-scope",
+          "score": 0.5763835906982422,
+          "source": {
+            "id": "networks-tcp-streams",
+            "file": "networks-tcp-streams.md",
+            "domain": "networks",
+            "competency": "tcp streams",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc9293",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "0a33eb82e5bb6fcb85b73a99d4d3ef380eecbf7cd005cab967ddac72459b7cec"
+        },
+        {
+          "chunk_id": "se-test-isolation/technical-scope",
+          "score": 0.5715243220329285,
+          "source": {
+            "id": "se-test-isolation",
+            "file": "se-test-isolation.md",
+            "domain": "se",
+            "competency": "test isolation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://testing.googleblog.com/2010/12/test-sizes.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "3db2d9c1a2c4f15144a7f9db796a7cf99f1682defe7f0664508dee122cbcee5c"
+        }
+      ],
+      "latency_ms": 29.04990001115948,
+      "precision": 0.0,
+      "recall": null,
+      "hit": 0,
+      "rr": 0,
+      "ndcg": null,
+      "duplicate_count": 0,
+      "returned": 3
+    },
+    {
+      "id": "dev-40",
+      "domain": "networks",
+      "kind": "no_evidence",
+      "query": "How do BGP route reflectors avoid routing loops?",
+      "relevance": {},
+      "results": [
+        {
+          "chunk_id": "dl-backpropagation/technical-scope",
+          "score": 0.6057884693145752,
+          "source": {
+            "id": "dl-backpropagation",
+            "file": "dl-backpropagation.md",
+            "domain": "dl",
+            "competency": "backpropagation",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "d8c19546c43255abfb713a3363e792285f9ef817e99b7bae0baa117c51f2a4f4"
+        },
+        {
+          "chunk_id": "dsa-graph-traversal/technical-scope",
+          "score": 0.595435619354248,
+          "source": {
+            "id": "dsa-graph-traversal",
+            "file": "dsa-graph-traversal.md",
+            "domain": "dsa",
+            "competency": "graph traversal",
+            "difficulty": "foundational",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "e03dcc71c12023d4c4ed20c7c501f1f6b700ccb538632f3e5d6d070c5b8bfe26"
+        },
+        {
+          "chunk_id": "networks-dns-resolution/technical-scope",
+          "score": 0.5808639526367188,
+          "source": {
+            "id": "networks-dns-resolution",
+            "file": "networks-dns-resolution.md",
+            "domain": "networks",
+            "competency": "dns resolution",
+            "difficulty": "intermediate",
+            "attribution": "Original HirePilot technical note. URL is a verification reference.",
+            "license": "CC-BY-4.0",
+            "revision": "1",
+            "source_url": "https://www.rfc-editor.org/rfc/rfc1034",
+            "review_status": "unreviewed",
+            "reviewed_question": null,
+            "review_record": null
+          },
+          "content_sha256": "a4c2d832036d59cfc87820964d6a841871da69365deb77dd6fbd00008d462ec0"
+        }
+      ],
+      "latency_ms": 24.536400000215508,
+      "precision": 0.0,
+      "recall": null,
+      "hit": 0,
+      "rr": 0,
+      "ndcg": null,
+      "duplicate_count": 0,
+      "returned": 3
+    }
+  ]
+}
