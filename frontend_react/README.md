@@ -88,7 +88,7 @@ To roll back the recruiter canary, point the recruiter entry back to /recruiter.
 
 - Recruiter bearer auth is scoped to one browser tab, with restoration on reload and cache clearing on logout or 401. The existing backend has no refresh endpoint. Browser storage remains JS-readable; cookie-based authentication is outside this phase.
 - The list endpoint is the only owner-scoped report source. Search and filters are local to the returned sessions. Backend pagination or detail routes are not assumed.
-- The create API returns sessions and enqueues email work. Delivery outcomes are unavailable. A partial response highlights unconfirmed addresses. Transport failures with uncertain status stop retries and direct the recruiter to reconcile history. The API cannot guarantee idempotency across tabs.
+- The create API persists a batch before queuing provider submission. Phase 8C adds per-recruiter idempotency keys and a short deduplication window for identical batches across tabs. Outbox state is available on returned sessions. Delivery confirmation is unavailable. Transport failures with uncertain status direct the recruiter to reconcile history.
 - Historical and experimental score methods are labeled where persisted. Unavailable scores have no numeric substitute. The report presents interview integrity observations for human review.
 
 ## Phase 8B verification

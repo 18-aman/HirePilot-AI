@@ -6,6 +6,7 @@ let resumeAvailable = false;
 let activeTurnId = null;
 let isSubmitting = false;
 let isStartingRecording = false;
+let checkingDeadline = false;
 let retryAudio = null;
 let discardRecordedAudio = false;
 
@@ -78,17 +79,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     vis.appendChild(b);
   }
   
-  // Continuous Mic loop
-  const ttsAudio = document.getElementById('tts-audio');
-  ttsAudio.addEventListener('ended', () => {
-    if (isInterviewRunning && !isRecording) {
-      startRecording();
-    }
-  });
-  
-  // Anti-Cheating: Prevent right-click and paste
-  document.addEventListener('contextmenu', e => e.preventDefault());
-  document.addEventListener('paste', e => e.preventDefault());
+
 });
 document.getElementById('start-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -114,13 +105,14 @@ document.getElementById('start-form').addEventListener('submit', async (e) => {
     // 1. Upload and Parse PDF
     const formData = new FormData();
     formData.append('file', fileInput.files[0]);
+    formData.append('session_id', token);
     
     const parseRes = await fetch(API_BASE_URL + '/interview/parse-resume', {
       method: 'POST',
       body: formData
     });
-    if (!parseRes.ok) throw new Error("Failed to parse resume");
     const parseData = await parseRes.json();
+    if (!parseRes.ok) throw new Error(typeof parseData.detail === "string" ? parseData.detail : "Could not read the uploaded PDF.");
     const resumeText = parseData.text;
     
     btn.innerText = "Initializing Interview...";
@@ -129,7 +121,8 @@ document.getElementById('start-form').addEventListener('submit', async (e) => {
     const res = await fetch(API_BASE_URL + '/interview/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ session_id: token, name, email, resume_text: resumeText })
+      body: JSON.stringify({ session_id: token, name, email, resume_text: resumeText,
+        proctor_consent: document.getElementById("camera-consent").checked })
     });
     
     const data = await res.json();
@@ -196,56 +189,81 @@ function beginInterview(data) {
   document.getElementById('current-question-text').innerText = data.question;
   isInterviewRunning = true;
   activeTurnId = data.turn_id;
-  startProctoring();
+  if (data.proctor_consent) startProctoring();
 
+  updateInterviewClock(data);
+  if (isInterviewRunning) playTTS(data.question, data.audio_url);
+}
+
+function updateInterviewClock(data) {
   const timer = document.getElementById('interview-timer');
   timer.style.display = 'block';
-  const deadline = data.remaining_seconds == null
-    ? Date.parse(data.expires_at)
-    : Date.now() + 1000 * data.remaining_seconds;
-  const updateTimer = () => {
-    const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-    const minutes = Math.floor(remaining / 60).toString().padStart(2, '0');
-    const seconds = (remaining % 60).toString().padStart(2, '0');
-    timer.innerText = `${minutes}:${seconds}`;
-    if (remaining === 0) {
+  clearInterval(interviewTimerInterval);
+  const remaining = data.remaining_seconds ?? Math.max(0, (Date.parse(data.expires_at) - Date.now()) / 1000);
+  const deadline = performance.now() + remaining * 1000;
+  const tick = () => {
+    const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+    timer.textContent = `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
+    if (seconds === 0) {
       clearInterval(interviewTimerInterval);
       handleTimeUp();
     }
   };
-  interviewTimerInterval = setInterval(updateTimer, 1000);
-  updateTimer();
-  if (isInterviewRunning) playTTS(data.question, data.audio_url);
+  interviewTimerInterval = setInterval(tick, 1000);
+  tick();
 }
 
 async function handleTimeUp() {
-  isInterviewRunning = false;
-  addChat('ai', "Time is up. Your interview is being saved.");
-  document.getElementById('mic-btn').disabled = true;
-  document.getElementById('text-submit').disabled = true;
-  document.getElementById('text-answer').disabled = true;
-  clearInterval(proctorInterval);
-  if (videoStream) videoStream.getTracks().forEach(t => t.stop());
-  stopRecording();
-  
+  if (!isInterviewRunning || checkingDeadline) return;
+  checkingDeadline = true;
+  const endpoint = API_BASE_URL + '/interview/event';
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const res = await fetch(API_BASE_URL + '/interview/event', {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: token, event: 'timeout' })
+        body: JSON.stringify({ session_id: token, event: 'timeout' }),
       });
-      if (res.ok) {
-        document.getElementById('mic-status').innerText = "Interview saved.";
+      const data = await response.json();
+      if (response.status === 409 && data.detail?.code === 'deadline_not_reached') {
+        checkingDeadline = false;
+        if (isInterviewRunning) updateInterviewClock(data.detail);
         return;
       }
-    } catch (err) {
-      console.error("Could not save interview timeout", err);
+      if (response.ok && data.status === 'terminated') {
+        checkingDeadline = false;
+        handleBackendResponse(data);
+        return;
+      }
+    } catch {
+      // A transient failure does not establish that the server finalized.
     }
-    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1000));
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 2000));
   }
-  document.getElementById('mic-status').innerText = "Could not confirm that the interview was saved.";
+  if (isInterviewRunning) {
+    const status = document.getElementById('mic-status');
+    status.textContent = 'Could not confirm the interview status. Reload to reconnect.';
+  }
 }
+
+async function refreshInterviewClock() {
+  if (!isInterviewRunning || checkingDeadline || isSubmitting || document.hidden) return;
+  const resumedTurn = activeTurnId;
+  try {
+    const response = await fetch(API_BASE_URL + `/session/${encodeURIComponent(token)}/resume`, { cache: 'no-store' });
+    if (!response.ok || !isInterviewRunning || resumedTurn !== activeTurnId) return;
+    const state = await response.json();
+    if (state.status === 'terminated') handleBackendResponse(state);
+    else if (state.status === 'success' && state.turn_id === activeTurnId) updateInterviewClock(state);
+    else if (state.status === 'success') {
+      document.getElementById('mic-status').textContent = 'The interview advanced in another tab. Reload to reconnect.';
+    }
+  } catch {
+    // The server still holds the authoritative deadline and interview state.
+  }
+}
+document.addEventListener('visibilitychange', refreshInterviewClock);
+window.addEventListener('online', refreshInterviewClock);
 
 function addChat(role, text) {
   if (!text) return;
@@ -260,94 +278,72 @@ function addChat(role, text) {
 }
 
 // PROCTORING
+function stopLocalCamera() {
+  clearInterval(proctorInterval);
+  videoStream?.getTracks().forEach(track => track.stop());
+  videoStream = null;
+  document.getElementById('proctor-video').srcObject = null;
+  document.getElementById('proctor-status').textContent = 'Camera off';
+  document.getElementById('stop-camera').classList.add('hidden');
+}
+
 async function startProctoring() {
+  const video = document.getElementById('proctor-video');
+  const status = document.getElementById('proctor-status');
   try {
-    const videoElem = document.getElementById('proctor-video');
-    videoStream = await navigator.mediaDevices.getUserMedia({ video: true });
-    videoElem.srcObject = videoStream;
-    document.getElementById('proctor-status').innerText = "🟢 Proctoring Active";
-    
-    // Strict Fullscreen Enforcement
-    try {
-      if (document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen();
-      }
-    } catch (err) {
-      console.log("Fullscreen request denied", err);
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    if (!isInterviewRunning) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
     }
-    
-    // Send frames to backend every 5 seconds
-    proctorInterval = setInterval(() => {
-      if (!videoStream || !isInterviewRunning) return;
-      
-      const canvas = document.createElement('canvas');
-      canvas.width = videoElem.videoWidth;
-      canvas.height = videoElem.videoHeight;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(videoElem, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.5);
-      
-      fetch(API_BASE_URL + '/interview/proctor/frame', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: token, image_data: dataUrl })
-      }).then(r => r.json()).then(d => {
-        if (d.reason === "proctoring") {
-          terminateDueToProctoring();
+    videoStream = stream;
+    video.srcObject = stream;
+    status.textContent = 'Camera active';
+    document.getElementById('stop-camera').classList.remove('hidden');
+    stream.getVideoTracks().forEach(track => track.addEventListener('ended', stopLocalCamera, { once: true }));
+    const canvas = document.createElement('canvas');
+    let sending = false;
+    proctorInterval = setInterval(async () => {
+      if (!videoStream || !isInterviewRunning || sending || !video.videoWidth) return;
+      const scale = Math.min(1, 480 / Math.max(video.videoWidth, video.videoHeight));
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      sending = true;
+      try {
+        const response = await fetch(API_BASE_URL + '/interview/proctor/frame', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: token, image_data: canvas.toDataURL('image/jpeg', 0.5) }),
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (data.status === 'terminated') handleBackendResponse(data);
         }
-      }).catch(e => console.error("Proctor API Error", e));
-      
+      } catch {
+        // Monitoring never blocks answering.
+      } finally {
+        sending = false;
+      }
     }, 5000);
-    
-    // Tab Visibility Tracking
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden && isInterviewRunning) {
-        sendProctorData(100, ["TAB_SWITCH"]);
-      }
-    });
-    
-    // Fullscreen Exit Tracking
-    document.addEventListener("fullscreenchange", () => {
-      if (!document.fullscreenElement && isInterviewRunning) {
-        sendProctorData(100, ["LEFT_FULLSCREEN"]);
-      }
-    });
-    
-  } catch (e) {
-    console.error(e);
-    document.getElementById('proctor-status').innerText = "🔴 Camera access denied";
-    sendProctorData(60, ["NO_CAMERA"]);
+  } catch {
+    status.textContent = 'Camera unavailable. You can continue.';
   }
 }
 
-function terminateDueToProctoring() {
-  if (!isInterviewRunning) return;
-  isInterviewRunning = false;
-  addChat('ai', "Multiple severe proctoring violations were detected. Your session has been closed.");
-  document.getElementById('mic-btn').disabled = true;
-  document.getElementById('text-submit').disabled = true;
-  document.getElementById('text-answer').disabled = true;
-  clearInterval(proctorInterval);
-  clearInterval(interviewTimerInterval);
-  if (videoStream) videoStream.getTracks().forEach(t => t.stop());
-  stopRecording();
-}
-
-async function sendProctorData(penalty, flags) {
+document.getElementById('stop-camera').addEventListener('click', async () => {
+  stopLocalCamera();
   try {
-    const res = await fetch(API_BASE_URL + '/interview/proctor', {
+    const response = await fetch(API_BASE_URL + '/interview/monitoring/stop', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ session_id: token, trust_penalty: penalty, flags: flags })
+      body: JSON.stringify({ session_id: token }),
     });
-    const d = await res.json();
-    if (d.reason === "proctoring") {
-      terminateDueToProctoring();
-    }
-  } catch(e) {
-    console.error(e);
+    if (!response.ok) throw new Error();
+  } catch {
+    document.getElementById('proctor-status').textContent = 'Camera off. Withdrawal could not be saved; refuse camera permission if reconnecting.';
   }
-}
+});
 
 // MICROPHONE
 document.getElementById('mic-btn').addEventListener('click', () => {
@@ -357,7 +353,7 @@ document.getElementById('mic-btn').addEventListener('click', () => {
 });
 
 async function startRecording() {
-  if (!isInterviewRunning || !activeTurnId || isSubmitting || isRecording || isStartingRecording || retryAudio) return;
+  if (!isInterviewRunning || checkingDeadline || !activeTurnId || isSubmitting || isRecording || isStartingRecording || retryAudio) return;
   const turnId = activeTurnId;
   isStartingRecording = true;
   try {
@@ -476,7 +472,7 @@ async function onStop(turnId) {
 }
 
 async function submitRecording(recording) {
-  if (!isInterviewRunning || isSubmitting || recording.turnId !== activeTurnId) return;
+  if (!isInterviewRunning || checkingDeadline || isSubmitting || recording.turnId !== activeTurnId) return;
   isSubmitting = true;
   document.getElementById('mic-status').innerText = "Processing audio…";
   const formData = new FormData();
@@ -505,7 +501,7 @@ async function submitRecording(recording) {
 document.getElementById('text-submit').addEventListener('click', async () => {
   const input = document.getElementById('text-answer');
   const txt = input.value.trim();
-  if (!txt || !isInterviewRunning || isSubmitting || !activeTurnId) return;
+  if (!txt || !isInterviewRunning || checkingDeadline || isSubmitting || !activeTurnId) return;
   isSubmitting = true;
   stopRecording(true);
   document.getElementById('mic-status').innerText = "Sending text…";
@@ -548,7 +544,7 @@ function handleBackendResponse(data) {
     clearInterval(proctorInterval);
     clearInterval(interviewTimerInterval);
     stopRecording();
-    if(videoStream) videoStream.getTracks().forEach(t => t.stop());
+    stopLocalCamera();
     return;
   }
   
@@ -557,33 +553,17 @@ function handleBackendResponse(data) {
     addChat('ai', data.question);
     document.getElementById('current-question-text').innerText = data.question;
     playTTS(data.question, data.audio_url);
-  } else {
-    // If there's no question but still running (e.g. text input), start recording
-    if (isInterviewRunning && !isRecording) {
-      startRecording();
-    }
   }
 }
 
-async function playTTS(text, url) {
-  if (url) {
-    const audio = document.getElementById('tts-audio');
-    audio.src = url.startsWith('http') ? url : API_BASE_URL + url;
-    try {
-      await audio.play();
-    } catch (e) {
-      console.warn("Autoplay blocked or audio failed:", e);
-      // Fallback: if audio fails to play, skip to recording so the interview doesn't freeze
-      if (isInterviewRunning && !isRecording) {
-        startRecording();
-      }
-    }
-  } else {
-    // Fallback or explicit call if edge-tts failed
-    console.log("No audio URL provided, skipping playback.");
-    if (isInterviewRunning && !isRecording) {
-      setTimeout(() => startRecording(), 1000);
-    }
+async function playTTS(_text, url) {
+  const audio = document.getElementById('tts-audio');
+  audio.hidden = !url;
+  if (!url) return;
+  audio.src = url.startsWith('http') ? url : API_BASE_URL + url;
+  try {
+    await audio.play();
+  } catch {
+    // Keep the play controls and written question available.
   }
 }
-

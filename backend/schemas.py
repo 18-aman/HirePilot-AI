@@ -1,5 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 from datetime import datetime
 
 class RecruiterCreate(BaseModel):
@@ -28,7 +28,7 @@ class CandidateUploadRequest(BaseModel):
 class ProctorUpdatePayload(BaseModel):
     session_id: str
     trust_penalty: float = Field(ge=0, le=100)
-    flags: List[str]
+    flags: List[str] = Field(max_length=16)
 
 class SessionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -42,5 +42,57 @@ class SessionResponse(BaseModel):
     created_at: datetime
     final_score: Optional[str] = None
     transcript: Optional[List[Dict[str, Any]]] = None
-    trust_score: float
-    proctor_flags: List[str]
+    trust_score: float | None
+    proctor_flags: List[str] | None
+    invitation_created: bool = True
+    email_status: Literal["queued", "submitting", "provider_accepted", "delivery_unknown", "delivery_failed"] = "delivery_unknown"
+
+
+class CandidateInvitation(BaseModel):
+    status: Literal["ready", "in_progress", "terminated"]
+    role_name: str | None = None
+    email: str | None = None
+    expires_at: str | None = None
+    server_time: str
+    reason: str | None = None
+
+
+class CandidateCompletedTurn(BaseModel):
+    turn_id: str
+    question: str
+    answer: str
+
+
+class CandidateReady(BaseModel):
+    status: Literal["ready"]
+
+
+class CandidateTerminal(BaseModel):
+    status: Literal["terminated"]
+    reason: str | None = None
+    message: str
+    answered_turn_id: str | None = None
+    transcript: str | None = None
+
+
+class CandidateQuestion(BaseModel):
+    status: Literal["success"]
+    turn_id: str
+    question: str
+    audio_url: str
+    expires_at: str
+    server_time: str
+    remaining_seconds: int = Field(ge=0)
+    pending_submission: bool = False
+    proctor_consent: bool = False
+    completed_turns: list[CandidateCompletedTurn] = Field(default_factory=list)
+    answered_turn_id: str | None = None
+    transcript: str | None = None
+
+
+class ParsedResume(BaseModel):
+    text: str
+
+
+CandidateState = CandidateReady | CandidateQuestion | CandidateTerminal
+CandidateAnswer = CandidateQuestion | CandidateTerminal

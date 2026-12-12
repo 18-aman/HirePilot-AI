@@ -6,6 +6,7 @@ import { Overview } from '../pages/overview'
 import { History } from '../pages/history'
 import { InvitePage } from '../pages/invite'
 import { ReportPage } from '../pages/report'
+import { CandidatePage } from '../pages/candidate'
 import { Empty } from '../components/ui'
 
 function Protected() {
@@ -13,7 +14,9 @@ function Protected() {
 }
 
 export function App() {
-  return <BrowserRouter basename="/app/"><AuthProvider><Routes>
+  return <BrowserRouter basename="/app/"><Routes>
+    <Route path="/candidate" element={<CandidatePage />} />
+    <Route element={<AuthProvider><Outlet /></AuthProvider>}>
     <Route path="/login" element={<AuthPage key="login" mode="login" />} />
     <Route path="/register" element={<AuthPage key="register" mode="register" />} />
     <Route element={<Protected />}>
@@ -25,5 +28,6 @@ export function App() {
         <Route path="*" element={<Empty title="Page unavailable"><Link to="/">Return to overview</Link></Empty>} />
       </Route>
     </Route>
-  </Routes></AuthProvider></BrowserRouter>
+    </Route>
+  </Routes></BrowserRouter>
 }

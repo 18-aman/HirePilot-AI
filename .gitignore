@@ -1,5 +1,9 @@
 # Environments
 .env
+.env.*
+!.env.hirepilot-dev.example
+.hirepilot-test-*/
+hirepilot-dev-backups/
 .venv
 env/
 venv/

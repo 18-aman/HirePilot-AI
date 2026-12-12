@@ -76,6 +76,7 @@ test('batch invite prevents concurrent posts, preserves link format and flags mi
   await page.route('**/api/recruiter/sessions', async (route) => {
     if (route.request().method() !== 'POST') return route.fulfill({ json: sessions })
     posts += 1
+    expect(route.request().headers()["idempotency-key"]).toMatch(/^[a-f0-9-]{36}$/)
     expect(route.request().postDataJSON()).toEqual({ role_name: 'Engineer', job_description: 'Synthetic job description',
       candidate_emails: ['kai@example.test', 'other@example.test'] })
     await new Promise((resolve) => setTimeout(resolve, 200))
@@ -94,9 +95,15 @@ test('batch invite prevents concurrent posts, preserves link format and flags mi
   expect((await download).suggestedFilename()).toBe('interview_links.csv')
 })
 
-test('ambiguous invite transport failure blocks duplicate resend', async ({ page }) => {
+test('ambiguous invite transport failure retries the original batch key and payload', async ({ page }) => {
   await signInStorage(page)
-  await page.route('**/api/recruiter/sessions', (route) => route.fulfill({ status: 503, json: { detail: 'Unknown' } }))
+  const attempts: { key: string | undefined; body: unknown }[] = []
+  await page.route('**/api/recruiter/sessions', (route) => {
+    const request = route.request()
+    if (request.method() !== 'POST') return route.fulfill({ json: [] })
+    attempts.push({ key: request.headers()['idempotency-key'], body: request.postDataJSON() })
+    return route.fulfill({ status: 503, json: { detail: 'Unknown' } })
+  })
   await page.goto('/app/interviews/new')
   await page.getByLabel('Role title').fill('Engineer')
   await page.getByLabel('Job description').fill('Synthetic job description')
@@ -104,6 +111,10 @@ test('ambiguous invite transport failure blocks duplicate resend', async ({ page
   await page.getByRole('button', { name: 'Create invitations' }).click()
   await expect(page.getByRole('alert')).toContainText('Review interview history')
   await expect(page.getByRole('button', { name: 'Create invitations' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Retry same batch' }).click()
+  await expect.poll(() => attempts.length).toBe(2)
+  expect(attempts[0].key).toBeTruthy()
+  expect(attempts[1]).toEqual(attempts[0])
 })
 
 test('history finds historical and current reports with scores, evidence and version', async ({ page }) => {
@@ -179,4 +190,49 @@ test('development proxy preserves legacy candidate URLs and forwards recruiter A
   expect(api.ok()).toBe(true)
   expect(await api.json()).toEqual([])
   expect((await request.get('/api/not-a-route')).status()).toBe(404)
+})
+
+test('legacy candidate starts with narrowed metadata and resumes without enabling camera', async ({ page }) => {
+  let started = false
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+      value: () => { throw new Error('Unexpected device access without consent') },
+    })
+  })
+  await page.route('https://hirepilot-backend-jlaw.onrender.com/**', async (route) => {
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'content-type' }
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    const active = { status: 'success', turn_id: 'synthetic-turn', question: 'Synthetic interview question?',
+      expires_at: '2099-01-01T00:00:00Z', server_time: '2099-01-01T00:00:00Z',
+      remaining_seconds: started ? 20 : 30, proctor_consent: false }
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+    if (path === '/session/synthetic-link/resume') return route.fulfill({ headers, json: started ? active : { status: 'ready' } })
+    if (path === '/session/synthetic-link') return route.fulfill({ headers, json: {
+      status: 'ready', email: 'candidate@example.invalid', role_name: 'Synthetic role',
+    } })
+    if (path === '/interview/parse-resume') {
+      expect(request.postData()).toContain('synthetic-link')
+      return route.fulfill({ headers, json: { text: 'Synthetic resume text' } })
+    }
+    if (path === '/interview/start') {
+      expect(request.postDataJSON().proctor_consent).toBe(false)
+      started = true
+      return route.fulfill({ headers, json: { ...active, remaining_seconds: 30 } })
+    }
+    throw new Error('Unexpected mocked candidate API path')
+  })
+  await page.goto('/candidate.html?token=synthetic-link')
+  await expect(page.locator('#email')).toHaveValue('candidate@example.invalid')
+  await page.locator('#name').fill('Synthetic candidate')
+  await page.locator('#resume-file').setInputFiles({ name: 'resume.pdf', mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.7 synthetic') })
+  await page.getByRole('button', { name: 'Start Interview' }).click()
+  await expect(page.locator('#current-question-text')).toHaveText('Synthetic interview question?')
+  await expect(page.locator('#interview-timer')).toHaveText(/00:(30|29)/)
+  await expect(page.locator('#proctor-status')).toHaveText('Camera off')
+  await page.reload()
+  await page.getByRole('button', { name: 'Resume Interview' }).click()
+  await expect(page.locator('#interview-timer')).toHaveText(/00:(20|19)/)
 })

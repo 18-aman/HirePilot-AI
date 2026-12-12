@@ -159,23 +159,23 @@ def test_fastapi_routes_enforce_event_and_turn_contracts(app):
         assert reply.status_code == 200
         assert reply.json()["answered_turn_id"] == turn_id
         assert reply.json()["turn_id"] != turn_id
+        assert "evaluation" not in reply.json()
+        early = http.post("/interview/event", json={**session, "event": "timeout"})
+        assert early.status_code == 409 and early.json()["detail"]["code"] == "deadline_not_reached"
+        app.repository.storage[app.session_id].expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
         event = http.post("/interview/event", json={**session, "event": "timeout"})
         assert event.status_code == 200 and event.json()["reason"] == "timeout"
     assert len(app.provider.calls) == 2
 
 
-@pytest.mark.parametrize("event", ["timeout", "termination", "proctoring", "deadline"])
+@pytest.mark.parametrize("event", ["timeout", "termination", "deadline"])
 def test_system_event_finalizes_once_and_preserves_completed_turns(app, event):
     app.seed()
     app.provider.replies[:] = [score(8), "Next question?"]
     answered = app.answer("Candidate answer.")
-    if event == "proctoring":
-        result = app.api["log_proctoring_data"](
-            SimpleNamespace(session_id=app.session_id, trust_penalty=60, flags=["synthetic"]), app.db
-        )
-        assert app.row.trust_score == 40
-    elif event == "deadline":
+    if event in ("deadline", "timeout"):
         app.repository.storage[app.session_id].expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+    if event == "deadline":
         result = app.answer("Late answer.")
     else:
         result = app.api["record_interview_event"](SimpleNamespace(session_id=app.session_id, event=event), app.db)
@@ -227,7 +227,9 @@ def test_start_replays_the_original_response_until_the_first_answer(app):
                                '{"competencies":["A","B","C","D","E"]}', "First question?",
                                score(), "Next question?"]
     original = app.start()
-    assert app.start() == original
+    replay = app.start()
+    assert replay["turn_id"] == original["turn_id"] and replay["question"] == original["question"]
+    assert replay["expires_at"] == original["expires_at"] and replay["remaining_seconds"] <= original["remaining_seconds"]
     assert app.db.commits == 1
     assert len(app.provider.calls) == 5
     app.answer()
@@ -242,6 +244,7 @@ def test_timeout_preserves_staged_assessment_after_question_provider_failure(app
     with pytest.raises(app.HTTPError) as error:
         app.answer("Answer assessed before the timeout.")
     assert error.value.status_code == 503
+    app.repository.storage[app.session_id].expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
     app.workflow.event(app.session_id, "timeout", app.db)
     assert len(app.provider.calls) == 2
     assert len(app.row.transcript) == 1

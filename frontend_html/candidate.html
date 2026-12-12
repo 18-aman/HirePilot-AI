@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
   <title>Candidate Portal - HirePilot AI</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -31,6 +32,10 @@
           <input type="file" id="resume-file" accept=".pdf" required style="padding: 0.5rem; background: rgba(0,0,0,0.2);">
         </div>
         
+        <label for="camera-consent">
+          <input type="checkbox" id="camera-consent" aria-describedby="camera-notice" style="width: auto;"> Allow optional camera observations
+        </label>
+        <p id="camera-notice" class="mb-1">If enabled, sampled frames are analyzed for presence and discarded. Observations may be reviewed by a recruiter. Declining or turning off the camera does not end the interview. You can use typed answers. Contact your recruiter before starting if you need an accommodation.</p>
         <button type="submit" class="btn btn-success" style="width: 100%;">Start Interview</button>
       </form>
     </div>
@@ -49,18 +54,19 @@
       <!-- Video Proctoring Column -->
       <div>
         <div class="glass-panel mb-2">
-          <h3 class="mb-1">Live Proctoring</h3>
+          <h3 class="mb-1">Optional camera observations</h3>
           <div class="video-container">
             <video id="proctor-video" autoplay playsinline muted></video>
             <div class="proctor-overlay">
-              <span id="proctor-status">Initializing Camera...</span>
+              <span id="proctor-status">Camera off</span>
             </div>
           </div>
           <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 10px;">
-            AI Vision is monitoring for cell phones and presence. 
+            Camera observations are separate from technical scoring.
           </p>
+          <button id="stop-camera" type="button" class="btn btn-outline hidden">Turn camera off</button>
         </div>
-        
+
         <!-- Microphone Input Panel -->
         <div class="glass-panel">
           <h3 class="mb-1">Speak Your Answer</h3>
@@ -69,7 +75,7 @@
           </p>
           
           <div class="mic-controls">
-            <button id="mic-btn" class="mic-btn">🎤</button>
+            <button id="mic-btn" class="mic-btn" aria-label="Start or stop recording">🎤</button>
             <div class="audio-visualizer" id="visualizer">
               <!-- Bars injected via JS -->
             </div>
@@ -78,7 +84,7 @@
           <div id="mic-timer" style="font-size: 0.8rem; color: var(--warning); margin-top: 10px; text-align: right;" class="hidden">00:00 / 02:00</div>
           
           <!-- Hidden audio element for TTS playback -->
-          <audio id="tts-audio" style="display: none;" controls autoplay></audio>
+          <audio id="tts-audio" controls preload="none"></audio>
         </div>
       </div>
       
@@ -99,6 +105,6 @@
     </div>
   </main>
   
-  <script src="candidate.js?v=2"></script>
+  <script src="candidate.js?v=3"></script>
 </body>
 </html>

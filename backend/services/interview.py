@@ -88,6 +88,29 @@ class InterviewWorkflow:
                 raise HTTPException(410, "This interview link has expired.")
 
     @staticmethod
+    def _clock(deadline):
+        now = datetime.now(timezone.utc)
+        return {"expires_at": deadline.astimezone(timezone.utc).isoformat(), "server_time": now.isoformat(),
+                "remaining_seconds": max(0, ceil((deadline - now).total_seconds()))}
+
+    def invitation(self, session_id, db):
+        state = self.resume(session_id, db)
+        result = {"status": "in_progress" if state["status"] == "success" else state["status"],
+                  "server_time": datetime.now(timezone.utc).isoformat()}
+        if state["status"] == "ready":
+            row = self._row(db, session_id)
+            created = row.created_at
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=timezone.utc)
+            result.update(role_name=row.role_name, email=row.email,
+                          expires_at=(created.astimezone(timezone.utc) + timedelta(hours=24)).isoformat())
+        elif state["status"] == "success":
+            result["expires_at"] = state["expires_at"]
+        else:
+            result["reason"] = state.get("reason")
+        return result
+
+    @staticmethod
     def _question_response(session_id, turn):
         return {"status": "success", "turn_id": turn["turn_id"], "question": turn["question"],
                 "audio_url": f"/session/{quote(session_id, safe='')}/audio/{turn['turn_id']}"}
@@ -110,15 +133,18 @@ class InterviewWorkflow:
         state = snapshot.state
         if state["status"] == "TERMINATED":
             return self._terminal(state["terminal_reason"])
-        remaining = ceil((snapshot.expires_at - datetime.now(timezone.utc)).total_seconds())
-        if remaining <= 0:
+        clock = self._clock(snapshot.expires_at)
+        if not clock["remaining_seconds"]:
             return self.event(session_id, "timeout", db)
+        return self._active_response(state, session_id, clock)
+
+    def _active_response(self, state, session_id, clock):
         turn = state["turns"][state["active_turn_id"]]
         return {
             **self._question_response(session_id, turn),
-            "expires_at": snapshot.expires_at.isoformat(),
-            "remaining_seconds": remaining,
+            **clock,
             "pending_submission": state["pending_attempt"] is not None,
+            "proctor_consent": state.get("proctor_consent", False),
             "completed_turns": [
                 {key: previous[key] for key in ("turn_id", "question", "answer")}
                 for previous in sorted(state["turns"].values(), key=lambda item: item["position"])
@@ -141,7 +167,9 @@ class InterviewWorkflow:
         return self._answer(session_id, turn_id, None, None, db)
 
     def start(self, req, db):
-        payload = json.dumps([req.name, req.email, req.resume_text]).encode()
+        consent = getattr(req, "proctor_consent", False)
+        fields = [req.name, req.email, req.resume_text]
+        payload = json.dumps([*fields, True] if consent else fields).encode()
         start_key = hashlib.sha256(payload).hexdigest()
         with self._claim(db, req.session_id, create=True) as claim:
             if claim is None:
@@ -150,10 +178,15 @@ class InterviewWorkflow:
             if used:
                 state = claim.state
                 if (state and state["status"] == "IN_PROGRESS" and state.get("start_key") == start_key
+                        and not state.get("responses") and not state.get("pending_attempt")
                         and datetime.now(timezone.utc) < claim.expires_at):
-                    return state["start_response"]
+                    return self._active_response(state, req.session_id, self._clock(claim.expires_at))
                 raise HTTPException(403, "This interview link has already been used.")
             self._invitation_valid(created)
+            invited_email = getattr(self._row(db, req.session_id), "email", None)
+            db.rollback()
+            if invited_email and invited_email.strip().casefold() != req.email.strip().casefold():
+                raise HTTPException(403, "The email must match the invitation.")
 
             try:
                 state = self.graph.invoke({
@@ -170,11 +203,11 @@ class InterviewWorkflow:
                             grounding=state.pop("question_grounding", None))
             started_at = datetime.now(timezone.utc)
             expires_at = started_at + timedelta(seconds=INTERVIEW_DURATION_SECONDS)
-            response = {**self._question_response(req.session_id, turn), "match_analysis": state["match_analysis"],
-                        "expires_at": expires_at.isoformat()}
+            response = {**self._question_response(req.session_id, turn), **self._clock(expires_at),
+                        "proctor_consent": consent}
             state.update(turns={turn["turn_id"]: turn}, active_turn_id=turn["turn_id"],
                          responses={}, pending_attempt=None, status="IN_PROGRESS",
-                         start_key=start_key, start_response=response)
+                         start_key=start_key, proctor_consent=consent)
             row = self._row(db, req.session_id)
             row.name = req.name
             row.resume_text = req.resume_text
@@ -191,8 +224,9 @@ class InterviewWorkflow:
         transcript = []
         primary_scores = {}
         turns = state["turns"]
-        if state["pending_attempt"] is not None:
-            staged = assessed_turn(state["pending_attempt"])
+        attempt = state["pending_attempt"]
+        if attempt is not None:
+            staged = assessed_turn(attempt)
             turns = {**turns, staged["turn_id"]: staged}
         for turn in sorted(turns.values(), key=lambda item: item["position"]):
             entry = dict(turn)
@@ -211,7 +245,15 @@ class InterviewWorkflow:
         row.final_score = f"{mean(primary_scores.values()):.1f}/10" if primary_scores else "N/A"
         row.transcript = transcript
         state.update(turns=turns, status="TERMINATED", terminal_reason=reason, pending_attempt=None)
-        return self._terminal(reason)
+        response = self._terminal(reason)
+        if attempt is not None:
+            response["answered_turn_id"] = staged["turn_id"]
+            if attempt["key"][0] == "audio":
+                response["transcript"] = staged["answer"]
+            state["responses"] = {**state["responses"], staged["turn_id"]: {
+                "key": attempt["key"], "response": response,
+            }}
+        return response
 
     def event(self, session_id, event, db, *, wait_seconds=None):
         with self._claim(db, session_id, wait_seconds=wait_seconds) as claim:
@@ -220,6 +262,8 @@ class InterviewWorkflow:
             state = claim.state
             if state["status"] == "TERMINATED":
                 return self._terminal(state["terminal_reason"])
+            if event == "timeout" and claim.expires_at > datetime.now(timezone.utc):
+                raise HTTPException(409, {"code": "deadline_not_reached", **self._clock(claim.expires_at)})
             response = self._finalize(self._row(db, session_id), state, event)
             self.repository.save(db, claim, state)
             return response
@@ -232,35 +276,39 @@ class InterviewWorkflow:
                 if exc.status_code != 503:
                     raise
 
-    def proctor(self, session_id, penalty, flags, db):
+    def monitoring_allowed(self, session_id, db):
+        snapshot = self.repository.read(db, session_id)
+        return bool(snapshot and snapshot.state and snapshot.state["status"] == "IN_PROGRESS"
+                    and snapshot.expires_at > datetime.now(timezone.utc)
+                    and snapshot.state.get("proctor_consent"))
+
+    def stop_monitoring(self, session_id, db):
         with self._claim(db, session_id) as claim:
-            row = self._row(db, session_id)
-            state = claim.state if claim else None
-            if row.status in FINAL_STATUSES:
-                response = {**self._terminal(state.get("terminal_reason") if state else None),
-                            "trust_score": row.trust_score}
-                db.rollback()
-                return response
-            if not state:
-                db.rollback()
-                raise HTTPException(404, "Session not found")
+            if claim is None or not claim.state:
+                raise HTTPException(404, "Active interview not found.")
+            if claim.state.get("proctor_consent"):
+                self.repository.save(db, claim, {**claim.state, "proctor_consent": False})
+            return {"status": "success"}
+
+    def proctor(self, session_id, penalty, flags, db):
+        # Legacy clients and frame analysis can still send penalty values. Record
+        # observations only, with consent, without changing scores or disposition.
+        with self._claim(db, session_id) as claim:
+            if claim is None or not claim.state:
+                return {"status": "ignored"}
+            state = claim.state
+            if state["status"] == "TERMINATED":
+                return self._terminal(state["terminal_reason"])
             if claim.expires_at <= datetime.now(timezone.utc):
-                response = self._finalize(row, state, "timeout")
+                response = self._finalize(self._row(db, session_id), state, "timeout")
                 self.repository.save(db, claim, state)
                 return response
-            if not penalty and not flags:
-                response = {"status": "success", "trust_score": row.trust_score}
-                db.rollback()
-                return response
-            row.trust_score = max(0.0, row.trust_score - penalty)
-            row.proctor_flags = list(dict.fromkeys([*(row.proctor_flags or []), *flags]))
-            if row.trust_score < 50:
-                response = self._finalize(row, state, "proctoring")
-            else:
-                response = {"status": "success"}
-            response["trust_score"] = row.trust_score
+            if not state.get("proctor_consent") or not flags:
+                return {"status": "ignored"}
+            row = self._row(db, session_id)
+            row.proctor_flags = list(dict.fromkeys([*(row.proctor_flags or []), *flags]))[:32]
             self.repository.save(db, claim, state)
-            return response
+            return {"status": "success"}
 
     def answer_text(self, session_id, turn_id, answer, db):
         answer = answer.strip()
@@ -272,6 +320,8 @@ class InterviewWorkflow:
         return self._answer(session_id, turn_id, ["text", fingerprint], lambda: answer, db)
 
     def answer_audio(self, session_id, turn_id, audio, db):
+        if getattr(audio, "size", None) is not None and audio.size > 16 * 1024 * 1024:
+            raise HTTPException(413, "The recording exceeds 16 MB. Please use text or a shorter recording.")
         fingerprint = hashlib.file_digest(audio.file, "sha256").hexdigest()
         audio.file.seek(0)
         suffix = Path(audio.filename or "").suffix.lower()
@@ -298,7 +348,10 @@ class InterviewWorkflow:
             if previous:
                 if key is not None and previous["key"] != key:
                     raise HTTPException(409, "This turn already has a different answer.")
-                return previous["response"]
+                response = previous["response"]
+                if response["status"] == "success" and "server_time" not in response:
+                    return {**response, **self._clock(claim.expires_at)}
+                return response
             if state["status"] == "TERMINATED":
                 return self._terminal(state["terminal_reason"])
             if state["active_turn_id"] != turn_id:
@@ -331,15 +384,22 @@ class InterviewWorkflow:
                 evaluation = pending["evaluation"]
                 turn = assessed_turn(pending)
                 turns = {**state["turns"], turn_id: turn}
-                updated = self.graph.invoke({**state, "turns": turns, "phase": "NEXT",
-                                             "last_evaluation": evaluation})
+                updated = (self.graph.invoke({**state, "turns": turns, "phase": "NEXT", "last_evaluation": evaluation})
+                           if claim.expires_at > datetime.now(timezone.utc) else dict(state))
             except (HTTPException, InterviewLeaseConflict):
                 raise
             except Exception as exc:
+                if claim.expires_at <= datetime.now(timezone.utc):
+                    response = self._finalize(self._row(db, session_id), state, "timeout")
+                    self.repository.save(db, claim, state)
+                    return response
                 raise HTTPException(503, "This turn could not be processed. Retry the same turn.") from exc
 
-            updated.update(turns=turns, pending_attempt=None, status="IN_PROGRESS")
-            if updated["route_token"] == "TERMINATE":
+            updated.update(turns=turns, pending_attempt=None, status="IN_PROGRESS",
+                           proctor_consent=state.get("proctor_consent", False))
+            if claim.expires_at <= datetime.now(timezone.utc):
+                response = self._finalize(self._row(db, session_id), updated, "timeout")
+            elif updated["route_token"] == "TERMINATE":
                 response = self._finalize(self._row(db, session_id), updated, "completed")
             else:
                 parent_id = turn_id if updated["route_token"] == "FOLLOW_UP" else None
@@ -349,7 +409,7 @@ class InterviewWorkflow:
                                      grounding=updated.pop("question_grounding", None))
                 turns[next_turn["turn_id"]] = next_turn
                 updated["active_turn_id"] = next_turn["turn_id"]
-                response = self._question_response(session_id, next_turn)
+                response = {**self._question_response(session_id, next_turn), **self._clock(claim.expires_at)}
             response.update(evaluation=evaluation, answered_turn_id=turn_id)
             if key[0] == "audio":
                 response["transcript"] = turn["answer"]

@@ -13,6 +13,7 @@ export const session = z.object({
   transcript: z.array(z.record(z.string(), z.unknown())).nullish(),
   trust_score: z.number().nullable(),
   proctor_flags: z.array(z.string()).nullable(),
+  email_status: z.enum(["queued", "submitting", "provider_accepted", "delivery_unknown", "delivery_failed"]).optional(),
 })
 export const sessions = z.array(session)
 export const credentials = z.object({

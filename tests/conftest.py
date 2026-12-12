@@ -8,12 +8,13 @@ from typing import Literal
 import pytest
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.testclient import TestClient
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from backend import schemas
+from backend import models, schemas
 from backend.services.interview import InterviewWorkflow, new_turn
 from backend.services.interview_repository import InterviewClaim, InterviewSnapshot
 from backend.services.question_audio import QuestionAudio
+from backend.services.resume_pdf import extract_resume
 from evaluation.source import completion, graph_namespace, source_namespace
 
 
@@ -37,15 +38,17 @@ class DB:
         self.commits = 0
         self.fail_next_commit = False
         self.saved = deepcopy(vars(row))
+        self.matches = True
 
     def query(self, model):
         return self
 
     def filter(self, criteria):
+        self.matches = criteria.right.value == self.row.session_id
         return self
 
     def first(self):
-        return self.row
+        return self.row if self.matches else None
 
     def commit(self):
         if self.fail_next_commit:
@@ -108,7 +111,7 @@ def app(tmp_path, monkeypatch):
     graph = graph_namespace(provider, compiled=True)["interview_graph"]
     session_id = "synthetic-session"
     repository = FakeRepository(session_id)
-    row = NS(created_at=datetime.now(timezone.utc), is_used=False,
+    row = NS(session_id=session_id, email="fixture@example.invalid", role_name="Synthetic role", created_at=datetime.now(timezone.utc), is_used=False,
              job_description="Assess synthetic Python skills.", status="PENDING",
              transcript=None, final_score=None, trust_score=100.0, proctor_flags=[])
     db = DB(row)
@@ -125,12 +128,12 @@ def app(tmp_path, monkeypatch):
         return "The list is allocated once."
 
     audio = QuestionAudio(NS(generate_audio=synthesize))
-    workflow = InterviewWorkflow(repository, graph, NS(session_id=None), NS(transcribe_audio=transcribe), audio)
+    workflow = InterviewWorkflow(repository, graph, models.CandidateSession, NS(transcribe_audio=transcribe), audio)
     web_app = FastAPI()
     bindings = dict(
         app=web_app, interview_workflow=workflow, Session=object, UploadFile=UploadFile, schemas=schemas,
-        BaseModel=BaseModel, Literal=Literal, Form=Form, Depends=Depends, File=File, get_db=lambda: db,
-        Response=Response,
+        BaseModel=BaseModel, Field=Field, Literal=Literal, Form=Form, Depends=Depends, File=File, get_db=lambda: db,
+        Response=Response, HTTPException=HTTPException, extract_resume=extract_resume,
     )
     api = source_namespace(
         "backend/main.py", bindings,
@@ -138,6 +141,7 @@ def app(tmp_path, monkeypatch):
             "start_interview", "submit_answer", "submit_audio_answer", "record_interview_event",
             "log_proctoring_data", "StartInterviewRequest", "AnswerRequest", "InterviewEventRequest",
             "resume_interview", "resume_pending_answer", "get_question_audio", "ResumePendingRequest",
+            "get_session", "parse_resume", "stop_monitoring", "StopMonitoringRequest",
         },
     )
 
@@ -166,7 +170,7 @@ def app(tmp_path, monkeypatch):
 
     def restart():
         replacement = FakeRepository(session_id, app.repository.storage)
-        worker = InterviewWorkflow(replacement, graph, NS(session_id=None), NS(transcribe_audio=transcribe), audio)
+        worker = InterviewWorkflow(replacement, graph, models.CandidateSession, NS(transcribe_audio=transcribe), audio)
         app.repository, app.workflow = replacement, worker
         api["interview_workflow"] = worker
 

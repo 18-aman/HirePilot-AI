@@ -24,8 +24,10 @@ async function request<T>(path: string, schema: ZodType<T>, options: {
   token?: string
   signal?: AbortSignal
   expired?: () => void
+  idempotencyKey?: string
 } = {}): Promise<T> {
   const headers = new Headers({ Accept: 'application/json' })
+  if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey)
   if (options.token) headers.set('Authorization', `Bearer ${options.token}`)
   if (options.body !== undefined) headers.set('Content-Type', 'application/json')
   let response: Response
@@ -57,5 +59,6 @@ export const authenticate = (mode: 'login' | 'register', body: Credentials, sign
 
 export const recruiterApi = (token: string, expired: () => void) => ({
   sessions: (signal?: AbortSignal) => request('/recruiter/sessions', sessions, { token, expired, signal }),
-  invite: (body: InviteRequest) => request('/recruiter/sessions', sessions, { token, expired, body }),
+  invite: (body: InviteRequest, idempotencyKey: string) =>
+    request('/recruiter/sessions', sessions, { token, expired, body, idempotencyKey }),
 })

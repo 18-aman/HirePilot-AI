@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from threading import Event
@@ -14,12 +15,14 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
+from fastapi.testclient import TestClient
 from redis import Redis
 from sqlalchemy import create_engine, event, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend import schemas
 from backend.db_migrations import upgrade
 from backend.agents.evaluator_config import ConfiguredEvaluator, ORIGINAL_VERSION
 from backend.agents.rubric_scoring import RubricInterviewGraph
@@ -30,8 +33,10 @@ from backend.services.interview_repository import (
     InterviewLeaseConflict, PostgresInterviewRepository, interview_states,
 )
 from backend.services.question_audio import QuestionAudio
+from backend.services.resume_pdf import extract_resume
 from conftest import Provider
-from evaluation.source import graph_namespace
+from evaluation.source import graph_namespace, source_namespace
+from test_candidate_api_hardening import pdf
 from test_workflow_baseline import score
 from test_rubric_scoring import configured_scope, scoped_decision
 
@@ -123,6 +128,89 @@ def begin(worker):
     return session_id, worker.start(session_id)
 
 
+def test_candidate_invitation_and_pdf_contract_on_postgres(database):
+    port, schema, worker = database
+    session_id = invite(worker)
+    web = FastAPI()
+
+    def get_db():
+        with Session(worker.engine) as db:
+            yield db
+
+    source_namespace("backend/main.py", {
+        "app": web, "schemas": schemas, "Response": Response, "Session": Session,
+        "Depends": Depends, "File": File, "Form": Form, "UploadFile": UploadFile,
+        "HTTPException": HTTPException, "get_db": get_db, "extract_resume": extract_resume,
+        "interview_workflow": worker.workflow,
+    }, lambda node: getattr(node, "name", None) in {"get_session", "parse_resume"})
+
+    path = f"/session/{session_id}"
+    with TestClient(web) as client:
+        assert client.get("/session/unknown-invitation").status_code == 404
+        assert client.get("/session/historical").json()["status"] == "terminated"
+        assert set(client.get(path).json()) == {"status", "role_name", "email", "server_time", "expires_at"}
+        for contents, status in [(b"not PDF", 415), (b"%PDF-1.7\nbroken", 422), (pdf(with_text=True), 200)]:
+            result = client.post("/interview/parse-resume", data={"session_id": session_id},
+                                 files={"file": ("resume.pdf", contents, "application/pdf")})
+            assert result.status_code == status
+
+        worker.provider.replies[:] = [RuntimeError("synthetic provider unavailable")]
+        with pytest.raises(HTTPException) as failed:
+            worker.start(session_id)
+        assert failed.value.status_code == 503
+        assert client.get(path).json()["status"] == "ready"
+        other = Worker(port, schema, ["{}", "{}", "Synthetic match",
+                                     '{"competencies":["A","B","C","D","E"]}', "First question?"])
+        try:
+            other.start(session_id)
+            assert set(client.get(path).json()) == {"status", "server_time", "expires_at"}
+        finally:
+            other.engine.dispose()
+
+        expired = invite(worker)
+        with Session(worker.engine) as db:
+            db.get(CandidateSession, expired).created_at -= timedelta(hours=25)
+            db.commit()
+        assert client.get(f"/session/{expired}").status_code == 410
+
+
+def test_speech_failure_and_audio_replay_across_workers(database):
+    port, schema, first = database
+    session_id, question = begin(first)
+    turn_id = question["turn_id"]
+
+    def recording():
+        return SimpleNamespace(filename="answer.webm", file=BytesIO(b"synthetic-audio"))
+
+    def unavailable(_path):
+        raise RuntimeError("synthetic speech provider unavailable")
+
+    first.workflow.stt.transcribe_audio = unavailable
+    with pytest.raises(HTTPException) as failed:
+        first.call("answer_audio", session_id, turn_id, recording())
+    assert failed.value.status_code == 503
+    assert first.call("resume", session_id)["turn_id"] == turn_id
+    assert not first.call("resume", session_id)["pending_submission"]
+
+    other = Worker(port, schema, [score(8), "Second question?"])
+    transcriptions = []
+
+    def transcribe(path):
+        transcriptions.append(Path(path).read_bytes())
+        return "Synthetic spoken answer."
+
+    other.workflow.stt.transcribe_audio = transcribe
+    first.provider.calls.clear()
+    try:
+        receipt = other.call("answer_audio", session_id, turn_id, recording())
+        assert receipt["transcript"] == "Synthetic spoken answer."
+        assert first.call("answer_audio", session_id, turn_id, recording()) == receipt
+        assert transcriptions == [b"synthetic-audio"]
+        assert len(other.provider.calls) == 2 and not first.provider.calls
+    finally:
+        other.engine.dispose()
+
+
 def process_resume_and_answer(port, schema, session_id, turn_id, queue):
     worker = Worker(port, schema, [score(7), "Third question?"])
     try:
@@ -212,7 +300,7 @@ def test_worker_restart_preserves_question_duration_order_and_report(database):
     assert process.exitcode == 0
     assert restored["turn_id"] == second["turn_id"]
     assert restored["question"] == "Second question?"
-    assert restored["expires_at"] == before_restart.expires_at.isoformat()
+    assert datetime.fromisoformat(restored["expires_at"]) == before_restart.expires_at
     assert 0 < restored["remaining_seconds"] <= 2400
     assert [t["answer"] for t in restored["completed_turns"]] == ["First answer."]
 
@@ -522,5 +610,28 @@ def test_gated_question_generation_configuration_is_pinned_across_workers(databa
         assert saved["citations"][0]["chunk_id"] == hit.id
         assert state["evaluator_version"] == ORIGINAL_VERSION
         assert not second.provider.calls
+    finally:
+        second.engine.dispose()
+
+
+def test_early_timeout_cannot_close_session_and_deadline_survives_worker_switch(database):
+    port, schema, worker = database
+    session_id, first = begin(worker)
+    second = Worker(port, schema)
+    try:
+        with pytest.raises(HTTPException) as early:
+            second.call("event", session_id, "timeout")
+        assert early.value.status_code == 409
+        assert early.value.detail["expires_at"] == first["expires_at"]
+        resumed = second.call("resume", session_id)
+        assert resumed["turn_id"] == first["turn_id"]
+        assert resumed["expires_at"] == first["expires_at"]
+        with Session(worker.engine) as db:
+            db.execute(update(interview_states).where(interview_states.c.session_id == session_id)
+                       .values(expires_at=datetime.now(timezone.utc) - timedelta(seconds=1)))
+            db.commit()
+        result = second.call("answer_text", session_id, first["turn_id"], "Late synthetic answer")
+        assert result["reason"] == "timeout" and not second.provider.calls
+        assert worker.call("resume", session_id)["reason"] == "timeout"
     finally:
         second.engine.dispose()

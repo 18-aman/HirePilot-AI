@@ -14,6 +14,7 @@ import { ApiError } from '../services/api'
 import type { Session } from '../types/contracts'
 
 type Fields = z.infer<typeof inviteFields>
+const replayWindowMs = 24 * 60 * 60 * 1000
 
 function download(rows: Session[]) {
   const csv = ['Email,Interview_Link', ...rows.map((row) => [csvField(row.email ?? ''),
@@ -30,6 +31,8 @@ export function InvitePage() {
   const { api } = useAuth()
   const cache = useQueryClient()
   const submitting = useRef(false)
+  const batchKey = useRef<string | null>(null)
+  const submittedBatch = useRef<{ fields: Fields; startedAt: number } | null>(null)
   const [created, setCreated] = useState<Session[] | null>(null)
   const [missing, setMissing] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -38,21 +41,29 @@ export function InvitePage() {
   const { register, handleSubmit, formState: { errors, isSubmitting }, reset } = useForm<Fields>({ resolver: zodResolver(inviteFields) })
 
   async function submit(values: Fields) {
-    if (submitting.current || !api || created !== null || uncertain) return
+    if (submitting.current || !api || created !== null) return
     submitting.current = true
     setError('')
     setNotice('')
     const candidate_emails = splitEmails(values.emails)
     try {
-      const rows = await api.invite({ role_name: values.role_name, job_description: values.job_description, candidate_emails })
+      batchKey.current ??= crypto.randomUUID()
+      submittedBatch.current ??= { fields: values, startedAt: Date.now() }
+      const rows = await api.invite({ role_name: values.role_name, job_description: values.job_description, candidate_emails },
+        batchKey.current)
       const returned = new Set(rows.map((row) => row.email?.toLowerCase()))
       setCreated(rows)
+      setUncertain(false)
       setMissing(candidate_emails.filter((email) => !returned.has(email.toLowerCase())))
       void cache.invalidateQueries({ queryKey: sessionKey })
     } catch (problem) {
       const unknown = !(problem instanceof ApiError) || problem.status === 0 || problem.status >= 500
         || (problem.status >= 200 && problem.status < 300) || problem.status === 408 || problem.status === 409
       setUncertain(unknown)
+      if (!unknown) {
+        batchKey.current = null
+        submittedBatch.current = null
+      }
       setError(problem instanceof Error ? problem.message : 'The invitation could not be confirmed.')
       if (unknown) void cache.invalidateQueries({ queryKey: sessionKey })
     } finally {
@@ -79,6 +90,14 @@ export function InvitePage() {
         <p className="muted">The role and job description guide the interview.</p>
         {error && <Failure title="Could not confirm invitations">{error}{uncertain && <>
           {' '}Review interview history before creating another batch. <Link to="/interviews">Open interview history</Link>
+          {' '}<button type="button" className="button secondary" onClick={() => {
+            const batch = submittedBatch.current
+            if (batch && Date.now() - batch.startedAt < replayWindowMs) {
+              void submit(batch.fields)
+            } else {
+              setError('The batch retry window has expired.')
+            }
+          }}>Retry same batch</button>
         </>}</Failure>}
         {created === null && <form noValidate onSubmit={handleSubmit(submit)}>
           <fieldset disabled={isSubmitting || uncertain}>
@@ -113,6 +132,13 @@ export function InvitePage() {
           </Failure>}
           <ul>{created.map((row) => <li key={row.session_id}>
             <label htmlFor={`link-${row.session_id}`}>{row.email || 'Candidate link'}</label>
+            {row.email_status && <p className="muted">Email: {({
+              queued: 'Queued',
+              submitting: 'Submission in progress',
+              provider_accepted: 'Accepted by email provider',
+              delivery_unknown: 'Delivery unknown',
+              delivery_failed: 'Submission failed',
+            })[row.email_status]}</p>}
             <div className="copy-row">
               <input readOnly id={`link-${row.session_id}`} value={invitationLink(row.session_id, window.location.origin)}
                 onFocus={(event) => event.currentTarget.select()} />
@@ -125,6 +151,8 @@ export function InvitePage() {
             {missing.length ? <Link className="button secondary" to="/interviews">Review interview history</Link>
               : <button type="button" className="button secondary" onClick={() => {
                 reset(); setCreated(null); setMissing([]); setNotice('')
+                batchKey.current = null
+                submittedBatch.current = null
               }}>Create another batch</button>}
           </div>
         </div>}

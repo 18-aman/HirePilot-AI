@@ -1,6 +1,9 @@
-from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Form, BackgroundTasks, Response, status
+from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Form, Header, Request, Response, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from .database import engine, Base, get_db
 from .db_migrations import upgrade
@@ -10,7 +13,9 @@ import os
 import asyncio
 import logging
 from contextlib import asynccontextmanager, suppress
-from datetime import datetime, timedelta, timezone
+from .services.invitations import create_invitations, dispatch_one, serialize_sessions
+from .services.email_service import send_interview_link
+from .services.resume_pdf import extract_resume
 
 def finalize_expired_interviews():
     with Session(engine) as db:
@@ -26,16 +31,35 @@ async def sweep_expired_interviews():
         await asyncio.sleep(30)
 
 
+def dispatch_invitation_emails():
+    with Session(engine) as db:
+        for _ in range(10):
+            if not dispatch_one(db, send_interview_link):
+                break
+
+
+async def sweep_invitation_emails():
+    while True:
+        try:
+            await asyncio.to_thread(dispatch_invitation_emails)
+        except Exception:
+            logging.getLogger(__name__).warning("Invitation email queue sweep failed")
+        await asyncio.sleep(5)
+
+
 @asynccontextmanager
 async def lifespan(app):
     await asyncio.to_thread(upgrade, engine, Base.metadata)
     sweeper = asyncio.create_task(sweep_expired_interviews())
+    email_worker = asyncio.create_task(sweep_invitation_emails())
     try:
         yield
     finally:
-        sweeper.cancel()
-        with suppress(asyncio.CancelledError):
-            await sweeper
+        for task in (sweeper, email_worker):
+            task.cancel()
+        for task in (sweeper, email_worker):
+            with suppress(asyncio.CancelledError):
+                await task
 
 
 app = FastAPI(title="AI Interview Platform API", lifespan=lifespan)
@@ -48,11 +72,30 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount static directory for serving audio files
-os.makedirs("backend/static/audio", exist_ok=True)
-app.mount("/static", StaticFiles(directory="backend/static"), name="static")
+@app.middleware("http")
+async def prevent_sensitive_caching(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path == "/candidate.html" or request.url.path.startswith(
+        ("/session/", "/interview/", "/recruiter/", "/auth/")
+    ):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
-# Root route is now handled by StaticFiles at the bottom of the file
+
+@app.exception_handler(RequestValidationError)
+async def redacted_validation_errors(request: Request, exc: RequestValidationError):
+    return JSONResponse(status_code=422, content={"detail": [
+        {"loc": error["loc"], "type": error["type"], "msg": "Invalid or missing field"}
+        for error in exc.errors()
+    ]})
+
+
+@app.exception_handler(SQLAlchemyError)
+async def redacted_database_error(request: Request, exc: SQLAlchemyError):
+    logging.getLogger(__name__).warning("Database request failed (%s)", type(exc).__name__)
+    return JSONResponse(status_code=503, content={"detail": "The database is temporarily unavailable. Retry the request."})
+
 
 # --- AUTH ENDPOINTS ---
 
@@ -91,58 +134,27 @@ def login_recruiter(user: schemas.RecruiterLogin, db: Session = Depends(get_db))
 # --- RECRUITER ENDPOINTS ---
 
 @app.post("/recruiter/sessions", response_model=list[schemas.SessionResponse])
-def create_session(req: schemas.CreateSessionRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db), current_recruiter: models.Recruiter = Depends(auth.get_current_recruiter)):
-    from .services.email_service import send_interview_link
-    created_sessions = []
-    
-    # Clean up empty emails if any
-    emails = [e.strip() for e in req.candidate_emails if e.strip()]
-    if not emails:
-        raise HTTPException(status_code=400, detail="Must provide at least one valid email")
-        
-    for email in emails:
-        session_id = str(uuid.uuid4())
-        db_session = models.CandidateSession(
-            session_id=session_id,
-            role_name=req.role_name,
-            job_description=req.job_description,
-            email=email,
-            recruiter_id=current_recruiter.id
-        )
-        db.add(db_session)
-        created_sessions.append(db_session)
-        
-        # Schedule the email to be sent in the background
-        background_tasks.add_task(send_interview_link, email, session_id, req.role_name)
-        
-    db.commit()
-    for s in created_sessions:
-        db.refresh(s)
-        
-    return created_sessions
+def create_session(req: schemas.CreateSessionRequest, db: Session = Depends(get_db),
+                   current_recruiter: models.Recruiter = Depends(auth.get_current_recruiter),
+                   idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")):
+    return create_invitations(db, current_recruiter.id, req, idempotency_key)
+
 
 @app.get("/recruiter/sessions", response_model=list[schemas.SessionResponse])
 def list_sessions(db: Session = Depends(get_db), current_recruiter: models.Recruiter = Depends(auth.get_current_recruiter)):
-    return db.query(models.CandidateSession).filter(models.CandidateSession.recruiter_id == current_recruiter.id).all()
+    sessions = db.query(models.CandidateSession).filter(models.CandidateSession.recruiter_id == current_recruiter.id).all()
+    return serialize_sessions(db, sessions)
 
-@app.get("/session/{session_id}", response_model=schemas.SessionResponse)
-def get_session(session_id: str, db: Session = Depends(get_db)):
-    db_session = db.query(models.CandidateSession).filter(models.CandidateSession.session_id == session_id).first()
-    if not db_session:
-        raise HTTPException(status_code=404, detail="Session not found")
-        
-    # Check 24-hour expiration
-    if db_session.created_at:
-        # Ensure timezone awareness for comparison
-        created_utc = db_session.created_at if db_session.created_at.tzinfo else db_session.created_at.replace(tzinfo=timezone.utc)
-        if datetime.now(timezone.utc) > created_utc + timedelta(hours=24):
-            raise HTTPException(status_code=410, detail="This interview link has expired.")
-            
-    return db_session
+
+@app.get("/session/{session_id}", response_model=schemas.CandidateInvitation, response_model_exclude_none=True)
+def get_session(session_id: str, response: Response, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    return interview_workflow.invitation(session_id, db)
+
 
 # --- INTERVIEW ENDPOINTS ---
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Literal
 from .agents import graph as interview_nodes
 from .agents.graph import groq_client
@@ -165,9 +177,10 @@ interview_workflow = InterviewWorkflow(
 
 class StartInterviewRequest(BaseModel):
     session_id: str
-    name: str
-    email: str
-    resume_text: str
+    name: str = Field(min_length=1, max_length=200)
+    email: str = Field(min_length=1, max_length=254)
+    resume_text: str = Field(max_length=100_000, min_length=1)
+    proctor_consent: bool = False
 
 
 class AnswerRequest(BaseModel):
@@ -185,38 +198,26 @@ class ResumePendingRequest(BaseModel):
     session_id: str
     turn_id: str
 
-import PyPDF2
-from io import BytesIO
+@app.post("/interview/parse-resume", response_model=schemas.ParsedResume)
+def parse_resume(response: Response, file: UploadFile = File(...),
+                 session_id: str | None = Form(default=None), db: Session = Depends(get_db)):
+    if session_id is not None and interview_workflow.invitation(session_id, db)["status"] != "ready":
+        raise HTTPException(409, "Resume upload is only available before the interview starts.")
+    response.headers["Cache-Control"] = "no-store"
+    return {"text": extract_resume(file.file)}
 
-@app.post("/interview/parse-resume")
-async def parse_resume(file: UploadFile = File(...)):
-    try:
-        content = await file.read()
-        pdf_reader = PyPDF2.PdfReader(BytesIO(content))
-        text = ""
-        for page in pdf_reader.pages:
-            page_text = page.extract_text()
-            if page_text:
-                text += page_text + "\n"
-        
-        if not text.strip():
-            raise HTTPException(status_code=400, detail="Could not extract any text from the PDF. It may be an image-based PDF.")
-            
-        return {"text": text.strip()}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error parsing PDF: {str(e)}")
 
-@app.post("/interview/start")
+@app.post("/interview/start", response_model=schemas.CandidateAnswer, response_model_exclude_none=True)
 def start_interview(req: StartInterviewRequest, db: Session = Depends(get_db)):
     return interview_workflow.start(req, db)
 
 
-@app.post("/interview/answer")
+@app.post("/interview/answer", response_model=schemas.CandidateAnswer, response_model_exclude_none=True)
 def submit_answer(req: AnswerRequest, db: Session = Depends(get_db)):
     return interview_workflow.answer_text(req.session_id, req.turn_id, req.answer_text, db)
 
 
-@app.post("/interview/answer/audio")
+@app.post("/interview/answer/audio", response_model=schemas.CandidateAnswer, response_model_exclude_none=True)
 def submit_audio_answer(
     session_id: str = Form(...),
     turn_id: str = Form(...),
@@ -226,42 +227,58 @@ def submit_audio_answer(
     return interview_workflow.answer_audio(session_id, turn_id, audio, db)
 
 
-@app.post("/interview/event")
+@app.post("/interview/event", response_model=schemas.CandidateState, response_model_exclude_none=True)
 def record_interview_event(req: InterviewEventRequest, db: Session = Depends(get_db)):
     return interview_workflow.event(req.session_id, req.event, db)
 
 
-@app.get("/session/{session_id}/resume")
+@app.get("/session/{session_id}/resume", response_model=schemas.CandidateState, response_model_exclude_none=True)
 def resume_interview(session_id: str, response: Response, db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     return interview_workflow.resume(session_id, db)
 
 
-@app.post("/interview/resume-pending")
+@app.post("/interview/resume-pending", response_model=schemas.CandidateAnswer, response_model_exclude_none=True)
 def resume_pending_answer(req: ResumePendingRequest, response: Response, db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     return interview_workflow.resume_pending(req.session_id, req.turn_id, db)
 
 
-@app.get("/session/{session_id}/audio/{turn_id}")
+@app.get("/session/{session_id}/audio/{turn_id}", response_class=Response, responses={
+    200: {"content": {"audio/mpeg": {"schema": {"type": "string", "format": "binary"}}}},
+})
 def get_question_audio(session_id: str, turn_id: str, db: Session = Depends(get_db)):
     return Response(interview_workflow.question_audio(session_id, turn_id, db),
                     media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 class ProctorFramePayload(BaseModel):
     session_id: str
-    image_data: str # base64 jpeg
+    image_data: str = Field(max_length=350_000)  # base64 JPEG
 
 import base64
 import numpy as np
 import cv2
 from .services import proctor_vision
+from .services.proctor_vision import frame_header_is_jpeg
+
+class StopMonitoringRequest(BaseModel):
+    session_id: str
+
+
+@app.post("/interview/monitoring/stop")
+def stop_monitoring(req: StopMonitoringRequest, db: Session = Depends(get_db)):
+    return interview_workflow.stop_monitoring(req.session_id, db)
+
 
 @app.post("/interview/proctor/frame")
 def process_proctor_frame(req: ProctorFramePayload, db: Session = Depends(get_db)):
+    if not interview_workflow.monitoring_allowed(req.session_id, db):
+        return {"status": "ignored"}
     try:
         encoded = req.image_data.split(",", 1)[-1]
         img_data = base64.b64decode(encoded, validate=True)
+        if not frame_header_is_jpeg(img_data):
+            return {"status": "ignored"}
         frame = cv2.imdecode(np.frombuffer(img_data, np.uint8), cv2.IMREAD_COLOR)
         if frame is None:
             return {"status": "ignored"}
@@ -271,12 +288,13 @@ def process_proctor_frame(req: ProctorFramePayload, db: Session = Depends(get_db
     result = interview_workflow.proctor(
         req.session_id, metrics.get("trust_penalty", 0), metrics.get("flags", []), db
     )
-    return {**result, "metrics": metrics}
+    return result
 
 
 @app.post("/interview/proctor")
 def log_proctoring_data(req: schemas.ProctorUpdatePayload, db: Session = Depends(get_db)):
-    return interview_workflow.proctor(req.session_id, req.trust_penalty, req.flags, db)
+    permitted = {"TAB_SWITCH", "LEFT_FULLSCREEN", "NO_CAMERA", "CAMERA_DISCONNECTED"}
+    return interview_workflow.proctor(req.session_id, 0, [flag for flag in req.flags if flag in permitted], db)
 
 from sqlalchemy import text
 

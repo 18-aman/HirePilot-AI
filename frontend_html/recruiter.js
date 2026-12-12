@@ -99,17 +99,14 @@ async function fetchSessions() {
     globalSessions.forEach(session => {
       const tr = document.createElement("tr");
       
-      const trustScore = session.trust_score !== null && session.trust_score !== undefined ? session.trust_score : 100;
-      let badgeClass = "badge-green";
-      if (trustScore < 90) badgeClass = "badge-yellow";
-      if (trustScore < 70) badgeClass = "badge-red";
+      const trustIndicator = typeof session.trust_score === "number" ? session.trust_score + "%" : "Unavailable";
       
       tr.innerHTML = `
         <td>${session.role_name || "N/A"}</td>
         <td>${session.email || "N/A"}</td>
         <td><span class="badge ${session.status === "COMPLETED" ? "badge-blue" : "badge-yellow"}">${session.status}</span></td>
         <td>${session.final_score || "N/A"}</td>
-        <td><span class="badge ${badgeClass}">${trustScore}%</span></td>
+        <td title="Review monitoring observations in context before drawing conclusions.">${trustIndicator}</td>
         <td>
           ${Array.isArray(session.transcript)
             ? `<button class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="viewTranscript(` + "`" + session.session_id + "`" + `)">View</button>` 
