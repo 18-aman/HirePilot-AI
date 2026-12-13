@@ -185,6 +185,8 @@ class InterviewWorkflow:
                 raise HTTPException(403, "This interview link has already been used.")
             self._invitation_valid(created)
             invited_email = getattr(self._row(db, req.session_id), "email", None)
+            read_configuration = getattr(self.repository, 'job_configuration', None)
+            configuration = read_configuration(db, req.session_id) if read_configuration else None
             db.rollback()
             if invited_email and invited_email.strip().casefold() != req.email.strip().casefold():
                 raise HTTPException(403, "The email must match the invitation.")
@@ -194,6 +196,7 @@ class InterviewWorkflow:
                     "phase": "START", "session_id": req.session_id, "resume_text": req.resume_text,
                     "job_description": job_description, "interview_role": role,
                     "turns": {}, "follow_up_count": 0,
+                    **({'job_configuration': configuration} if configuration else {}),
                 })
             except Exception as exc:
                 raise HTTPException(503, "Interview setup failed. You can retry this link.") from exc
@@ -203,7 +206,10 @@ class InterviewWorkflow:
                             rubric_status=state.pop("question_rubric_status", None),
                             grounding=state.pop("question_grounding", None))
             started_at = datetime.now(timezone.utc)
-            expires_at = started_at + timedelta(seconds=INTERVIEW_DURATION_SECONDS)
+            duration = configuration['duration_minutes'] * 60 if configuration else INTERVIEW_DURATION_SECONDS
+            expires_at = started_at + timedelta(seconds=duration)
+            if configuration:
+                state['job_configuration'] = configuration
             response = {**self._question_response(req.session_id, turn), **self._clock(expires_at),
                         "proctor_consent": consent}
             state.update(turns={turn["turn_id"]: turn}, active_turn_id=turn["turn_id"],

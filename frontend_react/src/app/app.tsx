@@ -8,6 +8,7 @@ import { InvitePage } from '../pages/invite'
 import { ReportPage } from '../pages/report'
 import { CandidatePage } from '../pages/candidate'
 import { Empty } from '../components/ui'
+import { JobDetailPage, JobEditPage, JobEditor, JobInvitePage, JobsPage } from '../pages/jobs'
 
 function Protected() {
   return useAuth().token ? <Outlet /> : <Navigate replace to="/login" />
@@ -25,6 +26,11 @@ export function App() {
         <Route path="interviews" element={<History />} />
         <Route path="interviews/new" element={<InvitePage />} />
         <Route path="interviews/:reference" element={<ReportPage />} />
+        <Route path="jobs" element={<JobsPage />} />
+        <Route path="jobs/new" element={<JobEditor />} />
+        <Route path="jobs/:id" element={<JobDetailPage />} />
+        <Route path="jobs/:id/edit" element={<JobEditPage />} />
+        <Route path="jobs/:id/invite" element={<JobInvitePage />} />
         <Route path="*" element={<Empty title="Page unavailable"><Link to="/">Return to overview</Link></Empty>} />
       </Route>
     </Route>

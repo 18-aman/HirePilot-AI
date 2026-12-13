@@ -6,6 +6,8 @@ The FastAPI lifespan runs versioned migrations before serving requests. A Postgr
 
 `0003_phase8f_pilot.sql` adds the optional pilot authorization and reservation ledger. Schema installation leaves the pilot offline. Keep these rows across application restarts and rollbacks to preserve the one-interview limit and request debits.
 
+`0004_recruiter_jobs.sql` adds recruiter-owned jobs and immutable invitation configuration snapshots. Unlinked candidate sessions remain valid and historical records need no backfill. Leave the new tables in place when rolling back the application to preserve job ownership, links, and interview settings.
+
 ## Rollback
 
 If migration fails, PostgreSQL rolls back the transaction and no applied version is recorded. Investigate the failure before resuming startup.

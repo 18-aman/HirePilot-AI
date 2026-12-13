@@ -194,3 +194,16 @@ blockquote { padding: 5px 8px; margin: 4px 0; border-left: 3px solid #9da8dd; ba
   .auth-aside { display: none; }
   .auth-content { margin-top: 35px; }
 }
+.job-fields, .job-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem 1.25rem; }
+.job-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+.job-stats dd { font-size: 1.5rem; font-weight: 650; }
+.job-stats dd, .job-fields dd { margin: .2rem 0 .5rem; overflow-wrap: anywhere; }
+.job-section { margin-top: 1rem; }
+.job-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.job-list { list-style: none; margin: 0; padding: 0; }
+.job-list li { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: .85rem 0; border-top: 1px solid var(--color-line); }
+.job-list p { margin: .25rem 0 0; }
+.job-link { font-weight: 650; overflow-wrap: anywhere; }
+.job-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-block: .75rem; }
+.job-status { display: inline-block; background: #edf1f7; color: #344256; border-radius: 1rem; padding: .28rem .65rem; font-size: .85rem; }
+.job-status[data-status="active"] { background: #dff5e9; color: #145234; }

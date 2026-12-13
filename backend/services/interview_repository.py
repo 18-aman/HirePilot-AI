@@ -9,6 +9,7 @@ from uuid import uuid4
 from sqlalchemy import (BigInteger, Column, DateTime, Interval, MetaData, String, Table,
                         func, literal, or_, select, update)
 from sqlalchemy.dialects.postgresql import JSONB, insert
+from .job_records import job_interviews
 
 
 logger = logging.getLogger(__name__)
@@ -50,6 +51,10 @@ class PostgresInterviewRepository:
         self.sessions = sessions_table
         self.lease_duration = literal(timedelta(seconds=lease_seconds), type_=Interval())
         self.wait_seconds = wait_seconds
+
+    @staticmethod
+    def job_configuration(db, session_id):
+        return db.scalar(select(job_interviews.c.configuration).where(job_interviews.c.session_id == session_id))
 
     @staticmethod
     def read(db, session_id):

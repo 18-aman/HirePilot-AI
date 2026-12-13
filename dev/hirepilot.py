@@ -60,6 +60,7 @@ def test_database(values, pytest_args):
         HIREPILOT_TEST_POSTGRES_PORT="5433",
         HIREPILOT_TEST_REDIS_PORT="56379",
         PGPASSWORD=values["HIREPILOT_TEST_PASSWORD"],
+        JWT_SECRET=secrets.token_hex(32),
         DATABASE_URL=values["DATABASE_URL"],
         REDIS_URL=REDIS_URL,
         GROQ_API_KEY="offline-hirepilot-test",

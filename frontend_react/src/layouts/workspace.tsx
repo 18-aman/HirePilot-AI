@@ -1,4 +1,4 @@
-import { ArrowUpRight, ClipboardList, LayoutDashboard, LogOut, Plus, ScanLine } from 'lucide-react'
+import { ArrowUpRight, BriefcaseBusiness, ClipboardList, LayoutDashboard, LogOut, Plus, ScanLine } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useEffect, useRef } from 'react'
 import { useAuth } from '../features/auth'
@@ -12,7 +12,7 @@ export function WorkspaceLayout() {
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
   useEffect(() => { main.current?.focus() }, [pathname])
-  const section = pathname === '/' ? 'Overview' : pathname.endsWith('/new') ? 'New invitation'
+  const section = pathname === '/' ? 'Overview' : pathname.startsWith('/jobs') ? 'Jobs' : pathname.endsWith('/new') ? 'New invitation'
     : pathname.split('/').filter(Boolean).length > 1 ? 'Assessment report' : 'Interviews'
   return <div className="workspace">
     <a className="skip-link" href="#main-content">Skip to main content</a>
@@ -21,6 +21,7 @@ export function WorkspaceLayout() {
         <div className="workspace-name">Recruiter workspace</div></div>
       <nav className="navigation" aria-label="Workspace">
         <NavLink end to="/"><LayoutDashboard size={17} aria-hidden="true" /> Overview</NavLink>
+        <NavLink to="/jobs"><BriefcaseBusiness size={17} aria-hidden="true" /> Jobs</NavLink>
         <NavLink end={pathname.endsWith('/new')} to="/interviews"><ClipboardList size={17} aria-hidden="true" /> Interviews</NavLink>
         <NavLink to="/interviews/new"><Plus size={17} aria-hidden="true" /> New invitation</NavLink>
       </nav>

@@ -71,7 +71,7 @@ if cors_origins:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "PUT"],
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     )
 
@@ -162,6 +162,7 @@ from typing import Literal
 from .agents import graph as interview_nodes
 from .agents.graph import groq_client
 from .agents.grounded_questions import GroundedGraph
+from .agents.job_configuration import JobConfiguredGraph
 from .agents.evaluator_config import ConfiguredEvaluator
 from .services import stt_engine, tts_engine
 from .services.interview import InterviewWorkflow
@@ -171,7 +172,8 @@ from .services.question_audio import QuestionAudio
 interview_workflow = InterviewWorkflow(
     PostgresInterviewRepository(models.CandidateSession.__table__),
     ConfiguredEvaluator.from_environment(
-        GroundedGraph.from_environment(interview_nodes, os.environ), groq_client, os.environ,
+        JobConfiguredGraph(GroundedGraph.from_environment(interview_nodes, os.environ), interview_nodes),
+        groq_client, os.environ,
     ),
     models.CandidateSession, stt_engine,
     QuestionAudio.from_url(tts_engine, os.getenv("REDIS_URL")),
@@ -312,5 +314,8 @@ def keep_alive(db: Session = Depends(get_db)):
 
 # Mount the static HTML frontend at the root URL.
 # This MUST be at the end of the file so it doesn't swallow API routes.
+from .services.jobs import router as jobs_router
+
+app.include_router(jobs_router)
 os.makedirs("frontend_html", exist_ok=True)
 app.mount("/", StaticFiles(directory="frontend_html", html=True), name="frontend")

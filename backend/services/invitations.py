@@ -10,6 +10,7 @@ from sqlalchemy import Column, DateTime, MetaData, String, Table, delete, func, 
 from sqlalchemy.dialects.postgresql import JSONB
 
 from ..models import CandidateSession
+from .job_records import job_interviews
 
 requests = Table(
     "invitation_requests", MetaData(),
@@ -34,15 +35,16 @@ REPLAY_WINDOW = timedelta(hours=24)
 DUPLICATE_WINDOW = timedelta(minutes=10)
 
 
-def normalized_batch(request):
-    role = request.role_name.strip()
-    description = request.job_description.strip()
+def normalized_batch(request, job=None):
+    role = job['title'] if job else request.role_name.strip()
+    description = job['description'] if job else request.job_description.strip()
     emails = list(dict.fromkeys(email.strip().casefold() for email in request.candidate_emails if email.strip()))
     if not role or len(role) > 250 or not description or len(description) > 50_000:
         raise HTTPException(422, "Provide a role and job description within the size limits.")
     if not emails or len(emails) > 100 or any(len(email) > 254 or not EMAIL.fullmatch(email) for email in emails):
         raise HTTPException(422, "Provide between 1 and 100 valid candidate email addresses.")
-    fingerprint = hashlib.sha256(json.dumps([role, description, sorted(emails)], ensure_ascii=False).encode()).hexdigest()
+    identity = ['job', str(job['id']), sorted(emails)] if job else [role, description, sorted(emails)]
+    fingerprint = hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode()).hexdigest()
     return role, description, emails, fingerprint
 
 
@@ -59,14 +61,19 @@ def serialize_sessions(db, sessions):
     } for row in sessions]
 
 
-def create_invitations(db, owner, request, idempotency_key=None):
-    role, description, emails, fingerprint = normalized_batch(request)
+def create_invitations(db, owner, request, idempotency_key=None, *, job_id=None):
     if idempotency_key is not None and not KEY.fullmatch(idempotency_key):
         raise HTTPException(422, "Idempotency-Key must contain 1 to 128 supported characters.")
     key = f"client:{idempotency_key}" if idempotency_key else None
     # One short transaction per recruiter covers validation of replay state,
     # invitation rows and durable delivery jobs. Provider I/O is outside it.
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:owner, 803))"), {"owner": owner})
+    job = None
+    if job_id is not None:
+        from .jobs import owned_job
+
+        job = owned_job(db, owner, job_id, lock=True)
+    role, description, emails, fingerprint = normalized_batch(request, job)
     now = db.scalar(select(func.clock_timestamp()))
     db.execute(delete(requests).where(requests.c.recruiter_id == owner, requests.c.expires_at <= now))
     receipt = db.execute(select(requests).where(requests.c.recruiter_id == owner,
@@ -74,6 +81,8 @@ def create_invitations(db, owner, request, idempotency_key=None):
     if receipt and receipt["fingerprint"] != fingerprint:
         raise HTTPException(409, "This idempotency key was already used for a different invitation batch.")
     explicit_replay = receipt is not None
+    if job and job['status'] != 'active' and not explicit_replay:
+        raise HTTPException(409, 'Only active jobs can issue invitations.')
     if not receipt:
         receipt = db.execute(
             select(requests).where(requests.c.recruiter_id == owner, requests.c.fingerprint == fingerprint,
@@ -93,6 +102,12 @@ def create_invitations(db, owner, request, idempotency_key=None):
                                  trust_score=100.0, proctor_flags=[]) for email in emails]
         db.add_all(rows)
         db.flush()
+        if job:
+            config = {key: job[key] for key in ('required_skills', 'competencies', 'difficulty', 'duration_minutes')}
+            db.execute(insert(job_interviews), [
+                {'session_id': row.session_id, 'job_id': job_id, 'recruiter_id': owner,
+                 'job_version': job['version'], 'configuration': config} for row in rows
+            ])
         db.execute(insert(outbox), [{"session_id": row.session_id} for row in rows])
     if not explicit_replay and (key or not receipt):
         db.execute(insert(requests).values(

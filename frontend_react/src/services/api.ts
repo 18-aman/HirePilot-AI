@@ -1,6 +1,8 @@
 import type { ZodType } from 'zod'
 import { sessions, token } from '../types/contracts'
 import type { Credentials, InviteRequest } from '../types/contracts'
+import { job, jobPage, jobStats } from '../features/jobs'
+import type { JobFields, JobStatus } from '../features/jobs'
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -25,6 +27,7 @@ async function request<T>(path: string, schema: ZodType<T>, options: {
   signal?: AbortSignal
   expired?: () => void
   idempotencyKey?: string
+  method?: 'PUT'
 } = {}): Promise<T> {
   const headers = new Headers({ Accept: 'application/json' })
   if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey)
@@ -33,7 +36,7 @@ async function request<T>(path: string, schema: ZodType<T>, options: {
   let response: Response
   try {
     response = await fetch('/api' + path, {
-      method: options.body === undefined ? 'GET' : 'POST',
+      method: options.method ?? (options.body === undefined ? 'GET' : 'POST'),
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       headers,
       cache: 'no-store',
@@ -61,4 +64,17 @@ export const recruiterApi = (token: string, expired: () => void) => ({
   sessions: (signal?: AbortSignal) => request('/recruiter/sessions', sessions, { token, expired, signal }),
   invite: (body: InviteRequest, idempotencyKey: string) =>
     request('/recruiter/sessions', sessions, { token, expired, body, idempotencyKey }),
+  jobs: (query: URLSearchParams, signal?: AbortSignal) =>
+    request('/recruiter/jobs?' + query, jobPage, { token, expired, signal }),
+  job: (id: string, signal?: AbortSignal) => request(jobPath(id), job, { token, expired, signal }),
+  jobStats: (id: string, signal?: AbortSignal) => request(jobPath(id) + '/stats', jobStats, { token, expired, signal }),
+  createJob: (body: JobFields) => request('/recruiter/jobs', job, { token, expired, body }),
+  updateJob: (id: string, body: JobFields & { version: number }) =>
+    request(jobPath(id), job, { token, expired, body, method: 'PUT' }),
+  changeJobStatus: (id: string, status: JobStatus, version: number) =>
+    request(jobPath(id) + '/status', job, { token, expired, body: { status, version } }),
+  inviteForJob: (id: string, candidate_emails: string[], idempotencyKey: string) =>
+    request(jobPath(id) + '/invitations', sessions, { token, expired, body: { candidate_emails }, idempotencyKey }),
 })
+
+function jobPath(id: string) { return '/recruiter/jobs/' + encodeURIComponent(id) }

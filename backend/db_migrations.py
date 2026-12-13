@@ -3,7 +3,7 @@ from pathlib import Path
 from sqlalchemy import text
 
 
-MIGRATIONS = ("0001_interview_states", "0002_invitation_outbox", "0003_phase8f_pilot")
+MIGRATIONS = ("0001_interview_states", "0002_invitation_outbox", "0003_phase8f_pilot", "0004_recruiter_jobs")
 MIGRATION_LOCK = 927_412_077
 
 

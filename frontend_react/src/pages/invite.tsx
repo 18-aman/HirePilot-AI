@@ -10,6 +10,8 @@ import { Failure, PageTitle } from '../components/ui'
 import { useAuth } from '../features/auth'
 import { csvField, invitationLink, inviteFields, splitEmails } from '../features/invitations'
 import { sessionKey } from '../features/sessions'
+import { jobKey } from '../features/jobs'
+import type { Job } from '../features/jobs'
 import { ApiError } from '../services/api'
 import type { Session } from '../types/contracts'
 
@@ -27,7 +29,7 @@ function download(rows: Session[]) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function InvitePage() {
+export function InvitePage({ job }: { job?: Job } = {}) {
   const { api } = useAuth()
   const cache = useQueryClient()
   const submitting = useRef(false)
@@ -38,7 +40,9 @@ export function InvitePage() {
   const [error, setError] = useState('')
   const [uncertain, setUncertain] = useState(false)
   const [notice, setNotice] = useState('')
-  const { register, handleSubmit, formState: { errors, isSubmitting }, reset } = useForm<Fields>({ resolver: zodResolver(inviteFields) })
+  const { register, handleSubmit, formState: { errors, isSubmitting }, reset } = useForm<Fields>({
+    resolver: zodResolver(inviteFields), defaultValues: job ? { role_name: job.title, job_description: job.description, emails: '' } : undefined,
+  })
 
   async function submit(values: Fields) {
     if (submitting.current || !api || created !== null) return
@@ -49,13 +53,14 @@ export function InvitePage() {
     try {
       batchKey.current ??= crypto.randomUUID()
       submittedBatch.current ??= { fields: values, startedAt: Date.now() }
-      const rows = await api.invite({ role_name: values.role_name, job_description: values.job_description, candidate_emails },
-        batchKey.current)
+      const rows = job ? await api.inviteForJob(job.id, candidate_emails, batchKey.current)
+        : await api.invite({ role_name: values.role_name, job_description: values.job_description, candidate_emails }, batchKey.current)
       const returned = new Set(rows.map((row) => row.email?.toLowerCase()))
       setCreated(rows)
       setUncertain(false)
       setMissing(candidate_emails.filter((email) => !returned.has(email.toLowerCase())))
       void cache.invalidateQueries({ queryKey: sessionKey })
+      if (job) void cache.invalidateQueries({ queryKey: [...jobKey(job.id), 'stats'] })
     } catch (problem) {
       const unknown = !(problem instanceof ApiError) || problem.status === 0 || problem.status >= 500
         || (problem.status >= 200 && problem.status < 300) || problem.status === 408 || problem.status === 409
@@ -83,7 +88,7 @@ export function InvitePage() {
   return <>
     <PageTitle eyebrow="Interviews" title="New invitation"
       description="Create first-round technical interview links for one or more candidates."
-      action={<Link to="/interviews" className="button secondary"><ArrowLeft size={16} aria-hidden="true" /> Interview history</Link>} />
+      action={<Link to={job ? `/jobs/${job.id}` : '/interviews'} className="button secondary"><ArrowLeft size={16} aria-hidden="true" /> {job ? 'Return to job' : 'Interview history'}</Link>} />
     <div className="invite-grid">
       <section className="panel form-panel">
         <h2>Interview details</h2>
@@ -102,12 +107,12 @@ export function InvitePage() {
         {created === null && <form noValidate onSubmit={handleSubmit(submit)}>
           <fieldset disabled={isSubmitting || uncertain}>
             <div className="field"><label htmlFor="role">Role title</label>
-              <input id="role" placeholder="e.g. Backend Engineer" {...register('role_name')}
+              <input id="role" readOnly={Boolean(job)} placeholder="e.g. Backend Engineer" {...register('role_name')}
                 aria-invalid={Boolean(errors.role_name)} aria-describedby={errors.role_name ? 'role-error' : undefined} />
               {errors.role_name && <small id="role-error" className="field-error">{errors.role_name.message}</small>}
             </div>
             <div className="field"><label htmlFor="description">Job description</label>
-              <textarea id="description" rows={6} placeholder="Responsibilities, technical requirements, and role expectations"
+              <textarea id="description" readOnly={Boolean(job)} rows={6} placeholder="Responsibilities, technical requirements, and role expectations"
                 {...register('job_description')} aria-invalid={Boolean(errors.job_description)}
                 aria-describedby={errors.job_description ? 'description-error' : undefined} />
               {errors.job_description && <small id="description-error" className="field-error">{errors.job_description.message}</small>}
