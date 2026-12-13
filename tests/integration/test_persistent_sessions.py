@@ -128,6 +128,229 @@ def begin(worker):
     return session_id, worker.start(session_id)
 
 
+def phase8f_headroom():
+    from dev.phase8f_transport import DailyHeadroom
+
+    return DailyHeadroom(22, 68896, 1, 45, 45, datetime.now(timezone.utc) + timedelta(hours=1),
+                         chat_minute_requests=30, chat_minute_tokens=8000, whisper_minute_requests=20,
+                         free_combined_tpm_verified=True)
+
+
+def probe_phase8f_worker_after_restart(port, schema, session_id, output):
+    from dev.phase8f import BudgetExhausted
+    from dev.phase8f_ledger import DurablePilotBudget, pilot_session
+
+    engine = engine_for(port, schema)
+    try:
+        replacement = DurablePilotBudget(engine, session_id)
+        replacement.authorize(phase8f_headroom())
+        with pilot_session(session_id), replacement.dispatch('job_analysis', 100):
+            replacement.admit_wire('chat', 100, replacement.completion_cap('job_analysis'))
+        output.put('unexpected wire admission')
+    except BudgetExhausted as error:
+        output.put(str(error))
+    finally:
+        engine.dispose()
+
+
+def test_phase8f_concurrent_authorization_is_single_use(database):
+    from dev.phase8f import BudgetExhausted
+    from dev.phase8f_ledger import DurablePilotBudget, pilot_session
+
+    _, _, worker = database
+    budgets = [DurablePilotBudget(worker.engine, invite(worker)) for _ in range(2)]
+
+    def authorize(budget):
+        try:
+            budget.authorize(phase8f_headroom())
+        except BudgetExhausted:
+            return None
+        return budget
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        winners = [winner for winner in pool.map(authorize, budgets) if winner is not None]
+    assert len(winners) == 1
+    winner = winners[0]
+    winner.authorize(phase8f_headroom())
+    session_id = winner.identity['session']
+    with pytest.raises(BudgetExhausted, match='outside'), pilot_session('different-session'):
+        winner.reserve('job_analysis', 100)
+    with pilot_session(session_id):
+        assert winner.reserve('job_analysis', 100) == 1
+    winner.halt()
+    with pytest.raises(BudgetExhausted, match='cannot authorize'):
+        winner.authorize(phase8f_headroom())
+
+
+def test_phase8f_worker_replacement_preserves_ambiguous_debits_and_minute_window(database):
+    import httpx
+    from groq import APIConnectionError
+    from dev.phase8f import bounded_chat
+    from dev.phase8f_ledger import DurablePilotBudget, pilot_session
+    from dev.phase8f_transport import guarded_groq
+    from backend.agents import prompts
+
+    port, schema, worker = database
+    session_id = invite(worker)
+    initial = DurablePilotBudget(worker.engine, session_id, minute_requests=1)
+    initial.authorize(phase8f_headroom())
+    attempts = []
+
+    def unknown(request):
+        attempts.append(request.method)
+        raise httpx.ReadTimeout('synthetic ambiguous timeout', request=request)
+
+    def dispatch(client, budget):
+        return bounded_chat(client.chat.completions.create, budget)(
+            model='openai/gpt-oss-20b', messages=[
+                {'role': 'system', 'content': prompts.CANDIDATE_PROFILING_PROMPT},
+                {'role': 'user', 'content': 'Synthetic resume evidence'},
+            ],
+        )
+
+    with pilot_session(session_id), guarded_groq('test', initial, transport=httpx.MockTransport(unknown)) as client:
+        with pytest.raises(APIConnectionError):
+            dispatch(client, initial)
+
+    context = multiprocessing.get_context('spawn')
+    messages = context.Queue()
+    replacement = context.Process(target=probe_phase8f_worker_after_restart,
+                                  args=(port, schema, session_id, messages))
+    replacement.start()
+    try:
+        assert 'minute capacity' in messages.get(timeout=20)
+        replacement.join(timeout=10)
+        assert replacement.exitcode == 0
+    finally:
+        if replacement.is_alive():
+            replacement.terminate()
+            replacement.join()
+        messages.close()
+
+    restarted_engine = engine_for(port, schema)
+    try:
+        with restarted_engine.begin() as db:
+            reservations = db.exec_driver_sql('SELECT stage, input_units, completion_tokens, sent_at IS NOT NULL '
+                                              'FROM phase8f_reservations ORDER BY reserved_at').all()
+            assert reservations[0][0] == 'resume_analysis' and reservations[0][1] > 0
+            assert reservations[0][2:] == (512, True)
+            assert reservations[1] == ('job_analysis', 100, 384, False)
+            assert db.exec_driver_sql('SELECT state FROM phase8f_pilot').scalar_one() == 'halted'
+        assert attempts == ['POST']
+    finally:
+        restarted_engine.dispose()
+
+
+def test_phase8f_whisper_attempt_is_durable_after_unknown_outcome(database):
+    import httpx
+    from groq import APIConnectionError
+    from dev.phase8f import BudgetExhausted
+    from dev.phase8f_ledger import DurablePilotBudget, pilot_session
+    from dev.phase8f_transport import bounded_whisper, guarded_groq
+    from test_phase8f_audio import silent_wav
+
+    port, schema, worker = database
+    session_id = invite(worker)
+    attempt = DurablePilotBudget(worker.engine, session_id)
+    attempt.authorize(phase8f_headroom())
+    audio = {'model': 'whisper-large-v3', 'file': ('fixture.webm', silent_wav(15))}
+
+    def timeout(request):
+        raise httpx.ReadTimeout('synthetic ambiguous response', request=request)
+
+    with pilot_session(session_id), guarded_groq('fixture', attempt, transport=httpx.MockTransport(timeout)) as client:
+        with pytest.raises(APIConnectionError):
+            bounded_whisper(client.audio.transcriptions.create, attempt)(**audio)
+    engine = engine_for(port, schema)
+    try:
+        resumed = DurablePilotBudget(engine, session_id)
+        with pilot_session(session_id), pytest.raises(BudgetExhausted, match='capacity exhausted'):
+            bounded_whisper(lambda **_: pytest.fail('Whisper retried after restart'), resumed)(**audio)
+        with engine.begin() as db:
+            assert db.exec_driver_sql('SELECT audio_seconds, sent_at IS NOT NULL '
+                                      'FROM phase8f_reservations').one() == (15, True)
+    finally:
+        engine.dispose()
+
+
+def test_phase8f_rejects_dispatch_after_persisted_deadline(database):
+    from dev.phase8f import BudgetExhausted
+    from dev.phase8f_ledger import DurablePilotBudget, pilot_session
+
+    _, _, worker = database
+    session_id = invite(worker)
+    budget = DurablePilotBudget(worker.engine, session_id)
+    budget.authorize(phase8f_headroom())
+    worker.provider.replies[:] = ['{}', '{}', 'Synthetic match',
+                                 '{"competencies":["A","B","C","D","E"]}', 'Question?']
+    worker.start(session_id)
+    with worker.engine.begin() as db:
+        deadline = db.exec_driver_sql("UPDATE interview_states SET expires_at = clock_timestamp() - interval '1 sec' "
+                                       'RETURNING expires_at').scalar_one()
+    with pytest.raises(BudgetExhausted, match='deadline'), pilot_session(session_id):
+        budget.reserve('answer_evaluation', 100)
+    with worker.engine.begin() as db:
+        assert db.exec_driver_sql('SELECT expires_at FROM interview_states').scalar_one() == deadline
+        assert db.exec_driver_sql('SELECT count(*) FROM phase8f_reservations').scalar_one() == 0
+
+
+def test_phase8f_guarded_graph_keeps_scope_across_parallel_nodes(database, monkeypatch, tmp_path):
+    import httpx
+    from dev import phase8f
+    from dev.phase8f_ledger import DurablePilotBudget
+    from dev.phase8f_prompts import PILOT_EMAIL, PILOT_JD, PILOT_NAME, PILOT_ROLE, PROMPTS
+    from dev.phase8f_transport import bind_text_pilot, guarded_groq
+
+    _, _, worker = database
+    session_id = invite(worker)
+    with Session(worker.engine) as db:
+        row = db.get(CandidateSession, session_id)
+        row.email, row.role_name, row.job_description = PILOT_EMAIL, PILOT_ROLE, PILOT_JD
+        db.commit()
+    budget = DurablePilotBudget(worker.engine, session_id)
+    budget.authorize(phase8f_headroom())
+    replies = {
+        'resume_analysis': '{"skills":["Python"],"projects":[],"experience_level":"MID_LEVEL"}',
+        'job_analysis': '{"required_skills":["Python"],"responsibilities":[],"required_experience_level":"MID_LEVEL"}',
+        'resume_job_matching': 'Synthetic match',
+        'strategy_generation': '{"competencies":["A","B","C","D","E"]}',
+        'question_generation': 'How would you test model inputs?',
+    }
+
+    def deterministic_response(request):
+        messages = json.loads(request.content)['messages']
+        stage = next(key for key, prompt in PROMPTS.items() if prompt == messages[0]['content'])
+        return httpx.Response(200, json={'id': 'fixture', 'model': 'openai/gpt-oss-20b', 'created': 0,
+                                         'object': 'chat.completion', 'choices': [{'index': 0,
+                                         'message': {'role': 'assistant', 'content': replies[stage]},
+                                         'finish_reason': 'stop'}]})
+
+    main = SimpleNamespace(interview_workflow=worker.workflow, groq_client=worker.provider,
+                           stt_engine=SimpleNamespace(groq_client=SimpleNamespace(
+                               audio=SimpleNamespace(transcriptions=SimpleNamespace()))),
+                           tts_engine=SimpleNamespace(),
+                           interview_nodes=SimpleNamespace(interview_graph=worker.workflow.graph))
+    monkeypatch.setattr(phase8f, 'ARTIFACTS', tmp_path)
+    phase8f.create_resume_pdf()
+    with (tmp_path / 'phase8f-synthetic-resume.pdf').open('rb') as pdf_file:
+        resume = extract_resume(pdf_file)
+    with guarded_groq('fixture', budget, transport=httpx.MockTransport(deterministic_response),
+                      headroom=phase8f_headroom()) as client:
+        bind_text_pilot(main, budget, client)
+        candidate = SimpleNamespace(session_id=session_id, name=PILOT_NAME, email=PILOT_EMAIL, resume_text=resume)
+        response = worker.call('start', candidate)
+        assert response['audio_url'] == ''
+        with pytest.raises(HTTPException) as rejection:
+            worker.call('start', SimpleNamespace(session_id='foreign'))
+        assert rejection.value.status_code == 404
+        with pytest.raises(HTTPException) as invalid_audio:
+            main.stt_engine.groq_client.audio.transcriptions.create(
+                model='whisper-large-v3', file=('fixture.webm', b'not a recording'))
+        assert invalid_audio.value.status_code == 422
+    with worker.engine.begin() as db:
+        assert db.exec_driver_sql('SELECT count(*) FROM phase8f_reservations WHERE sent_at IS NOT NULL').scalar_one() == 5
+
+
 def test_candidate_invitation_and_pdf_contract_on_postgres(database):
     port, schema, worker = database
     session_id = invite(worker)

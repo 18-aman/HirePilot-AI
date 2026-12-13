@@ -11,6 +11,7 @@ from statistics import mean
 from urllib.parse import quote
 
 from fastapi import HTTPException
+from backend.timing import timed
 
 from .interview_repository import InterviewLeaseConflict
 
@@ -220,6 +221,7 @@ class InterviewWorkflow:
     def _terminal(reason=None):
         return {"status": "terminated", "reason": reason, "message": "Interview complete."}
 
+    @timed("report_finalization")
     def _finalize(self, row, state, reason):
         transcript = []
         primary_scores = {}

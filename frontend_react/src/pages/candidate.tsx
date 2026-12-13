@@ -46,6 +46,9 @@ function CandidateSession({ token }: { token: string }) {
   const retry = useRef<{ turnID: string; answer: Answer } | null>(null)
   const requestedExpiry = useRef('')
   const withdrawn = useRef(false)
+  const questionHeading = useRef<HTMLHeadingElement>(null)
+  const terminalHeading = useRef<HTMLHeadingElement>(null)
+  const previousTurn = useRef<string | undefined>(undefined)
   const [uncertain, setUncertain] = useState(false)
   const [now, setNow] = useState(() => performance.now())
 
@@ -121,6 +124,12 @@ function CandidateSession({ token }: { token: string }) {
     return result
   }, [api, check, transition])
   const isActive = view.phase === 'active'
+  const turnID = isActive ? view.turn.turn_id : undefined
+  useEffect(() => {
+    if (turnID && previousTurn.current && previousTurn.current !== turnID) questionHeading.current?.focus()
+    previousTurn.current = turnID
+    if (view.phase === 'closed') terminalHeading.current?.focus()
+  }, [turnID, view.phase])
   useEffect(() => {
     if (!isActive) return
     const timer = window.setInterval(() => setNow(performance.now()), 250)
@@ -184,7 +193,7 @@ function CandidateSession({ token }: { token: string }) {
       ? <button type="button" className="button secondary" onClick={() => void execute('checking', () => check())} disabled={Boolean(operation)}>Try again</button>
       : <p role="status">Opening your interview…</p>}</>
   } else if (view.phase === 'closed') {
-    panel = <><h1>{view.saved ? 'Interview ended' : 'Invitation unavailable'}</h1><p>{view.message}</p></>
+    panel = <><h1 tabIndex={-1} ref={terminalHeading}>{view.saved ? 'Interview ended' : 'Invitation unavailable'}</h1><p>{view.message}</p></>
   } else if (view.phase === 'ready') {
     panel = <Preflight invitation={view.invitation} busy={Boolean(operation)} onStart={(profile, file) =>
       execute('starting', async () => {
@@ -211,12 +220,12 @@ function CandidateSession({ token }: { token: string }) {
       </div>
       <p role="status">{remaining === 0 ? 'Time has elapsed. Checking the interview status.'
         : remaining !== null && remaining <= 60 ? 'One minute or less remains.' : ''}</p>
-      <h2 aria-live="polite">{turn.question}</h2>
-      <QuestionAudio key={turn.turn_id} api={api} turn={turn} />
+      <h2 tabIndex={-1} ref={questionHeading}>{turn.question}</h2>
+      {turn.audio_url && <QuestionAudio key={`audio:${turn.turn_id}`} api={api} turn={turn} />}
       {turn.pending_submission && <p role="status">An answer is waiting to finish. Recover it to continue.</p>}
       {uncertain && !turn.pending_submission && <p role="status">The last submission could not be confirmed. Check its status before retrying.</p>}
       {operation && <p role="status">Checking with the interview service…</p>}
-      <CandidateAnswerForm key={turn.turn_id} disabled={busy || turn.pending_submission || uncertain || remaining === 0}
+      <CandidateAnswerForm key={`answer:${turn.turn_id}`} disabled={busy || turn.pending_submission || uncertain || remaining === 0}
         onAnswer={(answer) => void execute('submitting', () => send(turn.turn_id, answer))} />
       <div className="candidate-actions">
         {(turn.pending_submission || uncertain || error || remaining === 0) &&

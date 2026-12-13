@@ -189,6 +189,7 @@ test('development proxy preserves legacy candidate URLs and forwards recruiter A
   const api = await request.get('/api/recruiter/sessions', { headers: { Authorization: 'Bearer synthetic-proxy-test' } })
   expect(api.ok()).toBe(true)
   expect(await api.json()).toEqual([])
+  expect((await request.get('/recruiter/sessions', { headers: { Authorization: 'Bearer synthetic-proxy-test' } })).ok()).toBe(true)
   expect((await request.get('/api/not-a-route')).status()).toBe(404)
 })
 
@@ -199,27 +200,24 @@ test('legacy candidate starts with narrowed metadata and resumes without enablin
       value: () => { throw new Error('Unexpected device access without consent') },
     })
   })
-  await page.route('https://hirepilot-backend-jlaw.onrender.com/**', async (route) => {
-    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS',
-      'access-control-allow-headers': 'content-type' }
+  await page.route(/^http:\/\/127\.0\.0\.1:4174\/(session|interview)\//, async (route) => {
     const request = route.request()
     const path = new URL(request.url()).pathname
     const active = { status: 'success', turn_id: 'synthetic-turn', question: 'Synthetic interview question?',
       expires_at: '2099-01-01T00:00:00Z', server_time: '2099-01-01T00:00:00Z',
       remaining_seconds: started ? 20 : 30, proctor_consent: false }
-    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
-    if (path === '/session/synthetic-link/resume') return route.fulfill({ headers, json: started ? active : { status: 'ready' } })
-    if (path === '/session/synthetic-link') return route.fulfill({ headers, json: {
+    if (path === '/session/synthetic-link/resume') return route.fulfill({ json: started ? active : { status: 'ready' } })
+    if (path === '/session/synthetic-link') return route.fulfill({ json: {
       status: 'ready', email: 'candidate@example.invalid', role_name: 'Synthetic role',
     } })
     if (path === '/interview/parse-resume') {
       expect(request.postData()).toContain('synthetic-link')
-      return route.fulfill({ headers, json: { text: 'Synthetic resume text' } })
+      return route.fulfill({ json: { text: 'Synthetic resume text' } })
     }
     if (path === '/interview/start') {
       expect(request.postDataJSON().proctor_consent).toBe(false)
       started = true
-      return route.fulfill({ headers, json: { ...active, remaining_seconds: 30 } })
+      return route.fulfill({ json: { ...active, remaining_seconds: 30 } })
     }
     throw new Error('Unexpected mocked candidate API path')
   })
@@ -235,4 +233,15 @@ test('legacy candidate starts with narrowed metadata and resumes without enablin
   await page.reload()
   await page.getByRole('button', { name: 'Resume Interview' }).click()
   await expect(page.locator('#interview-timer')).toHaveText(/00:(20|19)/)
+})
+
+test('legacy recruiter renders role markup as text through its local API', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('hirepilot_token', 'synthetic-recruiter'))
+  await page.route('**/recruiter/sessions', (route) => route.fulfill({ json: [{
+    session_id: 'fixture', role_name: '<em>Literal fixture</em>', email: 'candidate@example.test',
+    status: 'COMPLETED', final_score: '8.0/10', transcript: [],
+  }] }))
+  await page.goto('/recruiter.html')
+  await expect(page.getByText('<em>Literal fixture</em>', { exact: true })).toBeVisible()
+  await expect(page.locator('#sessions-body em')).toHaveCount(0)
 })

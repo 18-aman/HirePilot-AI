@@ -1,4 +1,5 @@
 import logging
+from backend.timing import timed
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -102,6 +103,7 @@ class PostgresInterviewRepository:
                 # Recovery can still take over when the lease expires.
                 logger.warning("Could not release interview lease; it will expire")
 
+    @timed("database_persistence")
     def save(self, db, claim, state, *, started_at=None, expires_at=None):
         table = interview_states
         values = dict(state=state, version=table.c.version + 1, updated_at=func.clock_timestamp(),

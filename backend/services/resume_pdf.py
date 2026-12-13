@@ -3,12 +3,14 @@ from io import BytesIO
 
 from fastapi import HTTPException
 from PyPDF2 import PdfReader
+from backend.timing import timed
 
 MAX_PDF_BYTES = 5 * 1024 * 1024
 MAX_PAGES = 30
 MAX_RESUME_CHARACTERS = 100_000
 
 
+@timed("resume_parsing")
 def extract_resume(file):
     data = file.read(MAX_PDF_BYTES + 1)
     if len(data) > MAX_PDF_BYTES:

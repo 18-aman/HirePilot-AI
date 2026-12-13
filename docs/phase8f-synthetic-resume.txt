@@ -1,0 +1,13 @@
+Taylor Example | Synthetic AI/ML Engineer candidate
+
+Portfolio projects
+- Built a Python inference API for a fictional support-ticket classifier.
+- Compared logistic regression and gradient-boosted trees using grouped cross-validation and a held-out synthetic customer cohort.
+- Used scikit-learn pipelines for preprocessing, feature extraction and training. Wrote tests for train-serving feature parity.
+- Monitored class imbalance, PR-AUC, inference latency and changes in feature distributions. Used synthetic data to exercise threshold changes and rollback.
+
+Software engineering
+- Implemented request IDs, PostgreSQL uniqueness constraints and idempotent job retries in a teaching project.
+- Added pytest tests for API validation, a worker restart, duplicate submissions and basic access isolation.
+
+This resume describes fictional experience and contains no real personal information.

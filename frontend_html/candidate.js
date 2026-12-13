@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://hirepilot-backend-jlaw.onrender.com";
+const API_BASE_URL = window.location.origin;
 const urlParams = new URLSearchParams(window.location.search);
 const token = urlParams.get('token');
 let isInterviewRunning = false;

@@ -16,6 +16,15 @@ async function resume(page: Page, state: object = active) {
   await page.route('**' + session + '/resume', (route) => route.fulfill({ json: state }))
 }
 
+test('text-only questions omit playback while keeping typed and microphone answers available', async ({ page }) => {
+  await resume(page, { ...active, audio_url: '' })
+  await page.goto(url)
+  await expect(page.getByRole('heading', { name: active.question })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Load question audio' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Record answer' })).toBeEnabled()
+  await expect(page.getByLabel('Your answer')).toBeEnabled()
+})
+
 test('candidate entry is public and handles missing, invalid, expired and completed links', async ({ page }) => {
   await page.goto('/app/candidate')
   await expect(page.getByRole('heading', { name: 'Invitation link required' })).toBeVisible()

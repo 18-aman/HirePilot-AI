@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://hirepilot-backend-jlaw.onrender.com";
+const API_BASE_URL = window.location.origin;
 
 let globalSessions = [];
 let isLoginMode = true;
@@ -101,18 +101,26 @@ async function fetchSessions() {
       
       const trustIndicator = typeof session.trust_score === "number" ? session.trust_score + "%" : "Unavailable";
       
-      tr.innerHTML = `
-        <td>${session.role_name || "N/A"}</td>
-        <td>${session.email || "N/A"}</td>
-        <td><span class="badge ${session.status === "COMPLETED" ? "badge-blue" : "badge-yellow"}">${session.status}</span></td>
-        <td>${session.final_score || "N/A"}</td>
-        <td title="Review monitoring observations in context before drawing conclusions.">${trustIndicator}</td>
-        <td>
-          ${Array.isArray(session.transcript)
-            ? `<button class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="viewTranscript(` + "`" + session.session_id + "`" + `)">View</button>` 
-            : "-"}
-        </td>
-      `;
+      tr.insertCell().textContent = session.role_name || "N/A";
+      tr.insertCell().textContent = session.email || "N/A";
+      const badge = document.createElement("span");
+      badge.className = session.status === "COMPLETED" ? "badge badge-blue" : "badge badge-yellow";
+      badge.textContent = session.status;
+      tr.insertCell().appendChild(badge);
+      tr.insertCell().textContent = session.final_score || "N/A";
+      const indicator = tr.insertCell();
+      indicator.title = "Review monitoring observations in context before drawing conclusions.";
+      indicator.textContent = trustIndicator;
+      const transcript = tr.insertCell();
+      if (Array.isArray(session.transcript)) {
+        const button = document.createElement("button");
+        button.className = "btn";
+        button.textContent = "View";
+        button.addEventListener("click", () => viewTranscript(session.session_id));
+        transcript.appendChild(button);
+      } else {
+        transcript.textContent = "-";
+      }
       tbody.appendChild(tr);
     });
   } catch (err) {
@@ -162,12 +170,16 @@ document.getElementById("invite-form").addEventListener("submit", async (e) => {
     linksBody.innerHTML = "";
     
     sessions.forEach(s => {
-      const link = `${window.location.origin}/candidate.html?token=${s.session_id}`;
+      const link = new URL("/candidate.html", window.location.origin);
+      link.searchParams.set("token", s.session_id);
       const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${s.email}</td>
-        <td><input type="text" value="${link}" readonly onclick="this.select()" style="cursor: pointer;"></td>
-      `;
+      tr.insertCell().textContent = s.email;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = link.href;
+      input.readOnly = true;
+      input.addEventListener("click", () => input.select());
+      tr.insertCell().appendChild(input);
       linksBody.appendChild(tr);
     });
     
@@ -261,18 +273,23 @@ function downloadCSV() {
     return;
   }
   
-  let csvContent = "data:text/csv;charset=utf-8,Email,Interview_Link\n";
+  const csvCell = (value) => {
+    const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;
+    return '"' + safe.replaceAll('"', '""') + '"';
+  };
+  const lines = ["Email,Interview_Link"];
   rows.forEach(row => {
     const email = row.cells[0].innerText;
     const link = row.cells[1].querySelector("input").value;
-    csvContent += `"${email}","${link}"\n`;
+    lines.push([email, link].map(csvCell).join(","));
   });
   
-  const encodedUri = encodeURI(csvContent);
+  const url = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
-  link.setAttribute("href", encodedUri);
+  link.setAttribute("href", url);
   link.setAttribute("download", "interview_links.csv");
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

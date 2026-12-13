@@ -11,6 +11,7 @@ export default defineConfig({
     host: '127.0.0.1',
     proxy: {
       '^/api/': { target, rewrite: (path) => path.replace(/^\/api/, '') },
+      '^/(auth|session|interview|recruiter)(/|$)': { target },
       '^/(candidate[.]html|recruiter[.]html|candidate[.]js|recruiter[.]js|styles[.]css)([?]|$)': { target },
     },
   },

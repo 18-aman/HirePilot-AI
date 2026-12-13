@@ -4,6 +4,7 @@
 !.env.hirepilot-dev.example
 .hirepilot-test-*/
 hirepilot-dev-backups/
+pilot-artifacts/
 .venv
 env/
 venv/

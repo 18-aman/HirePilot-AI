@@ -14,5 +14,9 @@ export default defineConfig({
     url: 'http://127.0.0.1:4174/app/',
     reuseExistingServer: false,
   }],
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [{ name: 'chromium', use: {
+    ...devices['Desktop Chrome'],
+    launchOptions: process.env.HIREPILOT_CHROMIUM_PATH
+      ? { executablePath: process.env.HIREPILOT_CHROMIUM_PATH } : undefined,
+  } }],
 })

@@ -64,13 +64,16 @@ async def lifespan(app):
 
 app = FastAPI(title="AI Interview Platform API", lifespan=lifespan)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+cors_origins = [origin.strip() for origin in os.getenv("HIREPILOT_CORS_ORIGINS", "").split(",") if origin.strip()]
+if "*" in cors_origins:
+    raise RuntimeError("HIREPILOT_CORS_ORIGINS requires explicit origins.")
+if cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+    )
 
 @app.middleware("http")
 async def prevent_sensitive_caching(request: Request, call_next):

@@ -51,7 +51,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Schema verification failed.' }
 & $python dev\hirepilot.py test -q -rs
 ```
 
-The migration command runs the existing application migration runner directly, without starting FastAPI or provider workers. The ledger should list `0001_interview_states` and `0002_invitation_outbox`. The test command sets the synthetic database credentials and local test ports. Append `tests/integration` to run only integration tests.
+The migration command runs the existing application migration runner directly, without starting FastAPI or provider workers. The ledger should list `0001_interview_states`, `0002_invitation_outbox`, and `0003_phase8f_pilot`. Installing the pilot tables leaves live providers offline. The test command sets the synthetic database credentials and local test ports. Append `tests/integration` to run only integration tests.
 
 To test the Windows TCP login, enter the generated `HIREPILOT_DEV_PASSWORD` privately at the password prompt.
 
@@ -80,17 +80,20 @@ npm.cmd run dev -- --port 5173 --strictPort
 
 ## Back up and restore
 
-Use the installed PostgreSQL 18 client binaries and the generated development application password at the prompts. The backup directory is ignored by Git. Work from the repository root with the Compose arguments defined above.
+Use the PostgreSQL client tools inside the Docker database container so the archive and restore are compatible with its PostgreSQL major version. Work from the repository root with the Compose arguments defined above. The Windows PostgreSQL 18 dump/restore tools can emit settings that this PostgreSQL 15 destination does not recognize.
 
 ```powershell
-$pg = 'C:\Program Files\PostgreSQL\18\bin'
 $backupDir = Join-Path (Get-Location) 'hirepilot-dev-backups'
 New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
-$backup = Join-Path $backupDir "hirepilot_dev_$(Get-Date -Format yyyyMMdd_HHmmss).dump"
-& "$pg\pg_dump.exe" -h 127.0.0.1 -p 5433 -U hirepilot_dev -d hirepilot_dev -W -Fc -f $backup
-if ($LASTEXITCODE -ne 0 -or (Get-Item -LiteralPath $backup).Length -le 0) { throw 'Backup failed.' }
-& "$pg\pg_restore.exe" --list $backup
+$stamp = Get-Date -Format yyyyMMdd_HHmmss
+$containerArchive = "/tmp/hirepilot_dev_$stamp.dump"
+$backup = Join-Path $backupDir "hirepilot_dev_$stamp.dump"
+docker @compose exec -T db pg_dump -U hirepilot_dev -d hirepilot_dev -Fc -f $containerArchive
+if ($LASTEXITCODE -ne 0) { throw 'Backup failed.' }
+docker @compose exec -T db pg_restore --list $containerArchive
 if ($LASTEXITCODE -ne 0) { throw 'Unable to read archive catalog.' }
+docker @compose cp "db:$containerArchive" $backup
+if ($LASTEXITCODE -ne 0 -or (Get-Item -LiteralPath $backup).Length -le 0) { throw 'Archive copy failed.' }
 Get-FileHash -LiteralPath $backup -Algorithm SHA256
 ```
 
@@ -98,12 +101,14 @@ Restore into a new database in the isolated cluster. This preserves the active d
 
 ```powershell
 $recovery = "hirepilot_recovery_$(Get-Date -Format yyyyMMdd_HHmmss)"
+$restoreArchive = "/tmp/$recovery.dump"
+docker @compose cp $backup "db:$restoreArchive"
+if ($LASTEXITCODE -ne 0) { throw 'Recovery archive copy failed.' }
 docker @compose exec -T db createdb -U hirepilot_dev_admin -O hirepilot_dev $recovery
 if ($LASTEXITCODE -ne 0) { throw 'Recovery database creation failed.' }
-$recoveryArgs = @('-h', '127.0.0.1', '-p', '5433', '-U', 'hirepilot_dev', '-W', '-d', $recovery)
-& "$pg\pg_restore.exe" @recoveryArgs --single-transaction --exit-on-error --no-owner --no-acl $backup
+docker @compose exec -T db pg_restore -U hirepilot_dev -d $recovery --single-transaction --exit-on-error --no-owner --no-acl $restoreArchive
 if ($LASTEXITCODE -ne 0) { throw 'Recovery restore failed.' }
-& "$pg\psql.exe" @recoveryArgs -X -v ON_ERROR_STOP=1 -c 'SELECT version, applied_at FROM hirepilot_schema_migrations ORDER BY version;'
+docker @compose exec -T db psql -X -U hirepilot_dev -d $recovery -v ON_ERROR_STOP=1 -c 'SELECT version, applied_at FROM hirepilot_schema_migrations ORDER BY version;'
 if ($LASTEXITCODE -ne 0) { throw 'Recovery ledger verification failed.' }
 ```
 

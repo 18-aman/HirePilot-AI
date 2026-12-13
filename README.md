@@ -45,6 +45,7 @@ You can spin up the entire architecture using Docker Compose.
    GROQ_API_KEY=your_groq_api_key_here
    RESEND_API_KEY=your_resend_api_key_here
    DATABASE_URL=postgresql://user:password@db/ai_interview
+   JWT_SECRET=<private random value of at least 32 characters>
    REDIS_URL=redis://redis:6379/0
    ```
 

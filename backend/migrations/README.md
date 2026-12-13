@@ -4,6 +4,8 @@ The FastAPI lifespan runs versioned migrations before serving requests. A Postgr
 
 `0001_interview_states.sql` adds a table keyed to the existing candidate session. It does not rewrite historical transcripts or candidate records. The first durable snapshot is created when an interview starts under Phase 4. Phase 3 interviews that were already active used worker memory, so let those interviews finish before replacing Phase 3 workers. Existing finalized reports stay available.
 
+`0003_phase8f_pilot.sql` adds the optional pilot authorization and reservation ledger. Schema installation leaves the pilot offline. Keep these rows across application restarts and rollbacks to preserve the one-interview limit and request debits.
+
 ## Rollback
 
 If migration fails, PostgreSQL rolls back the transaction and no applied version is recorded. Investigate the failure before resuming startup.
