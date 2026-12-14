@@ -8,6 +8,8 @@ import type { Decision, ProfileFields } from '../features/candidates'
 import { z } from 'zod'
 import { activity, jobReview, note, tag } from '../features/review'
 import type { Tag } from '../features/review'
+import { assessmentAnalytics, attempts, comparison, dashboard, options } from '../features/analytics'
+import type { Selection } from '../features/analytics'
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -66,6 +68,17 @@ export const authenticate = (mode: 'login' | 'register', body: Credentials, sign
   request('/auth/' + mode, token, { body, signal })
 
 export const recruiterApi = (token: string, expired: () => void) => ({
+  analytics: (query: URLSearchParams, signal?: AbortSignal) =>
+    request('/recruiter/analytics?' + query, dashboard, { token, expired, signal }),
+  assessments: (query: URLSearchParams, signal?: AbortSignal) =>
+    request('/recruiter/analytics/assessments?' + query, assessmentAnalytics, { token, expired, signal }),
+  comparisonOptions: (job: string, offset: number, signal?: AbortSignal) =>
+    request(jobPath(job) + '/comparison-options?offset=' + offset, options, { token, expired, signal }),
+  comparisonAttempts: (job: string, application: string, offset: number, signal?: AbortSignal) =>
+    request(jobPath(job) + '/comparison-options/' + encodeURIComponent(application) + '/attempts?offset=' + offset,
+      attempts, { token, expired, signal }),
+  compare: (job: string, selections: Selection[]) =>
+    request(jobPath(job) + '/comparison', comparison, { token, expired, body: { selections } }),
   sessions: (signal?: AbortSignal) => request('/recruiter/sessions', sessions, { token, expired, signal }),
   invite: (body: InviteRequest, idempotencyKey: string) =>
     request('/recruiter/sessions', sessions, { token, expired, body, idempotencyKey }),

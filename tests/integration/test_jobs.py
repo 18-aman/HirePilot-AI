@@ -33,12 +33,14 @@ def workspace(database):
     from backend.services.jobs import router
     from backend.services.candidates import router as candidates_router
     from backend.services.review import router as review_router
+    from backend.services.analytics import router as analytics_router
 
     _, _, worker = database
     app = FastAPI()
     app.include_router(router)
     app.include_router(candidates_router)
     app.include_router(review_router)
+    app.include_router(analytics_router)
 
     def db():
         with Session(worker.engine) as session:

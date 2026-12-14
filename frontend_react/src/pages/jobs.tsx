@@ -113,6 +113,7 @@ function JobDetail({ job }: { job: Job }) {
     <PageTitle title={job.title} eyebrow="Jobs" description={[job.department, job.location, displayLabel(job.work_arrangement)].filter(Boolean).join(' · ')}
       action={job.status === 'active' ? <Link className="button primary" to={`/jobs/${job.id}/invite`}>Invite candidates</Link> : undefined} />
     <div className="job-actions">
+      <Link className="button secondary" to={`/jobs/${job.id}/compare`}>Compare candidates</Link>
       <span className="job-status" data-status={job.status}>{displayLabel(job.status)}</span>
       {['draft', 'active'].includes(job.status) && <Link className="button secondary" to={`/jobs/${job.id}/edit`}>Edit job</Link>}
       {statusActions[job.status].map(status => <button key={status} className="button secondary" disabled={state.isPending}

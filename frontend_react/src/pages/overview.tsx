@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { recentFirst, statusLabel, summarize, useSessions } from '../features/sessions'
 import { SessionTable } from '../components/session-table'
 import { Empty, Failure, Loading, PageTitle } from '../components/ui'
+import { RecruitmentAnalytics } from './analytics'
 
 export function Overview() {
   const query = useSessions()
@@ -39,5 +40,6 @@ export function Overview() {
       {!query.isError && data && (data.length ? <SessionTable rows={recentFirst(data).slice(0, 6)} />
         : <Empty title="No interviews yet">Create an invitation to start a technical interview.</Empty>)}
     </section>
+    <RecruitmentAnalytics />
   </>
 }

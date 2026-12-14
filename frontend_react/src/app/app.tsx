@@ -10,6 +10,7 @@ import { CandidatePage } from '../pages/candidate'
 import { Empty } from '../components/ui'
 import { JobDetailPage, JobEditPage, JobEditor, JobInvitePage, JobsPage } from '../pages/jobs'
 import { CandidateEditor, CandidateProfilePage, CandidatesPage } from '../pages/candidates'
+import { ComparisonPage } from '../pages/comparison'
 
 function Protected() {
   return useAuth().token ? <Outlet /> : <Navigate replace to="/login" />
@@ -32,6 +33,7 @@ export function App() {
         <Route path="jobs/:id" element={<JobDetailPage />} />
         <Route path="jobs/:id/edit" element={<JobEditPage />} />
         <Route path="jobs/:id/invite" element={<JobInvitePage />} />
+        <Route path="jobs/:id/compare" element={<ComparisonPage />} />
         <Route path="candidates" element={<CandidatesPage />} />
         <Route path="candidates/new" element={<CandidateEditor />} />
         <Route path="candidates/:id" element={<CandidateProfilePage />} />
