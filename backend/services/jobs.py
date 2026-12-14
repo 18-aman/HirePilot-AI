@@ -87,7 +87,9 @@ class Stats(BaseModel):
 
 class JobInvitations(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    candidate_emails: list[str] = Field(min_length=1, max_length=100)
+    candidate_emails: list[str] = Field(default_factory=list, max_length=100)
+    candidate_id: UUID | None = None
+    repeat: bool = False
 
 
 router = APIRouter(prefix='/recruiter/jobs')

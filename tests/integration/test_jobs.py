@@ -31,10 +31,12 @@ PATH = '/recruiter/jobs'
 def workspace(database):
     from backend import auth, database as storage
     from backend.services.jobs import router
+    from backend.services.candidates import router as candidates_router
 
     _, _, worker = database
     app = FastAPI()
     app.include_router(router)
+    app.include_router(candidates_router)
 
     def db():
         with Session(worker.engine) as session:
@@ -161,7 +163,7 @@ def test_job_migration_is_additive_and_repeatable(database, monkeypatch):
     try:
         versions = db_migrations.MIGRATIONS
         with monkeypatch.context() as patch:
-            patch.setattr(db_migrations, 'MIGRATIONS', versions[:-1])
+            patch.setattr(db_migrations, 'MIGRATIONS', versions[:3])
             db_migrations.upgrade(engine, Base.metadata)
         with engine.begin() as db:
             db.exec_driver_sql("INSERT INTO recruiters (id, email, hashed_password) VALUES ('owner','fixture@example.test','fixture')")

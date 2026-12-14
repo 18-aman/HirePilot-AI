@@ -12,6 +12,8 @@ import { csvField, invitationLink, inviteFields, splitEmails } from '../features
 import { sessionKey } from '../features/sessions'
 import { jobKey } from '../features/jobs'
 import type { Job } from '../features/jobs'
+import { candidatesKey } from '../features/candidates'
+import type { Candidate } from '../features/candidates'
 import { ApiError } from '../services/api'
 import type { Session } from '../types/contracts'
 
@@ -29,7 +31,7 @@ function download(rows: Session[]) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function InvitePage({ job }: { job?: Job } = {}) {
+export function InvitePage({ job, candidate, repeat = false }: { job?: Job; candidate?: Candidate; repeat?: boolean } = {}) {
   const { api } = useAuth()
   const cache = useQueryClient()
   const submitting = useRef(false)
@@ -41,7 +43,7 @@ export function InvitePage({ job }: { job?: Job } = {}) {
   const [uncertain, setUncertain] = useState(false)
   const [notice, setNotice] = useState('')
   const { register, handleSubmit, formState: { errors, isSubmitting }, reset } = useForm<Fields>({
-    resolver: zodResolver(inviteFields), defaultValues: job ? { role_name: job.title, job_description: job.description, emails: '' } : undefined,
+    resolver: zodResolver(inviteFields), defaultValues: job ? { role_name: job.title, job_description: job.description, emails: candidate?.email ?? '' } : undefined,
   })
 
   async function submit(values: Fields) {
@@ -53,7 +55,7 @@ export function InvitePage({ job }: { job?: Job } = {}) {
     try {
       batchKey.current ??= crypto.randomUUID()
       submittedBatch.current ??= { fields: values, startedAt: Date.now() }
-      const rows = job ? await api.inviteForJob(job.id, candidate_emails, batchKey.current)
+      const rows = job ? await api.inviteForJob(job.id, candidate ? { candidate_id: candidate.id, repeat } : { candidate_emails }, batchKey.current)
         : await api.invite({ role_name: values.role_name, job_description: values.job_description, candidate_emails }, batchKey.current)
       const returned = new Set(rows.map((row) => row.email?.toLowerCase()))
       setCreated(rows)
@@ -61,6 +63,7 @@ export function InvitePage({ job }: { job?: Job } = {}) {
       setMissing(candidate_emails.filter((email) => !returned.has(email.toLowerCase())))
       void cache.invalidateQueries({ queryKey: sessionKey })
       if (job) void cache.invalidateQueries({ queryKey: [...jobKey(job.id), 'stats'] })
+      if (job) void cache.invalidateQueries({ queryKey: candidatesKey })
     } catch (problem) {
       const unknown = !(problem instanceof ApiError) || problem.status === 0 || problem.status >= 500
         || (problem.status >= 200 && problem.status < 300) || problem.status === 408 || problem.status === 409
@@ -86,8 +89,8 @@ export function InvitePage({ job }: { job?: Job } = {}) {
   }
 
   return <>
-    <PageTitle eyebrow="Interviews" title="New invitation"
-      description="Create first-round technical interview links for one or more candidates."
+    <PageTitle eyebrow="Interviews" title={repeat ? 'Repeat interview invitation' : 'New invitation'}
+      description={candidate ? `Invite ${candidate.full_name || candidate.email} for this job.` : 'Create technical interview links for one or more candidates.'}
       action={<Link to={job ? `/jobs/${job.id}` : '/interviews'} className="button secondary"><ArrowLeft size={16} aria-hidden="true" /> {job ? 'Return to job' : 'Interview history'}</Link>} />
     <div className="invite-grid">
       <section className="panel form-panel">
@@ -118,9 +121,9 @@ export function InvitePage({ job }: { job?: Job } = {}) {
               {errors.job_description && <small id="description-error" className="field-error">{errors.job_description.message}</small>}
             </div>
             <div className="field"><label htmlFor="candidate-emails">Candidate emails</label>
-              <textarea id="candidate-emails" rows={3} {...register('emails')} aria-invalid={Boolean(errors.emails)}
+              <textarea id="candidate-emails" rows={3} readOnly={Boolean(candidate)} {...register('emails')} aria-invalid={Boolean(errors.emails)}
                 aria-describedby={errors.emails ? 'candidate-error candidate-help' : 'candidate-help'} />
-              <small id="candidate-help" className="muted">Separate addresses with commas or new lines.</small>
+              <small id="candidate-help" className="muted">{candidate ? 'Uses the email from the selected candidate profile.' : 'Separate addresses with commas or new lines.'}</small>
               {errors.emails && <small id="candidate-error" className="field-error">{errors.emails.message}</small>}
             </div>
             <button className="button primary" type="submit"><MailPlus size={17} aria-hidden="true" />

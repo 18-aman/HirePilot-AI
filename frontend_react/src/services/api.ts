@@ -3,6 +3,9 @@ import { sessions, token } from '../types/contracts'
 import type { Credentials, InviteRequest } from '../types/contracts'
 import { job, jobPage, jobStats } from '../features/jobs'
 import type { JobFields, JobStatus } from '../features/jobs'
+import { application, candidate, candidatePage } from '../features/candidates'
+import type { Decision, ProfileFields } from '../features/candidates'
+import { z } from 'zod'
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -73,8 +76,24 @@ export const recruiterApi = (token: string, expired: () => void) => ({
     request(jobPath(id), job, { token, expired, body, method: 'PUT' }),
   changeJobStatus: (id: string, status: JobStatus, version: number) =>
     request(jobPath(id) + '/status', job, { token, expired, body: { status, version } }),
-  inviteForJob: (id: string, candidate_emails: string[], idempotencyKey: string) =>
-    request(jobPath(id) + '/invitations', sessions, { token, expired, body: { candidate_emails }, idempotencyKey }),
+  inviteForJob: (id: string, body: { candidate_emails: string[] } | { candidate_id: string; repeat: boolean }, idempotencyKey: string) =>
+    request(jobPath(id) + '/invitations', sessions, { token, expired, body, idempotencyKey }),
+  candidates: (query: URLSearchParams, signal?: AbortSignal) =>
+    request('/recruiter/candidates?' + query, candidatePage, { token, expired, signal }),
+  candidate: (id: string, signal?: AbortSignal) => request(candidatePath(id), candidate, { token, expired, signal }),
+  createCandidate: (body: ProfileFields) => request('/recruiter/candidates', candidate, { token, expired, body }),
+  editCandidate: (id: string, body: ProfileFields & { version: number }) =>
+    request(candidatePath(id), candidate, { token, expired, body, method: 'PUT' }),
+  archiveCandidate: (id: string, version: number) =>
+    request(candidatePath(id) + '/archive', candidate, { token, expired, body: { version } }),
+  applications: (id: string, signal?: AbortSignal) =>
+    request(candidatePath(id) + '/applications', z.array(application), { token, expired, signal }),
+  linkApplication: (id: string, job_id: string, source: string) =>
+    request(candidatePath(id) + '/applications', application, { token, expired, body: { job_id, source } }),
+  setDecision: (id: string, applicationId: string, status: Decision, version: number) =>
+    request(candidatePath(id) + '/applications/' + encodeURIComponent(applicationId) + '/status', application,
+      { token, expired, body: { status, version } }),
 })
 
 function jobPath(id: string) { return '/recruiter/jobs/' + encodeURIComponent(id) }
+function candidatePath(id: string) { return '/recruiter/candidates/' + encodeURIComponent(id) }

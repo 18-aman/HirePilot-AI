@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 from datetime import timedelta
+from types import SimpleNamespace
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -11,6 +12,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 from ..models import CandidateSession
 from .job_records import job_interviews
+from .candidate_records import link_interview, prepare_interview, profile
 
 requests = Table(
     "invitation_requests", MetaData(),
@@ -41,7 +43,7 @@ def normalized_batch(request, job=None):
     emails = list(dict.fromkeys(email.strip().casefold() for email in request.candidate_emails if email.strip()))
     if not role or len(role) > 250 or not description or len(description) > 50_000:
         raise HTTPException(422, "Provide a role and job description within the size limits.")
-    if not emails or len(emails) > 100 or any(len(email) > 254 or not EMAIL.fullmatch(email) for email in emails):
+    if not emails or len(emails) > 100 or any('\0' in email or len(email) > 254 or not EMAIL.fullmatch(email) for email in emails):
         raise HTTPException(422, "Provide between 1 and 100 valid candidate email addresses.")
     identity = ['job', str(job['id']), sorted(emails)] if job else [role, description, sorted(emails)]
     fingerprint = hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode()).hexdigest()
@@ -69,11 +71,24 @@ def create_invitations(db, owner, request, idempotency_key=None, *, job_id=None)
     # invitation rows and durable delivery jobs. Provider I/O is outside it.
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:owner, 803))"), {"owner": owner})
     job = None
+    selected = None
+    repeat = False
     if job_id is not None:
         from .jobs import owned_job
 
         job = owned_job(db, owner, job_id, lock=True)
+        repeat = request.repeat
+        if request.candidate_id is not None:
+            if request.candidate_emails:
+                raise HTTPException(422, 'Select a candidate or provide email addresses.')
+            selected = profile(db, owner, request.candidate_id, lock=True)
+            request = SimpleNamespace(candidate_emails=[selected['email']])
+        if repeat and (selected is None or not key):
+            raise HTTPException(422, 'A repeat interview requires a selected candidate and an idempotency key.')
     role, description, emails, fingerprint = normalized_batch(request, job)
+    if selected:
+        identity = ['job-candidate', str(job_id), str(selected['id']), repeat]
+        fingerprint = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
     now = db.scalar(select(func.clock_timestamp()))
     db.execute(delete(requests).where(requests.c.recruiter_id == owner, requests.c.expires_at <= now))
     receipt = db.execute(select(requests).where(requests.c.recruiter_id == owner,
@@ -83,7 +98,7 @@ def create_invitations(db, owner, request, idempotency_key=None, *, job_id=None)
     explicit_replay = receipt is not None
     if job and job['status'] != 'active' and not explicit_replay:
         raise HTTPException(409, 'Only active jobs can issue invitations.')
-    if not receipt:
+    if not receipt and not repeat:
         receipt = db.execute(
             select(requests).where(requests.c.recruiter_id == owner, requests.c.fingerprint == fingerprint,
                                    requests.c.batch_created_at > now - DUPLICATE_WINDOW)
@@ -97,6 +112,8 @@ def create_invitations(db, owner, request, idempotency_key=None, *, job_id=None)
             raise HTTPException(409, "Some sessions from this invitation batch are no longer available.")
         rows = [indexed[ident] for ident in receipt["session_ids"]]
     else:
+        applications = {email: prepare_interview(db, owner, job_id, email, selected, repeat=repeat)
+                        for email in sorted(emails)} if job else {}
         rows = [CandidateSession(session_id=str(uuid4()), recruiter_id=owner, role_name=role,
                                  job_description=description, email=email, status="PENDING",
                                  trust_score=100.0, proctor_flags=[]) for email in emails]
@@ -108,6 +125,8 @@ def create_invitations(db, owner, request, idempotency_key=None, *, job_id=None)
                 {'session_id': row.session_id, 'job_id': job_id, 'recruiter_id': owner,
                  'job_version': job['version'], 'configuration': config} for row in rows
             ])
+            for row in rows:
+                link_interview(db, owner, job_id, applications[row.email], row.session_id)
         db.execute(insert(outbox), [{"session_id": row.session_id} for row in rows])
     if not explicit_replay and (key or not receipt):
         db.execute(insert(requests).values(

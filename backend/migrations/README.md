@@ -8,6 +8,8 @@ The FastAPI lifespan runs versioned migrations before serving requests. A Postgr
 
 `0004_recruiter_jobs.sql` adds recruiter-owned jobs and immutable invitation configuration snapshots. Unlinked candidate sessions remain valid and historical records need no backfill. Leave the new tables in place when rolling back the application to preserve job ownership, links, and interview settings.
 
+`0005_candidate_applications.sql` adds recruiter-owned candidate profiles, applications, session links, and a timestamped status ledger. Old invitations and reports remain accessible through the existing interview history. There is no inferred identity backfill.
+
 ## Rollback
 
 If migration fails, PostgreSQL rolls back the transaction and no applied version is recorded. Investigate the failure before resuming startup.

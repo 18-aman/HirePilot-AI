@@ -119,7 +119,7 @@ def serve():
     main.groq_client.chat.completions.create = disabled
     main.stt_engine.groq_client.audio.transcriptions.create = disabled
     main.tts_engine.generate_audio = disabled
-    uvicorn.run(main.app, host="127.0.0.1", port=8000)
+    uvicorn.run(main.app, host="127.0.0.1", port=8000, access_log=False)
 
 
 def main():

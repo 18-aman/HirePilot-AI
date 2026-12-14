@@ -310,7 +310,8 @@ test('recruiter manages a job and completes a snapshot-backed interview with off
   await page.goto(detail)
   const completed = page.getByText('Completed', { exact: true }).locator('..')
   await expect(completed.locator('dd')).toHaveText('1')
-  const jobScreenshots = resolve(root, 'docs', 'phase9a-screenshots')
+  const jobScreenshots = process.env.HIREPILOT_JOB_FIXTURE_SCREENSHOTS
+    ? resolve(process.env.HIREPILOT_JOB_FIXTURE_SCREENSHOTS) : resolve(root, 'docs', 'phase9a-screenshots')
   await mkdir(jobScreenshots, { recursive: true })
   await page.screenshot({ path: resolve(jobScreenshots, 'job-detail.png'), fullPage: true, animations: 'disabled' })
   await page.getByRole('link', { name: 'All jobs' }).click()
@@ -327,4 +328,64 @@ test('recruiter manages a job and completes a snapshot-backed interview with off
   await expect(page.getByText('Archived', { exact: true })).toBeVisible()
   await candidate.close()
   await page.close()
+})
+
+test('candidate profile links a job, completes a mocked interview, and opens its report', async ({ browser, request }) => {
+  await stop()
+  await start()
+  const email = 'profiles-recruiter@example.test'
+  const credentials = { email, password: randomUUID() }
+  expect((await request.post(api + '/auth/register', { data: credentials })).status()).toBe(200)
+  const login = await request.post(api + '/auth/login', { data: credentials })
+  expect(login.status()).toBe(200)
+  const token = (await login.json()).access_token
+  const headers = { Authorization: 'Bearer ' + token }
+  const job = await request.post(api + '/recruiter/jobs', { headers, data: {
+    title: 'Synthetic QA Engineer', description: 'Validate recovery behavior.', employment_type: 'full_time',
+    work_arrangement: 'remote', competencies: ['Idempotency'], difficulty: 'intermediate', duration_minutes: 25,
+  } })
+  expect(job.status()).toBe(201)
+  const draft = await job.json()
+  expect((await request.post(api + `/recruiter/jobs/${draft.id}/status`, { headers,
+    data: { version: draft.version, status: 'active' } })).status()).toBe(200)
+
+  const recruiter = await browser.newPage({ viewport: { width: 1180, height: 850 } })
+  await recruiter.addInitScript(value => sessionStorage.setItem('hirepilot.recruiter.session', value), token)
+  await recruiter.goto('/app/candidates')
+  await recruiter.getByRole('link', { name: 'Add candidate' }).click()
+  await recruiter.getByLabel('Full name').fill('Synthetic Applicant')
+  await recruiter.getByLabel('Email', { exact: true }).fill('profiles-candidate@example.test')
+  await recruiter.getByLabel('Current role').fill('QA Analyst')
+  await recruiter.getByLabel('Technical skills').fill('Python\nService testing')
+  await recruiter.getByRole('button', { name: 'Save candidate' }).click()
+  await expect(recruiter.getByRole('heading', { name: 'Synthetic Applicant' })).toBeVisible()
+  const profileUrl = recruiter.url()
+  await recruiter.getByLabel('Job', { exact: true }).selectOption({ label: 'Synthetic QA Engineer' })
+  await recruiter.getByLabel('Application source').selectOption('referral')
+  await recruiter.getByRole('button', { name: 'Link to job' }).click()
+  await recruiter.getByRole('link', { name: 'Invite candidate', exact: true }).click()
+  const sent = recruiter.waitForResponse(response => /\/jobs\/[^/]+\/invitations$/.test(response.url()) && response.request().method() === 'POST')
+  await recruiter.getByRole('button', { name: 'Create invitations' }).click()
+  const invitation = await sent
+  expect(invitation.status()).toBe(200)
+  const [row] = await invitation.json()
+  const kickoff = await request.post(api + '/interview/start', { data: { session_id: row.session_id,
+    name: 'Synthetic Applicant', email: 'profiles-candidate@example.test', resume_text: 'Synthetic test experience.' } })
+  expect(kickoff.status()).toBe(200)
+  const candidate = await browser.newPage()
+  await candidate.goto('/app/candidate?token=' + row.session_id)
+  await expect(candidate.getByRole('heading', { name: 'Question: Idempotency?' })).toBeVisible()
+  await candidate.getByLabel('Your answer').fill('Persist an idempotency record atomically with the result.')
+  await candidate.getByRole('button', { name: 'Submit text answer' }).click()
+  await expect(candidate.getByRole('heading', { name: 'Interview ended' })).toBeVisible()
+  await candidate.close()
+  await recruiter.goto(profileUrl)
+  await expect(recruiter.getByText('Interview completed', { exact: true })).toBeVisible()
+  await expect(recruiter.getByText('Pending recruiter review')).toBeVisible()
+  await recruiter.getByLabel('Recruitment status').selectOption('under_review')
+  await recruiter.getByRole('button', { name: 'Save status' }).click()
+  await expect(recruiter.getByText('Recruitment status updated.')).toBeVisible()
+  await recruiter.getByRole('link', { name: 'View report' }).click()
+  await expect(recruiter.getByText('Persist an idempotency record atomically with the result.')).toBeVisible()
+  await recruiter.close()
 })

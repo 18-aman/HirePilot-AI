@@ -51,7 +51,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Schema verification failed.' }
 & $python dev\hirepilot.py test -q -rs
 ```
 
-The migration command runs the existing application migration runner directly, without starting FastAPI or provider workers. The ledger should list `0001_interview_states`, `0002_invitation_outbox`, `0003_phase8f_pilot`, and `0004_recruiter_jobs`. Installing the pilot tables leaves live providers offline. The test command sets the synthetic database credentials and local test ports. Append `tests/integration` to run only integration tests.
+The migration command runs the existing application migration runner directly, without starting FastAPI or provider workers. The ledger should list migrations `0001_interview_states` through `0005_candidate_applications`. Installing the pilot tables leaves live providers offline. The test command sets the synthetic database credentials and local test ports. Append `tests/integration` to run only integration tests.
 
 To test the Windows TCP login, enter the generated `HIREPILOT_DEV_PASSWORD` privately at the password prompt.
 

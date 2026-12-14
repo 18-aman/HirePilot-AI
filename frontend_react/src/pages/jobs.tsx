@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Empty, Failure, PageTitle } from '../components/ui'
 import { useAuth } from '../features/auth'
 import { arrangements, difficulties, displayLabel, employmentTypes, jobFields, jobKey, jobsKey,
@@ -9,6 +9,7 @@ import { arrangements, difficulties, displayLabel, employmentTypes, jobFields, j
 import type { Job, JobStatus } from '../features/jobs'
 import { ApiError } from '../services/api'
 import { InvitePage } from './invite'
+import { candidateKey, candidatesKey } from '../features/candidates'
 
 const pageSize = 20
 const actionNames: Record<JobStatus, string> = { draft: 'Move to draft', active: 'Activate job', closed: 'Close job', archived: 'Archive job' }
@@ -65,8 +66,35 @@ function JobResource({ children }: { children: (job: Job) => ReactNode }) {
 
 export function JobDetailPage() { return <JobResource>{job => <JobDetail job={job} />}</JobResource> }
 export function JobEditPage() { return <JobResource>{job => <JobEditor key={job.id} job={job} />}</JobResource> }
-export function JobInvitePage() { return <JobResource>{job => job.status === 'active' ? <InvitePage job={job} /> :
+export function JobInvitePage() { return <JobResource>{job => job.status === 'active' ? <JobInviteOptions job={job} /> :
   <Failure title="Invitations unavailable">Only active jobs can issue invitations. <Link to={`/jobs/${job.id}`}>Return to job</Link></Failure>}</JobResource> }
+
+function JobInviteOptions({ job }: { job: Job }) {
+  const { api } = useAuth()
+  const [query] = useSearchParams()
+  const id = query.get('candidate') ?? ''
+  const [search, setSearch] = useState('')
+  const selected = useQuery({ queryKey: candidateKey(id), enabled: Boolean(id), queryFn: ({ signal }) => api!.candidate(id, signal) })
+  const results = useQuery({ queryKey: [...candidatesKey, 'picker', search], enabled: !id && Boolean(search.trim()),
+    queryFn: ({ signal }) => api!.candidates(new URLSearchParams({ q: search, limit: '10' }), signal) })
+  if (id) {
+    if (selected.isPending) return <p role="status">Loading candidate…</p>
+    if (selected.isError || selected.data.archived) return <Failure title="Candidate unavailable"><Link to={`/jobs/${job.id}/invite`}>Choose another candidate</Link></Failure>
+    return <InvitePage key={id} job={job} candidate={selected.data} repeat={query.get('repeat') === '1'} />
+  }
+  return <>
+    <section className="panel form-panel job-section" aria-label="Select an existing candidate">
+      <div className="field"><label htmlFor="existing-candidate">Find an existing candidate</label>
+        <input id="existing-candidate" type="search" value={search} maxLength={200} onChange={event => setSearch(event.target.value)} /></div>
+      {search.trim() && (results.isPending ? <p role="status">Searching candidates…</p> : results.isError ?
+        <Failure title="Candidate search unavailable" retry={() => void results.refetch()}>{results.error.message}</Failure> :
+        results.data.items.length ? <ul className="job-list">{results.data.items.map(candidate => <li key={candidate.id}>
+          <Link to={`?candidate=${candidate.id}`}>{candidate.full_name || candidate.email}</Link>
+        </li>)}</ul> : <p>No matching candidates.</p>)}
+    </section>
+    <InvitePage job={job} />
+  </>
+}
 
 function JobDetail({ job }: { job: Job }) {
   const { api } = useAuth()
