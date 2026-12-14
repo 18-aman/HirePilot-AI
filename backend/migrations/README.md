@@ -10,6 +10,8 @@ The FastAPI lifespan runs versioned migrations before serving requests. A Postgr
 
 `0005_candidate_applications.sql` adds recruiter-owned candidate profiles, applications, session links, and a timestamped status ledger. Old invitations and reports remain accessible through the existing interview history. There is no inferred identity backfill.
 
+`0006_recruiter_review.sql` adds private recruiter notes, tags, and activity. Decision reasons and actor references are nullable extensions to the existing application status history.
+
 ## Rollback
 
 If migration fails, PostgreSQL rolls back the transaction and no applied version is recorded. Investigate the failure before resuming startup.

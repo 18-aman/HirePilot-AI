@@ -389,3 +389,63 @@ test('candidate profile links a job, completes a mocked interview, and opens its
   await expect(recruiter.getByText('Persist an idempotency record atomically with the result.')).toBeVisible()
   await recruiter.close()
 })
+
+test('recruiter notes, tags, and shortlisting persist in the real activity timeline', async ({ browser, request }) => {
+  await stop()
+  await start()
+  const registration = await request.post(api + '/auth/register', { data: { email: 'reviewer@example.test', password: randomUUID() } })
+  expect(registration.status()).toBe(200)
+  const token = (await registration.json()).access_token
+  const headers = { Authorization: 'Bearer ' + token }
+  const person = await request.post(api + '/recruiter/candidates', { headers,
+    data: { full_name: 'Synthetic Review Candidate', email: 'review-candidate@example.test' } })
+  expect(person.status()).toBe(201)
+  const { id: candidate } = await person.json()
+  const created = await request.post(api + '/recruiter/jobs', { headers, data: {
+    title: 'Synthetic Review Job', description: 'Review engineering experience.', employment_type: 'full_time',
+    work_arrangement: 'remote', competencies: ['Idempotency'], difficulty: 'intermediate', duration_minutes: 25,
+  } })
+  expect(created.status()).toBe(201)
+  const { id: job, version } = await created.json()
+  expect((await request.post(api + `/recruiter/jobs/${job}/status`, { headers, data: { status: 'active', version } })).status()).toBe(200)
+  const invitation = await request.post(api + `/recruiter/jobs/${job}/invitations`, { headers,
+    data: { candidate_id: candidate } })
+  expect(invitation.status()).toBe(200)
+  const [session] = await invitation.json()
+
+  const page = await browser.newPage()
+  await page.addInitScript(value => sessionStorage.setItem('hirepilot.recruiter.session', value), token)
+  await page.goto(`/app/candidates/${candidate}`)
+  const notes = page.getByRole('heading', { name: 'Recruiter notes' }).locator('..')
+  await notes.getByLabel('Note scope').selectOption({ label: 'Synthetic Review Job' })
+  const note = '<img src=x onerror="alert(1)"> Synthetic reviewer text'
+  await page.getByLabel('Note text').fill(note)
+  await page.getByRole('button', { name: 'Add note' }).click()
+  await expect(notes.getByText(note, { exact: true })).toBeVisible()
+  await expect(notes.locator('img')).toHaveCount(0)
+  await page.getByLabel('Tag name').fill('Portfolio reviewed')
+  await page.getByRole('button', { name: 'Create tag' }).click()
+  await page.getByRole('button', { name: 'Assign Portfolio reviewed' }).click()
+  await expect(page.getByRole('button', { name: 'Remove Portfolio reviewed' })).toBeVisible()
+  await page.getByLabel('Recruitment status').selectOption('under_review')
+  await page.getByRole('button', { name: 'Save status' }).click()
+  await expect(page.getByText('Recruitment status updated.')).toBeVisible()
+  await page.getByLabel('Recruitment status').selectOption('shortlisted')
+  await page.getByLabel('Decision reason').fill('Portfolio demonstrates relevant work.')
+  page.once('dialog', dialog => dialog.accept())
+  await page.getByRole('button', { name: 'Save status' }).click()
+  await expect(page.getByText('Shortlisted', { exact: true }).first()).toBeVisible()
+  await page.reload()
+  const timeline = page.getByRole('heading', { name: 'Application activity' }).locator('..')
+  for (const text of ['Shortlisted', 'Tag assigned', 'Note created', 'Invited', 'Application created', 'Candidate created']) {
+    await expect(timeline.getByText(text, { exact: true })).toBeVisible()
+  }
+  await expect(timeline.getByText('Portfolio demonstrates relevant work.')).toBeVisible()
+  const publicResponse = await request.get(api + '/session/' + session.session_id)
+  expect(publicResponse.status()).toBe(200)
+  expect(await publicResponse.text()).not.toMatch(/Synthetic reviewer text|Portfolio reviewed|Portfolio demonstrates|shortlisted/)
+  await page.goto(`/app/jobs/${job}`)
+  await page.getByLabel('Shortlisted only').check()
+  await expect(page.getByRole('link', { name: 'Synthetic Review Candidate' })).toBeVisible()
+  await page.close()
+})

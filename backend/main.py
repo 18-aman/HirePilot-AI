@@ -316,8 +316,10 @@ def keep_alive(db: Session = Depends(get_db)):
 # This MUST be at the end of the file so it doesn't swallow API routes.
 from .services.jobs import router as jobs_router
 from .services.candidates import router as candidates_router
+from .services.review import router as review_router
 
 app.include_router(jobs_router)
 app.include_router(candidates_router)
+app.include_router(review_router)
 os.makedirs("frontend_html", exist_ok=True)
 app.mount("/", StaticFiles(directory="frontend_html", html=True), name="frontend")

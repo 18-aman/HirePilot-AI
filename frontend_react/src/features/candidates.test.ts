@@ -7,7 +7,7 @@ it('checks profile fields and keeps recruitment transitions separate from interv
   expect(profileFields.safeParse(profile).success).toBe(true)
   expect(profileFields.safeParse({ ...profile, technical_skills: ['Python', 'python'] }).success).toBe(false)
   expect(transitions.new).not.toContain('shortlisted')
-  expect(transitions.rejected).toEqual([])
+  expect(transitions.rejected).toEqual(['under_review'])
   const reference = application.shape.interviews.element.shape.reference
   expect(reference.safeParse('synthetic-token').success).toBe(false)
   expect(reference.safeParse('a'.repeat(64)).success).toBe(true)

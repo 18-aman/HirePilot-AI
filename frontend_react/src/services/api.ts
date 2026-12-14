@@ -6,6 +6,8 @@ import type { JobFields, JobStatus } from '../features/jobs'
 import { application, candidate, candidatePage } from '../features/candidates'
 import type { Decision, ProfileFields } from '../features/candidates'
 import { z } from 'zod'
+import { activity, jobReview, note, tag } from '../features/review'
+import type { Tag } from '../features/review'
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -90,9 +92,28 @@ export const recruiterApi = (token: string, expired: () => void) => ({
     request(candidatePath(id) + '/applications', z.array(application), { token, expired, signal }),
   linkApplication: (id: string, job_id: string, source: string) =>
     request(candidatePath(id) + '/applications', application, { token, expired, body: { job_id, source } }),
-  setDecision: (id: string, applicationId: string, status: Decision, version: number) =>
+  setDecision: (id: string, applicationId: string, status: Decision, version: number, reason?: string) =>
     request(candidatePath(id) + '/applications/' + encodeURIComponent(applicationId) + '/status', application,
-      { token, expired, body: { status, version } }),
+      { token, expired, body: { status, version, reason } }),
+  notes: (id: string, signal?: AbortSignal) => request(candidatePath(id) + '/notes', z.array(note), { token, expired, signal }),
+  addNote: (id: string, body: string, application_id: string | null) =>
+    request(candidatePath(id) + '/notes', note, { token, expired, body: { body, application_id } }),
+  editNote: (id: string, noteId: string, body: string, version: number) =>
+    request(candidatePath(id) + '/notes/' + noteId, note, { token, expired, body: { body, version }, method: 'PUT' }),
+  archiveNote: (id: string, noteId: string, version: number) =>
+    request(candidatePath(id) + '/notes/' + noteId + '/archive', note, { token, expired, body: { version } }),
+  tags: (signal?: AbortSignal) => request('/recruiter/tags', z.array(tag), { token, expired, signal }),
+  assignedTags: (id: string, signal?: AbortSignal) => request(candidatePath(id) + '/tags', z.array(z.uuid()), { token, expired, signal }),
+  addTag: (name: string, color: Tag['color']) => request('/recruiter/tags', tag, { token, expired, body: { name, color } }),
+  editTag: (id: string, name: string, color: Tag['color'], version: number) =>
+    request('/recruiter/tags/' + id, tag, { token, expired, method: 'PUT', body: { name, color, version } }),
+  archiveTag: (id: string, version: number) => request('/recruiter/tags/' + id + '/archive', tag, { token, expired, body: { version } }),
+  assignTag: (id: string, tagId: string, assigned: boolean) => request(candidatePath(id) + '/tags/' + tagId,
+    z.object({ assigned: z.boolean() }), { token, expired, method: 'PUT', body: { assigned } }),
+  activity: (id: string, offset: number, signal?: AbortSignal) =>
+    request(candidatePath(id) + '/activity?limit=20&offset=' + offset, activity, { token, expired, signal }),
+  jobReview: (id: string, shortlisted: boolean, offset: number, signal?: AbortSignal) =>
+    request(jobPath(id) + `/review?shortlisted=${shortlisted}&offset=${offset}`, jobReview, { token, expired, signal }),
 })
 
 function jobPath(id: string) { return '/recruiter/jobs/' + encodeURIComponent(id) }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Empty, Failure, PageTitle } from '../components/ui'
@@ -8,6 +8,7 @@ import { candidateKey, candidatesKey, profileFields, sources, transitions } from
 import type { Application, Candidate, Decision } from '../features/candidates'
 import { displayLabel, splitLabels } from '../features/jobs'
 import { formatDate, statusLabel } from '../features/sessions'
+import { CandidateReview, reviewKey, tagsKey } from './recruiter-review'
 
 const pageSize = 20
 const label = (candidate: { full_name: string; email: string }) => candidate.full_name || candidate.email
@@ -18,8 +19,10 @@ export function CandidatesPage() {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('active')
   const [offset, setOffset] = useState(0)
-  const query = useQuery({ queryKey: [...candidatesKey, 'list', search, status, offset], queryFn: ({ signal }) =>
-    api!.candidates(new URLSearchParams({ q: search, status, limit: String(pageSize), offset: String(offset) }), signal) })
+  const [tag, setTag] = useState('')
+  const tagQuery = useQuery({ queryKey: tagsKey, queryFn: ({ signal }) => api!.tags(signal) })
+  const query = useQuery({ queryKey: [...candidatesKey, 'list', search, status, tag, offset], queryFn: ({ signal }) =>
+    api!.candidates(new URLSearchParams({ q: search, status, ...(tag ? { tag_id: tag } : {}), limit: String(pageSize), offset: String(offset) }), signal) })
   return <>
     <PageTitle eyebrow="Recruitment" title="Candidates" description="Manage candidate profiles, applications, and interviews."
       action={<Link className="button primary" to="/candidates/new">Add candidate</Link>} />
@@ -30,14 +33,18 @@ export function CandidatesPage() {
         <div className="field"><label htmlFor="candidate-filter">Profile status</label><select id="candidate-filter" value={status}
           onChange={event => { setStatus(event.target.value); setOffset(0) }}><option value="active">Active</option>
           <option value="archived">Archived</option><option value="all">All profiles</option></select></div>
+        <div className="field"><label htmlFor="candidate-tag-filter">Filter by tag</label><select id="candidate-tag-filter" value={tag}
+          onChange={event => { setTag(event.target.value); setOffset(0) }}><option value="">All tags</option>
+          {tagQuery.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
       </div>
+      {tagQuery.isError && <Failure title="Could not load tag filters" retry={() => void tagQuery.refetch()}>{tagQuery.error.message}</Failure>}
       {query.isPending ? <p role="status">Loading candidates…</p> : query.isError ?
         <Failure title="Could not load candidates" retry={() => void query.refetch()}>{query.error.message}</Failure> : <>
           {query.data.items.length ? <ul className="job-list">{query.data.items.map(candidate => <li key={candidate.id}>
             <div><Link className="job-link" to={path(candidate.id)}>{label(candidate)}</Link>
               {candidate.current_role && <p className="muted">{candidate.current_role}</p>}</div>
             <span className="job-status">{candidate.archived ? 'Archived' : 'Active'}</span>
-          </li>)}</ul> : <Empty title={search || status !== 'active' ? 'No matching candidates' : 'No candidates yet'} />}
+          </li>)}</ul> : <Empty title={search || tag || status !== 'active' ? 'No matching candidates' : 'No candidates yet'} />}
           {(offset > 0 || query.data.total > pageSize) && <div className="job-actions" aria-label="Candidate results pagination">
             <button className="button secondary" disabled={!offset} onClick={() => setOffset(offset - pageSize)}>Previous</button>
             <button className="button secondary" disabled={offset + pageSize >= query.data.total} onClick={() => setOffset(offset + pageSize)}>Next</button>
@@ -136,6 +143,7 @@ function CandidateProfile({ candidate }: { candidate: Candidate }) {
         query.data.length ? query.data.map(item => <ApplicationCard key={item.id} candidate={candidate} item={item} refresh={() => void query.refetch()} />)
           : <Empty title="No applications yet" />}
     </section>
+    <CandidateReview candidate={candidate} applications={query.data ?? []} />
   </>
 }
 
@@ -165,28 +173,40 @@ function Associate({ candidateId, onLinked }: { candidateId: string; onLinked: (
 
 function ApplicationCard({ candidate, item, refresh }: { candidate: Candidate; item: Application; refresh: () => void }) {
   const { api } = useAuth()
+  const cache = useQueryClient()
+  const { hash } = useLocation()
+  const anchor = useRef<HTMLElement>(null)
+  const sectionId = `application-${item.id}`
+  useEffect(() => { if (hash === `#${sectionId}`) anchor.current?.focus() }, [hash, sectionId])
   const [decision, setDecision] = useState<Decision | ''>('')
+  const [reason, setReason] = useState('')
   const [notice, setNotice] = useState('')
-  const save = useMutation({ mutationFn: (status: Decision) => api!.setDecision(candidate.id, item.id, status, item.version),
-    onSuccess: () => { setDecision(''); setNotice('Recruitment status updated.'); refresh() } })
+  const save = useMutation({ mutationFn: (status: Decision) => api!.setDecision(candidate.id, item.id, status, item.version, reason.trim()),
+    onSuccess: () => { setDecision(''); setReason(''); setNotice('Recruitment status updated.'); refresh()
+      void cache.invalidateQueries({ queryKey: reviewKey(candidate.id) }); void cache.invalidateQueries({ queryKey: ['job-review', item.job_id] }) } })
   const stage = item.decision ?? 'new'
   const options = transitions[stage]
   const finished = item.interviews.some(interview => ['COMPLETED', 'INCOMPLETE'].includes(interview.status))
   const canInvite = !candidate.archived && !['withdrawn', 'rejected'].includes(stage) && item.job_status === 'active'
     && !item.interviews.some(interview => interview.status === 'IN_PROGRESS' ||
       (interview.status === 'PENDING' && Date.parse(interview.created_at) + 86_400_000 > Date.now()))
-  return <article className="job-section">
+  return <article className="job-section" id={sectionId} ref={anchor} tabIndex={-1}>
     <h3><Link to={`/jobs/${item.job_id}`}>{item.title}</Link></h3>
     <p className="muted">{displayLabel(item.source)} · {formatDate(item.applied_at)}</p>
     <dl className="job-fields job-section"><div><dt>Interview progress</dt><dd>{item.progress === 'new' ? 'New application' : displayLabel(item.progress)}</dd></div>
       <div><dt>Recruitment decision</dt><dd>{item.decision ? displayLabel(item.decision) : 'Pending recruiter review'}</dd></div></dl>
     {canInvite && <Link className="button secondary" to={`/jobs/${item.job_id}/invite?candidate=${candidate.id}${finished ? '&repeat=1' : ''}`}>
       {finished ? 'Invite for repeat interview' : 'Invite candidate'}</Link>}
-    {!candidate.archived && options.length > 0 && <form className="job-actions" onSubmit={event => { event.preventDefault(); if (decision) save.mutate(decision) }}>
+    {!candidate.archived && options.length > 0 && <form className="job-actions" onSubmit={event => {
+      event.preventDefault()
+      if (decision && ((decision === 'under_review' && stage !== 'rejected') || window.confirm('Confirm this recruitment decision?'))) save.mutate(decision)
+    }}>
       <div className="field"><label htmlFor={`decision-${item.id}`}>Recruitment status</label><select id={`decision-${item.id}`} value={decision}
         onChange={event => setDecision(event.target.value as Decision)}><option value="">Choose status</option>
         {options.map(option => <option key={option} value={option}>{displayLabel(option)}</option>)}</select></div>
-      <button className="button secondary" disabled={!decision || save.isPending}>Save status</button>
+      <div className="field"><label htmlFor={`reason-${item.id}`}>Decision reason{stage === 'rejected' ? ' (required)' : ' (optional)'}</label>
+        <input id={`reason-${item.id}`} value={reason} maxLength={1000} required={stage === 'rejected'} onChange={event => setReason(event.target.value)} /></div>
+      <button className="button secondary" disabled={!decision || save.isPending || (stage === 'rejected' && !reason.trim())}>Save status</button>
     </form>}
     {notice && <p role="status">{notice}</p>}
     {save.isError && <Failure title="Could not update recruitment status" retry={refresh}>{save.error.message}</Failure>}
@@ -196,7 +216,8 @@ function ApplicationCard({ candidate, item, refresh }: { candidate: Candidate; i
       {['COMPLETED', 'INCOMPLETE'].includes(interview.status) && <Link to={`/interviews/${interview.reference}`}>View report</Link>}
     </li>)}</ul> : <p>No interviews yet.</p>}
     <details className="job-section"><summary>Status history</summary>
-      <ol>{item.history.map((event, index) => <li key={`${event.occurred_at}-${index}`}>{displayLabel(event.status)} · {formatDate(event.occurred_at)}</li>)}</ol>
+      <ol>{item.history.map((event, index) => <li key={`${event.occurred_at}-${index}`}>{displayLabel(event.status)} · {formatDate(event.occurred_at)}
+        {event.reason && <p className="job-description">{event.reason}</p>}</li>)}</ol>
     </details>
   </article>
 }

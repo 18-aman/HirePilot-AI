@@ -10,6 +10,7 @@ import type { Job, JobStatus } from '../features/jobs'
 import { ApiError } from '../services/api'
 import { InvitePage } from './invite'
 import { candidateKey, candidatesKey } from '../features/candidates'
+import { JobReview } from './recruiter-review'
 
 const pageSize = 20
 const actionNames: Record<JobStatus, string> = { draft: 'Move to draft', active: 'Activate job', closed: 'Close job', archived: 'Archive job' }
@@ -136,6 +137,7 @@ function JobDetail({ job }: { job: Job }) {
         <div><dt>Duration</dt><dd>{job.duration_minutes} minutes</dd></div>
       </dl>
     </section>
+    <JobReview id={job.id} />
   </>
 }
 

@@ -141,7 +141,7 @@ def test_candidate_migration_preserves_preexisting_job_interviews(database, monk
     engine = engine_for(port, schema)
     try:
         with monkeypatch.context() as patch:
-            patch.setattr(db_migrations, 'MIGRATIONS', db_migrations.MIGRATIONS[:-1])
+            patch.setattr(db_migrations, 'MIGRATIONS', db_migrations.MIGRATIONS[:4])
             db_migrations.upgrade(engine, Base.metadata)
         with engine.begin() as db:
             db.exec_driver_sql("INSERT INTO recruiters (id,email,hashed_password) VALUES ('owner','role@example.test','fixture')")

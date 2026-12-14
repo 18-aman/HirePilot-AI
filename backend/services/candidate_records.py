@@ -14,9 +14,10 @@ def profile(db, owner, candidate_id, *, lock=False):
     return row
 
 
-def history(db, application_id, kind, status):
-    db.execute(text('INSERT INTO application_status_history(application_id,kind,status) VALUES (:id,:kind,:status)'),
-               {'id': application_id, 'kind': kind, 'status': status})
+def history(db, application_id, kind, status, *, reason=None, actor=None):
+    db.execute(text('INSERT INTO application_status_history(application_id,kind,status,reason,actor_id) '
+                    'VALUES (:id,:kind,:status,:reason,:actor)'),
+               {'id': application_id, 'kind': kind, 'status': status, 'reason': reason, 'actor': actor})
 
 
 def application_for(db, owner, candidate, job_id, source):

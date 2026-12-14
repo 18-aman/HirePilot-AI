@@ -18,7 +18,7 @@ Source = Literal['direct', 'referral', 'recruiter', 'job_board', 'invitation', '
 Decision = Literal['under_review', 'shortlisted', 'rejected', 'withdrawn']
 TRANSITIONS = {None: {'under_review', 'rejected', 'withdrawn'},
                'under_review': {'shortlisted', 'rejected', 'withdrawn'},
-               'shortlisted': {'under_review', 'rejected', 'withdrawn'}, 'rejected': set(), 'withdrawn': set()}
+               'shortlisted': {'under_review', 'rejected', 'withdrawn'}, 'rejected': {'under_review'}, 'withdrawn': set()}
 
 
 class ProfileFields(BaseModel):
@@ -61,6 +61,7 @@ class Edit(ProfileFields, Versioned):
 
 class SetDecision(Versioned):
     status: Decision
+    reason: str | None = Field(default=None, max_length=1000)
 
 
 class Link(BaseModel):
@@ -107,6 +108,8 @@ class History(BaseModel):
     kind: str
     status: str
     occurred_at: datetime
+    reason: str | None = None
+    actor_id: str | None = None
 
 
 class Application(BaseModel):
@@ -148,6 +151,7 @@ def create_candidate(body: ProfileFields, db: DB, owner: Owner):
 @router.get('', response_model=CandidatePage)
 def list_candidates(db: DB, owner: Owner, q: Annotated[str, Query(max_length=200)] = '',
                     status: Literal['active', 'archived', 'all'] = 'active', job_id: UUID | None = None,
+                    tag_id: UUID | None = None,
                     limit: Annotated[int, Query(ge=1, le=50)] = 20,
                     offset: Annotated[int, Query(ge=0, le=1000000)] = 0):
     if '\0' in q:
@@ -165,6 +169,9 @@ def list_candidates(db: DB, owner: Owner, q: Annotated[str, Query(max_length=200
         owned_job(db, owner.id, job_id)
         filters.append('EXISTS (SELECT 1 FROM job_applications a WHERE a.candidate_id=c.id AND a.recruiter_id=:owner AND a.job_id=:job)')
         params['job'] = job_id
+    if tag_id:
+        filters.append('EXISTS (SELECT 1 FROM candidate_tags t WHERE t.candidate_id=c.id AND t.recruiter_id=:owner AND t.tag_id=:tag)')
+        params['tag'] = tag_id
     where = ' FROM candidate_profiles c WHERE ' + ' AND '.join(filters)
     rows = db.execute(text('SELECT c.*' + where + ' ORDER BY updated_at DESC,id LIMIT :limit OFFSET :offset'), params).mappings().all()
     return {'items': rows, 'total': db.scalar(text('SELECT count(*)' + where), params)}
@@ -266,9 +273,12 @@ def application_status(candidate_id: UUID, application_id: UUID, body: SetDecisi
     if body.status != row['decision']:
         if body.status not in TRANSITIONS[row['decision']]:
             raise HTTPException(409, 'This recruitment transition is unavailable.')
+        reason = (body.reason or '').strip()
+        if '\0' in reason or (row['decision'] == 'rejected' and not reason):
+            raise HTTPException(422, 'Provide a valid reason when reconsidering a rejection.')
         db.execute(text('UPDATE job_applications SET decision=:decision,version=version+1 WHERE id=:id'),
                    {'id': application_id, 'decision': body.status})
-        history(db, application_id, 'recruitment', body.status)
+        history(db, application_id, 'recruitment', body.status, reason=reason or None, actor=owner.id)
     response = next(item for item in applications(db, owner.id, candidate_id) if item['id'] == application_id)
     db.commit()
     return response

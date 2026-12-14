@@ -207,3 +207,7 @@ blockquote { padding: 5px 8px; margin: 4px 0; border-left: 3px solid #9da8dd; ba
 .job-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-block: .75rem; }
 .job-status { display: inline-block; background: #edf1f7; color: #344256; border-radius: 1rem; padding: .28rem .65rem; font-size: .85rem; }
 .job-status[data-status="active"] { background: #dff5e9; color: #145234; }
+.job-status[data-tag-color="blue"] { background: #e2efff; color: #174373; }
+.job-status[data-tag-color="green"] { background: #dff5e9; color: #145234; }
+.job-status[data-tag-color="purple"] { background: #eee7ff; color: #4c3382; }
+.job-status[data-tag-color="amber"] { background: #fff0d4; color: #654200; }
