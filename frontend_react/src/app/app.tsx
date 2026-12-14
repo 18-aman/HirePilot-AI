@@ -1,25 +1,64 @@
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from 'react-router'
-import { AuthProvider, useAuth } from '../features/auth'
-import { WorkspaceLayout } from '../layouts/workspace'
-import { AuthPage } from '../pages/auth'
-import { Overview } from '../pages/overview'
-import { History } from '../pages/history'
-import { InvitePage } from '../pages/invite'
-import { ReportPage } from '../pages/report'
-import { CandidatePage } from '../pages/candidate'
-import { Empty } from '../components/ui'
-import { JobDetailPage, JobEditPage, JobEditor, JobInvitePage, JobsPage } from '../pages/jobs'
-import { CandidateEditor, CandidateProfilePage, CandidatesPage } from '../pages/candidates'
-import { ComparisonPage } from '../pages/comparison'
+import { Suspense, createElement, lazy } from 'react'
+import type { ComponentType } from 'react'
+import { BrowserRouter, Link, Route, Routes } from 'react-router'
+import { RouteErrorBoundary, RouteLoading } from '../components/route-state'
 
-function Protected() {
-  return useAuth().token ? <Outlet /> : <Navigate replace to="/login" />
+function route<Props extends object>(load: () => Promise<ComponentType<Props>>) {
+  let pending: ReturnType<typeof load> | undefined
+  let loaded: ComponentType<Props> | undefined
+  const preload = () => pending ??= load().then(component => { loaded = component; return component })
+  const Deferred = lazy(async () => ({ default: await preload() }))
+  return Object.assign(function RouteComponent(props: Props) {
+    const Screen: ComponentType<Props> = loaded ?? Deferred
+    return createElement(Screen, props)
+  }, { preload })
+}
+
+const RecruiterRoutes = route(() => import('./recruiter-routes').then(module => module.RecruiterRoutes))
+const Protected = route(() => import('./recruiter-routes').then(module => module.Protected))
+const WorkspaceLayout = route(() => import('./recruiter-routes').then(module => module.WorkspaceLayout))
+const AuthPage = route(() => import('../pages/auth').then(module => module.AuthPage))
+const Overview = route(() => import('../pages/overview').then(module => module.Overview))
+const History = route(() => import('../pages/history').then(module => module.History))
+const InvitePage = route(() => import('../pages/invite').then(module => module.InvitePage))
+const ReportPage = route(() => import('../pages/report').then(module => module.ReportPage))
+const CandidatePage = route(() => import('../pages/candidate').then(module => module.CandidatePage))
+const JobsPage = route(() => import('../pages/jobs').then(module => module.JobsPage))
+const JobDetailPage = route(() => import('../pages/jobs').then(module => module.JobDetailPage))
+const JobEditor = route(() => import('../pages/jobs').then(module => module.JobEditor))
+const JobEditPage = route(() => import('../pages/jobs').then(module => module.JobEditPage))
+const JobInvitePage = route(() => import('../pages/jobs').then(module => module.JobInvitePage))
+const CandidatesPage = route(() => import('../pages/candidates').then(module => module.CandidatesPage))
+const CandidateEditor = route(() => import('../pages/candidates').then(module => module.CandidateEditor))
+const CandidateProfilePage = route(() => import('../pages/candidates').then(module => module.CandidateProfilePage))
+const ComparisonPage = route(() => import('../pages/comparison').then(module => module.ComparisonPage))
+
+// Start the matched leaf while its parent layout loads. React still owns the fallback and error state.
+export function preloadInitialRoute(pathname: string, hasRecruiterSession: boolean) {
+  const path = pathname.replace(/^\/app\/?/, '')
+  const segments = path.split('/').filter(Boolean)
+  const [section, id, action] = segments
+  if (section === 'candidate') {
+    return Promise.allSettled([CandidatePage.preload()])
+  }
+  if (!hasRecruiterSession || section === 'login' || section === 'register') {
+    return Promise.allSettled([RecruiterRoutes.preload(), Protected.preload(), AuthPage.preload()])
+  }
+  let leaf: { preload: () => Promise<unknown> } = Overview
+  if (section === 'jobs') {
+    leaf = !id ? JobsPage : id === 'new' ? JobEditor : action === 'invite' ? JobInvitePage : action === 'compare' ? ComparisonPage : action === 'edit' ? JobEditPage : JobDetailPage
+  } else if (section === 'candidates') {
+    leaf = !id ? CandidatesPage : id === 'new' ? CandidateEditor : CandidateProfilePage
+  } else if (section === 'interviews') {
+    leaf = !id ? History : id === 'new' ? InvitePage : ReportPage
+  }
+  return Promise.allSettled([RecruiterRoutes.preload(), Protected.preload(), WorkspaceLayout.preload(), leaf.preload()])
 }
 
 export function App() {
-  return <BrowserRouter basename="/app/"><Routes>
+  return <BrowserRouter basename="/app/"><RouteErrorBoundary><Suspense fallback={<RouteLoading />}><Routes>
     <Route path="/candidate" element={<CandidatePage />} />
-    <Route element={<AuthProvider><Outlet /></AuthProvider>}>
+    <Route element={<RecruiterRoutes />}>
     <Route path="/login" element={<AuthPage key="login" mode="login" />} />
     <Route path="/register" element={<AuthPage key="register" mode="register" />} />
     <Route element={<Protected />}>
@@ -38,9 +77,9 @@ export function App() {
         <Route path="candidates/new" element={<CandidateEditor />} />
         <Route path="candidates/:id" element={<CandidateProfilePage />} />
         <Route path="candidates/:id/edit" element={<CandidateProfilePage edit />} />
-        <Route path="*" element={<Empty title="Page unavailable"><Link to="/">Return to overview</Link></Empty>} />
+        <Route path="*" element={<section className="panel state"><h1>Page unavailable</h1><Link to="/">Return to overview</Link></section>} />
       </Route>
     </Route>
     </Route>
-  </Routes></BrowserRouter>
+  </Routes></Suspense></RouteErrorBoundary></BrowserRouter>
 }

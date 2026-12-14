@@ -1,6 +1,9 @@
 import { ArrowLeft, BookOpen, ClipboardCheck, ShieldAlert } from 'lucide-react'
 import { Link, useParams } from 'react-router'
-import { formatDate, useSessions } from '../features/sessions'
+import { useQuery } from '@tanstack/react-query'
+import { formatDate } from '../features/sessions'
+import { useAuth } from '../features/auth'
+import { ApiError } from '../services/api'
 import { list, normalizeTurn, rating, record, records, safeSourceUrl, scoringLabel, text } from '../features/reports'
 import { Empty, Failure, Loading, PageTitle, StatusBadge } from '../components/ui'
 
@@ -56,12 +59,17 @@ function Turn({ value, index }: { value: ReturnType<typeof normalizeTurn>; index
 }
 
 export function ReportPage() {
-  const { reference } = useParams()
-  const query = useSessions()
-  const item = query.data?.find((session) => session.reference === reference)
+  const { reference = '' } = useParams()
+  const { api } = useAuth()
+  const validReference = /^[a-f0-9]{64}$/.test(reference)
+  const query = useQuery({ queryKey: ['interview-report', reference], enabled: validReference,
+    queryFn: ({ signal }) => api!.interviewReport(reference, signal) })
+  const item = query.data
   const back = <Link to="/interviews" className="button secondary"><ArrowLeft size={16} aria-hidden="true" /> Interview history</Link>
-  if (query.isPending) return <Loading>Loading assessment report...</Loading>
-  if (query.isError) return <Failure title="Could not load assessment report" retry={() => void query.refetch()}>{query.error.message}</Failure>
+  if (validReference && query.isPending) return <Loading>Loading assessment report...</Loading>
+  if (query.isError && !(query.error instanceof ApiError && query.error.status === 404)) {
+    return <Failure title="Could not load assessment report" retry={() => void query.refetch()}>{query.error.message}</Failure>
+  }
   if (!item) return <section className="panel"><Empty title="Report unavailable">It may have been removed or you may not have access.</Empty>
     <div className="panel-footer">{back}</div></section>
   const turns = (item.transcript ?? []).map(normalizeTurn)

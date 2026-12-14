@@ -6,8 +6,8 @@ import { expiresAt } from '../features/auth'
 import type { SessionRow } from '../types/contracts'
 
 const pending: SessionRow = {
-  reference: 'report', session_id: 'secret', role_name: 'Software Engineer', email: 'candidate@example.test',
-  status: 'PENDING', created_at: '2026-01-01T00:00:00Z', trust_score: 100, proctor_flags: [],
+  reference: 'report', role_name: 'Software Engineer', email: 'candidate@example.test',
+  status: 'PENDING', created_at: '2026-01-01T00:00:00Z',
 }
 
 describe('recruiter data', () => {

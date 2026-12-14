@@ -1,5 +1,5 @@
 import type { ZodType } from 'zod'
-import { sessions, token } from '../types/contracts'
+import { interviewReport, interviewSummary, sessions, token } from '../types/contracts'
 import type { Credentials, InviteRequest } from '../types/contracts'
 import { job, jobPage, jobStats } from '../features/jobs'
 import type { JobFields, JobStatus } from '../features/jobs'
@@ -79,7 +79,9 @@ export const recruiterApi = (token: string, expired: () => void) => ({
       attempts, { token, expired, signal }),
   compare: (job: string, selections: Selection[]) =>
     request(jobPath(job) + '/comparison', comparison, { token, expired, body: { selections } }),
-  sessions: (signal?: AbortSignal) => request('/recruiter/sessions', sessions, { token, expired, signal }),
+  interviewSummaries: (signal?: AbortSignal) => request('/recruiter/interviews/summaries', z.array(interviewSummary), { token, expired, signal }),
+  interviewReport: (reference: string, signal?: AbortSignal) =>
+    request('/recruiter/interviews/reports/' + encodeURIComponent(reference), interviewReport, { token, expired, signal }),
   invite: (body: InviteRequest, idempotencyKey: string) =>
     request('/recruiter/sessions', sessions, { token, expired, body, idempotencyKey }),
   jobs: (query: URLSearchParams, signal?: AbortSignal) =>

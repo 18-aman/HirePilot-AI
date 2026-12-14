@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { createHash } from 'node:crypto'
 
 const storedKey = 'hirepilot.recruiter.session'
 const token = () => 'mock.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 300 })).toString('base64url') + '.signature'
@@ -20,9 +21,17 @@ const sessions = [
     transcript: [{ question: 'What is a generator?', answer: 'A lazy iterator.' }] },
 ]
 async function mockSessions(page: Page) {
-  await page.route('**/api/recruiter/sessions', async (route) => {
+  const summaries = sessions.map(({ session_id, transcript: _, trust_score: __, proctor_flags: ___, ...item }) =>
+    ({ ...item, reference: createHash('sha256').update(session_id).digest('hex') }))
+  await page.route('**/api/recruiter/interviews/summaries', async (route) => {
     expect(route.request().headers().authorization?.startsWith('Bearer ')).toBeTruthy()
-    await route.fulfill({ json: sessions })
+    await route.fulfill({ json: summaries })
+  })
+  await page.route('**/api/recruiter/interviews/reports/*', async route => {
+    const index = summaries.findIndex(item => route.request().url().endsWith(item.reference))
+    if (index < 0) await route.fulfill({ status: 404, json: { detail: 'Report unavailable.' } })
+    else await route.fulfill({ json: { ...summaries[index], transcript: sessions[index].transcript,
+      trust_score: sessions[index].trust_score, proctor_flags: sessions[index].proctor_flags } })
   })
 }
 async function signInStorage(page: Page) {
@@ -60,7 +69,7 @@ test('registration and provider authorization expiry', async ({ page }) => {
     expect(route.request().postDataJSON().email).toBe('new@example.test')
     await route.fulfill({ json: { access_token: token(), token_type: 'bearer' } })
   })
-  await page.route('**/api/recruiter/sessions', (route) => route.fulfill({ status: 401, json: { detail: 'Expired' } }))
+  await page.route('**/api/recruiter/interviews/summaries', (route) => route.fulfill({ status: 401, json: { detail: 'Expired' } }))
   await page.goto('/app/login')
   await page.getByRole('link', { name: 'Create an account' }).click()
   await page.getByLabel('Work email').fill('new@example.test')
@@ -144,7 +153,7 @@ test('history finds historical and current reports with scores, evidence and ver
 test('shows loading, denied access and successful retry of history', async ({ page }) => {
   await signInStorage(page)
   let allow = false
-  await page.route('**/api/recruiter/sessions', async (route) => {
+  await page.route('**/api/recruiter/interviews/summaries', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 200))
     await route.fulfill(allow ? { json: [] } : { status: 403, json: { detail: 'Forbidden' } })
   })

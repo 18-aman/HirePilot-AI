@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from './auth'
-import type { Session, SessionRow } from '../types/contracts'
+import type { SessionRow } from '../types/contracts'
 
 const STATUS: Record<string, string> = {
   PENDING: 'Pending', IN_PROGRESS: 'In progress', COMPLETED: 'Completed', INCOMPLETE: 'Incomplete',
@@ -15,21 +15,13 @@ export function useSessions() {
     queryKey: sessionKey,
     queryFn: async ({ signal }) => {
       if (!api) throw new Error('Sign in to view interview sessions.')
-      const sessions = await api.sessions(signal)
-      return Promise.all(sessions.map(async (item): Promise<SessionRow> => ({
-        ...item, reference: await reportReference(item.session_id),
-      })))
+      return api.interviewSummaries(signal)
     },
     enabled: Boolean(api),
   })
 }
 
-export async function reportReference(id: string) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id))
-  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('')
-}
-
-export function summarize(items: Session[]) {
+export function summarize(items: Pick<SessionRow, 'status'>[]) {
   const counts = new Map<string, number>()
   for (const session of items) counts.set(session.status, (counts.get(session.status) ?? 0) + 1)
   return {
@@ -57,5 +49,5 @@ export function formatDate(value: string) {
   return Number.isFinite(ms) ? dateTime.format(ms) : 'Unavailable'
 }
 
-export const recentFirst = <T extends Session>(items: T[]) =>
+export const recentFirst = <T extends Pick<SessionRow, 'created_at'>>(items: T[]) =>
   [...items].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))

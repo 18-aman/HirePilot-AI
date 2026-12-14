@@ -29,10 +29,10 @@ export const Failure = ({ title, children, retry }: { title: string; children?: 
 )
 
 export function PageTitle({ eyebrow, title, description, action }: {
-  eyebrow: string; title: string; description: string; action?: ReactNode
+  eyebrow?: string; title: string; description?: string; action?: ReactNode
 }) {
   return <div className="page-intro">
-    <div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>
+    <div>{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1>{description && <p>{description}</p>}</div>
     {action}
   </div>
 }

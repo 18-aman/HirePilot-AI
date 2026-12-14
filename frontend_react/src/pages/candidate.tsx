@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { ConfirmDialog } from '../components/confirm-dialog'
 import { useSearchParams } from 'react-router'
 import { candidateApi, CandidateError, deadlineFromServer } from '../features/candidate-api'
 import type { Answer, Invitation, Lifecycle, Question } from '../features/candidate-api'
@@ -126,7 +127,7 @@ function CandidateSession({ token }: { token: string }) {
   const isActive = view.phase === 'active'
   const turnID = isActive ? view.turn.turn_id : undefined
   useEffect(() => {
-    if (turnID && previousTurn.current && previousTurn.current !== turnID) questionHeading.current?.focus()
+    if (turnID && previousTurn.current !== turnID) questionHeading.current?.focus()
     previousTurn.current = turnID
     if (view.phase === 'closed') terminalHeading.current?.focus()
   }, [turnID, view.phase])
@@ -224,7 +225,6 @@ function CandidateSession({ token }: { token: string }) {
       {turn.audio_url && <QuestionAudio key={`audio:${turn.turn_id}`} api={api} turn={turn} />}
       {turn.pending_submission && <p role="status">An answer is waiting to finish. Recover it to continue.</p>}
       {uncertain && !turn.pending_submission && <p role="status">The last submission could not be confirmed. Check its status before retrying.</p>}
-      {operation && <p role="status">Checking with the interview service…</p>}
       <CandidateAnswerForm key={`answer:${turn.turn_id}`} disabled={busy || turn.pending_submission || uncertain || remaining === 0}
         onAnswer={(answer) => void execute('submitting', () => send(turn.turn_id, answer))} />
       <div className="candidate-actions">
@@ -268,10 +268,13 @@ function CandidateSession({ token }: { token: string }) {
     </>
   }
 
-  return <section className="candidate-panel" aria-busy={Boolean(operation)}>
+  const operationText = operation === 'starting' ? 'Preparing your interview…' : operation === 'submitting' ? 'Saving and processing your answer…'
+    : operation === 'recovering' ? 'Checking your saved answers…' : operation === 'ending' ? 'Confirming the interview status…' : 'Checking your invitation…'
+  return <><div className="candidate-operation" role="status" aria-atomic="true">{operation && operationText}</div>
+  <section className="candidate-panel">
     {error && <p className="candidate-error" role="alert">{error}</p>}
     {panel}
-  </section>
+  </section></>
 }
 
 type Profile = { name: string; email: string; proctor_consent: boolean }
@@ -297,6 +300,7 @@ function Preflight({ invitation, busy, onStart }: {
   return <>
     <h1>{invitation.role_name ? `Interview for ${invitation.role_name}` : 'Prepare for your interview'}</h1>
     <p>Your interview timer starts after setup succeeds. You can answer by typing or using your microphone.</p>
+    <p className="muted">Your browser only asks for microphone access when you choose to record. You can complete the interview using text.</p>
     <p>If you need an accommodation or have trouble with your link, contact your recruiter before starting.</p>
     <form onSubmit={submit} className="candidate-form">
       <fieldset disabled={busy}>
@@ -343,9 +347,9 @@ function CandidateAnswerForm({ disabled, onAnswer }: { disabled: boolean; onAnsw
 function EndInterview({ busy, onEnd }: { busy: boolean; onEnd: () => void }) {
   const [confirm, setConfirm] = useState(false)
   return <div className="candidate-end">
-    {confirm && <p>Ending the interview closes this link. Any unsent answer will be lost.</p>}
-    <button className="button secondary" type="button" disabled={busy}
-      onClick={confirm ? onEnd : () => setConfirm(true)}>{confirm ? 'Confirm end interview' : 'End interview'}</button>
-    {confirm && <button className="button secondary" type="button" disabled={busy} onClick={() => setConfirm(false)}>Continue interview</button>}
+    <button className="button secondary" type="button" disabled={busy} onClick={() => setConfirm(true)}>End interview</button>
+    {confirm && <ConfirmDialog title="End this interview?" description="Ending the interview closes this link. Any unsent answer will be lost."
+      confirmLabel="Confirm end interview" cancelLabel="Continue interview" onCancel={() => setConfirm(false)}
+      onConfirm={() => { setConfirm(false); onEnd() }} />}
   </div>
 }

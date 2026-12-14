@@ -9,6 +9,7 @@ import type { Application, Candidate, Decision } from '../features/candidates'
 import { displayLabel, splitLabels } from '../features/jobs'
 import { formatDate, statusLabel } from '../features/sessions'
 import { CandidateReview, reviewKey, tagsKey } from './recruiter-review'
+import { ConfirmDialog } from '../components/confirm-dialog'
 
 const pageSize = 20
 const label = (candidate: { full_name: string; email: string }) => candidate.full_name || candidate.email
@@ -114,6 +115,7 @@ function CandidateProfile({ candidate }: { candidate: Candidate }) {
   const cache = useQueryClient()
   const location = useLocation()
   const [notice, setNotice] = useState(location.state?.candidateSaved ? 'Candidate saved.' : '')
+  const [confirmArchive, setConfirmArchive] = useState(false)
   const key = [...candidateKey(candidate.id), 'applications']
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => api!.applications(candidate.id, signal) })
   const archive = useMutation({ mutationFn: () => api!.archiveCandidate(candidate.id, candidate.version), onSuccess: value => {
@@ -134,7 +136,9 @@ function CandidateProfile({ candidate }: { candidate: Candidate }) {
         {candidate.education && <div><dt>Education</dt><dd className="job-description">{candidate.education}</dd></div>}
         {candidate.technical_skills.length > 0 && <div><dt>Technical skills</dt><dd>{candidate.technical_skills.join(', ')}</dd></div>}</dl>
       {candidate.archived ? <span className="job-status">Archived</span> : <button className="button secondary" disabled={archive.isPending}
-        onClick={() => { if (window.confirm('Archive this candidate and keep their application history?')) archive.mutate() }}>Archive candidate</button>}
+        onClick={() => setConfirmArchive(true)}>Archive candidate</button>}
+      {confirmArchive && <ConfirmDialog title="Archive this candidate?" description="Their profile becomes read-only and their application history remains available."
+        confirmLabel="Confirm archive" onCancel={() => setConfirmArchive(false)} onConfirm={() => { setConfirmArchive(false); archive.mutate() }} />}
     </section>
     <section className="panel form-panel job-section"><h2>Applications and interviews</h2>
       {!candidate.archived && <Associate candidateId={candidate.id} onLinked={() => { setNotice('Application linked.'); void query.refetch() }} />}
@@ -179,6 +183,7 @@ function ApplicationCard({ candidate, item, refresh }: { candidate: Candidate; i
   const sectionId = `application-${item.id}`
   useEffect(() => { if (hash === `#${sectionId}`) anchor.current?.focus() }, [hash, sectionId])
   const [decision, setDecision] = useState<Decision | ''>('')
+  const [confirmation, confirmDecision] = useState<Decision | null>(null)
   const [reason, setReason] = useState('')
   const [notice, setNotice] = useState('')
   const save = useMutation({ mutationFn: (status: Decision) => api!.setDecision(candidate.id, item.id, status, item.version, reason.trim()),
@@ -199,7 +204,9 @@ function ApplicationCard({ candidate, item, refresh }: { candidate: Candidate; i
       {finished ? 'Invite for repeat interview' : 'Invite candidate'}</Link>}
     {!candidate.archived && options.length > 0 && <form className="job-actions" onSubmit={event => {
       event.preventDefault()
-      if (decision && ((decision === 'under_review' && stage !== 'rejected') || window.confirm('Confirm this recruitment decision?'))) save.mutate(decision)
+      if (!decision) return
+      if (decision === 'under_review' && stage !== 'rejected') save.mutate(decision)
+      else confirmDecision(decision)
     }}>
       <div className="field"><label htmlFor={`decision-${item.id}`}>Recruitment status</label><select id={`decision-${item.id}`} value={decision}
         onChange={event => setDecision(event.target.value as Decision)}><option value="">Choose status</option>
@@ -208,6 +215,8 @@ function ApplicationCard({ candidate, item, refresh }: { candidate: Candidate; i
         <input id={`reason-${item.id}`} value={reason} maxLength={1000} required={stage === 'rejected'} onChange={event => setReason(event.target.value)} /></div>
       <button className="button secondary" disabled={!decision || save.isPending || (stage === 'rejected' && !reason.trim())}>Save status</button>
     </form>}
+    {confirmation && <ConfirmDialog title="Confirm recruitment decision" description={`Record “${displayLabel(confirmation)}” for this application? The decision will be added to its history.`}
+      confirmLabel="Confirm decision" onCancel={() => confirmDecision(null)} onConfirm={() => { confirmDecision(null); save.mutate(confirmation) }} />}
     {notice && <p role="status">{notice}</p>}
     {save.isError && <Failure title="Could not update recruitment status" retry={refresh}>{save.error.message}</Failure>}
     <h4>Interview history</h4>

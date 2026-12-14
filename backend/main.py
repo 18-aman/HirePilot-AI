@@ -318,10 +318,12 @@ from .services.jobs import router as jobs_router
 from .services.candidates import router as candidates_router
 from .services.review import router as review_router
 from .services.analytics import router as analytics_router
+from .services.recruiter_interviews import router as recruiter_interviews_router
 
 app.include_router(jobs_router)
 app.include_router(candidates_router)
 app.include_router(review_router)
 app.include_router(analytics_router)
+app.include_router(recruiter_interviews_router)
 os.makedirs("frontend_html", exist_ok=True)
 app.mount("/", StaticFiles(directory="frontend_html", html=True), name="frontend")

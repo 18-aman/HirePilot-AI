@@ -6,7 +6,7 @@ import { StatusBadge } from './ui'
 
 export function SessionTable({ rows }: { rows: SessionRow[] }) {
   return <div className="table-wrap" role="region" aria-label="Interview table" tabIndex={0}>
-    <table><thead><tr><th scope="col">Candidate</th><th scope="col">Role</th><th scope="col">Status</th>
+    <table><caption className="sr-only">Candidate interview sessions and report links</caption><thead><tr><th scope="col">Candidate</th><th scope="col">Role</th><th scope="col">Status</th>
       <th scope="col">Created</th><th scope="col">Technical score</th><th scope="col"><span className="sr-only">Report</span></th>
     </tr></thead>
     <tbody>{rows.map((row) => {

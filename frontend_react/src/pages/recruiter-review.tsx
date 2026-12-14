@@ -8,6 +8,7 @@ import { displayLabel } from '../features/jobs'
 import { colors } from '../features/review'
 import type { Note, Tag } from '../features/review'
 import { formatDate } from '../features/sessions'
+import { ConfirmDialog } from '../components/confirm-dialog'
 
 export const tagsKey = ['recruiter-tags'] as const
 export const reviewKey = (id: string) => ['recruiter-review', id] as const
@@ -50,6 +51,7 @@ function NoteRow({ id, note, scope, readOnly }: { id: string; note: Note; scope:
   const { api } = useAuth()
   const cache = useQueryClient()
   const [edit, setEdit] = useState(false)
+  const [confirmArchive, setConfirmArchive] = useState(false)
   const [body, setBody] = useState(note.body)
   const save = useMutation({ mutationFn: (archive: boolean) => archive ? api!.archiveNote(id, note.id, note.version)
     : api!.editNote(id, note.id, body, note.version), onSuccess: () => { setEdit(false); void cache.invalidateQueries({ queryKey: reviewKey(id) }) } })
@@ -62,10 +64,10 @@ function NoteRow({ id, note, scope, readOnly }: { id: string; note: Note; scope:
     </form> : <p className="job-description">{note.body}</p>}
     {!note.archived && !readOnly && !edit && <div className="job-actions">
       <button className="button secondary" onClick={() => { setBody(note.body); setEdit(true) }}>Edit note</button>
-      <button className="button secondary" disabled={save.isPending} onClick={() => {
-        if (window.confirm('Archive this note? It will remain in the history.')) save.mutate(true)
-      }}>Archive note</button>
+      <button className="button secondary" disabled={save.isPending} onClick={() => setConfirmArchive(true)}>Archive note</button>
     </div>}
+    {confirmArchive && <ConfirmDialog title="Archive this note?" description="The note will remain in the history."
+      confirmLabel="Confirm archive" onCancel={() => setConfirmArchive(false)} onConfirm={() => { setConfirmArchive(false); save.mutate(true) }} />}
     {save.isError && <Failure title="Could not update note" retry={() => void cache.invalidateQueries({ queryKey: reviewKey(id) })}>{save.error.message}</Failure>}
   </article>
 }
@@ -76,6 +78,7 @@ function TagsPanel({ id, archived }: { id: string; archived: boolean }) {
   const [name, setName] = useState('')
   const [color, setColor] = useState<Tag['color']>(null)
   const [selected, select] = useState<Tag | null>(null)
+  const [confirmArchive, setConfirmArchive] = useState(false)
   const [notice, setNotice] = useState('')
   const tags = useQuery({ queryKey: tagsKey, queryFn: ({ signal }) => api!.tags(signal) })
   const assigned = useQuery({ queryKey: [...reviewKey(id), 'tags'], queryFn: ({ signal }) => api!.assignedTags(id, signal) })
@@ -106,10 +109,10 @@ function TagsPanel({ id, archived }: { id: string; archived: boolean }) {
           <option value="">Default</option>{colors.map(value => <option key={value} value={value}>{displayLabel(value)}</option>)}</select></div></div>
       <div className="job-actions"><button className="button secondary" disabled={!name.trim() || save.isPending}>{selected ? 'Save tag' : 'Create tag'}</button>
         {selected && <><button type="button" className="button secondary" onClick={() => { select(null); setName(''); setColor(null) }}>Cancel edit</button>
-          <button type="button" className="button secondary" disabled={save.isPending} onClick={() => {
-            if (window.confirm('Archive this unused tag?')) save.mutate(true)
-          }}>Archive tag</button></>}</div>
+          <button type="button" className="button secondary" disabled={save.isPending} onClick={() => setConfirmArchive(true)}>Archive tag</button></>}</div>
     </form>}
+    {confirmArchive && <ConfirmDialog title="Archive this unused tag?" description="The tag remains in historical activity."
+      confirmLabel="Confirm archive" onCancel={() => setConfirmArchive(false)} onConfirm={() => { setConfirmArchive(false); save.mutate(true) }} />}
     {notice && <p role="status">{notice}</p>}
     {(assign.isError || save.isError) && <Failure title="Could not update tags" retry={refresh}>{assign.error?.message || save.error?.message}</Failure>}
   </section>

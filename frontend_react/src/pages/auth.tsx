@@ -7,7 +7,7 @@ import { useAuth } from '../features/auth'
 import { credentials } from '../types/contracts'
 import type { Credentials } from '../types/contracts'
 import { authenticate } from '../services/api'
-import { Brand } from '../layouts/workspace'
+import { Brand } from '../components/brand'
 import { Failure } from '../components/ui'
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
