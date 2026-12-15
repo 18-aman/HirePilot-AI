@@ -5,6 +5,13 @@
 .hirepilot-test-*/
 hirepilot-dev-backups/
 pilot-artifacts/
+*.db
+*.dump
+*.bak
+*.pem
+*.key
+*.p12
+*.pfx
 .venv
 env/
 venv/
