@@ -14,7 +14,7 @@ __pycache__/
 *.so
 
 # Temporary Audio files
-backend/static/audio/*.wav
+backend/static/audio/
 
 # IDEs and Editors
 .idea/
@@ -31,3 +31,14 @@ backend/static/audio/*.wav
 
 # If using sqlite locally at some point
 *.sqlite3
+
+# Local secrets and database artifacts
+.env.*
+!.env.hirepilot-dev.example
+*.db
+*.dump
+*.bak
+*.pem
+*.key
+*.p12
+*.pfx
