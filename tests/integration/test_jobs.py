@@ -27,6 +27,24 @@ FIELDS = {
 PATH = '/recruiter/jobs'
 
 
+def test_live_pilot_rejects_job_configuration_before_activation(workspace):
+    from dev.phase8f_activation import require_reviewed_invitation
+    from dev.phase8f_prompts import PILOT_EMAIL, PILOT_JD, PILOT_ROLE
+
+    client, owner, _, worker = workspace
+    job = create(client, owner, title=PILOT_ROLE, description=PILOT_JD, duration_minutes=25)
+    assert transition(client, owner, job, 'active').status_code == 200
+    result = client.post(f"{PATH}/{job['id']}/invitations", headers=owner, json={'candidate_emails': [PILOT_EMAIL]})
+    assert result.status_code == 200
+    with worker.engine.begin() as db:
+        db.exec_driver_sql('''INSERT INTO candidate_sessions(session_id,recruiter_id,role_name,job_description,email)
+                              VALUES (%s,%s,%s,%s,%s)''', ('fixture-unlinked', 'first', PILOT_ROLE, PILOT_JD, PILOT_EMAIL))
+        require_reviewed_invitation(db, 'fixture-unlinked')
+        with pytest.raises(SystemExit, match='without a job link'):
+            require_reviewed_invitation(db, result.json()[0]['session_id'])
+        assert db.exec_driver_sql('SELECT count(*) FROM phase8f_pilot').scalar_one() == 0
+
+
 @pytest.fixture
 def workspace(database):
     from backend import auth, database as storage

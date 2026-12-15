@@ -133,13 +133,17 @@ export function InvitePage({ job, candidate, repeat = false }: { job?: Job; cand
         </form>}
         {created !== null && <div className="invite-results">
           <div className="alert info" role="status"><Check size={18} aria-hidden="true" />
-            <span>{created.length} {created.length === 1 ? 'link returned' : 'links returned'}. Email delivery is unverified.</span>
+            <span>{created.some(row => row.email_verification_required)
+              ? `${created.length} ${created.length === 1 ? 'invitation created' : 'invitations created'}. Candidates open the private link from their inbox.`
+              : `${created.length} ${created.length === 1 ? 'link returned' : 'links returned'}. Email delivery is unverified.`}</span>
           </div>
           {missing.length > 0 && <Failure title="Some invitations were unconfirmed">
             Review interview history before resending to {missing.join(', ')}.
           </Failure>}
           <ul>{created.map((row) => <li key={row.session_id}>
-            <label htmlFor={`link-${row.session_id}`}>{row.email || 'Candidate link'}</label>
+            {row.email_verification_required
+              ? <strong>{row.email || 'Candidate email'}</strong>
+              : <label htmlFor={`link-${row.session_id}`}>{row.email || 'Candidate link'}</label>}
             {row.email_status && <p className="muted">Email: {({
               queued: 'Queued',
               submitting: 'Submission in progress',
@@ -147,15 +151,16 @@ export function InvitePage({ job, candidate, repeat = false }: { job?: Job; cand
               delivery_unknown: 'Delivery unknown',
               delivery_failed: 'Submission failed',
             })[row.email_status]}</p>}
-            <div className="copy-row">
+            {!row.email_verification_required && <div className="copy-row">
               <input readOnly id={`link-${row.session_id}`} value={invitationLink(row.session_id, window.location.origin)}
                 onFocus={(event) => event.currentTarget.select()} />
               <button type="button" className="button secondary" onClick={() => void copy(row)}><Copy size={15} aria-hidden="true" /> Copy</button>
-            </div>
+            </div>}
           </li>)}</ul>
           <p role="status" className="muted">{notice}</p>
           <div className="button-row">
-            {created.length > 0 && <button type="button" className="button secondary" onClick={() => download(created)}><Download size={16} aria-hidden="true" /> Export CSV</button>}
+            {created.some(row => !row.email_verification_required) && <button type="button" className="button secondary"
+              onClick={() => download(created.filter(row => !row.email_verification_required))}><Download size={16} aria-hidden="true" /> Export CSV</button>}
             {missing.length ? <Link className="button secondary" to="/interviews">Review interview history</Link>
               : <button type="button" className="button secondary" onClick={() => {
                 reset(); setCreated(null); setMissing([]); setNotice('')

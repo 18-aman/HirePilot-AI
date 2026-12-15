@@ -56,6 +56,27 @@ class PostgresInterviewRepository:
     def job_configuration(db, session_id):
         return db.scalar(select(job_interviews.c.configuration).where(job_interviews.c.session_id == session_id))
 
+    def recent_candidate_questions(self, db, session_id, recruiter_id, email, role):
+        if not recruiter_id or not email or not role:
+            return []
+        table = self.sessions
+        reports = db.scalars(
+            select(table.c.transcript).where(
+                table.c.session_id != session_id, table.c.recruiter_id == recruiter_id,
+                func.lower(table.c.email) == email.strip().lower(), func.lower(table.c.role_name) == role.strip().lower(),
+                table.c.status.in_(("COMPLETED", "INCOMPLETE")),
+            ).order_by(table.c.created_at.desc(), table.c.session_id).limit(6)
+        )
+        questions = []
+        for report in reports:
+            for entry in report if isinstance(report, list) else ():
+                question = entry.get("question") if isinstance(entry, dict) else None
+                if isinstance(question, str) and question not in questions:
+                    questions.append(question[:320])
+                if len(questions) == 24:
+                    return questions
+        return questions
+
     @staticmethod
     def read(db, session_id):
         table = interview_states

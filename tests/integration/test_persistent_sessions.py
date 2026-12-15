@@ -73,9 +73,9 @@ class Worker:
         with Session(self.engine) as db:
             return getattr(self.workflow, method)(*args, db)
 
-    def start(self, session_id):
+    def start(self, session_id, *, consent=False):
         request = SimpleNamespace(session_id=session_id, name="Synthetic Candidate",
-                                  email="case@example.invalid", resume_text="Synthetic resume.")
+                                  email="case@example.invalid", resume_text="Synthetic resume.", proctor_consent=consent)
         return self.call("start", request)
 
     def read(self, session_id):
@@ -126,6 +126,83 @@ def begin(worker):
     worker.provider.replies[:] = ["{}", "{}", "Synthetic match",
                                  '{"competencies":["A","B","C","D","E"]}', "First question?"]
     return session_id, worker.start(session_id)
+
+
+def test_proctored_session_ends_on_tab_switch_or_repeated_face_observations(database, monkeypatch):
+    from backend.services import interview
+    from backend.services.candidate_voice import CandidateVoicePolicy
+
+    _, _, worker = database
+    worker.workflow.voice_policy = CandidateVoicePolicy.from_environment({"HIREPILOT_CANDIDATE_VOICE": "fixture"})
+    instant = datetime.now(timezone.utc)
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return instant if tz else instant.replace(tzinfo=None)
+
+    monkeypatch.setattr(interview, "datetime", Clock)
+    for reason in ("tab_switch", "left_fullscreen", "multiple_faces_client", "head_turned_client", "multiple_faces"):
+        session_id = invite(worker)
+        worker.provider.replies[:] = ["{}", "{}", "Synthetic match",
+                                     '{"competencies":["A","B","C","D","E"]}', "First question?"]
+        worker.start(session_id, consent=True)
+        if reason != "multiple_faces":
+            result = worker.call("event", session_id, reason)
+            flag = "SUSTAINED_HEAD_TURN_CLIENT" if reason == "head_turned_client" else reason.upper()
+        else:
+            flag = "MULTIPLE_FACES_OBSERVED"
+            with Session(worker.engine) as db:
+                assert worker.workflow.proctor(session_id, 0, [flag], db)["status"] == "success"
+                for expected in ("success", "success", "terminated"):
+                    instant += timedelta(seconds=5)
+                    result = worker.workflow.proctor(session_id, 0, [flag], db, camera_frame=True)
+                    assert result["status"] == expected
+        assert result["reason"] == reason
+        with Session(worker.engine) as db:
+            row = db.get(CandidateSession, session_id)
+            assert row.status == "INCOMPLETE"
+            assert row.final_score == "N/A"
+            assert flag in row.proctor_flags
+
+
+def test_out_of_frame_requires_continuous_agreement_between_detectors(database, monkeypatch):
+    from backend.services import interview
+    from backend.services.candidate_voice import CandidateVoicePolicy
+
+    _, _, worker = database
+    worker.workflow.voice_policy = CandidateVoicePolicy.from_environment({"HIREPILOT_CANDIDATE_VOICE": "fixture"})
+    session_id = invite(worker)
+    worker.provider.replies[:] = ["{}", "{}", "Synthetic match",
+                                 '{"competencies":["A","B","C","D","E"]}', "First question?"]
+    worker.start(session_id, consent=True)
+    instant = datetime.now(timezone.utc)
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return instant if tz else instant.replace(tzinfo=None)
+
+    monkeypatch.setattr(interview, "datetime", Clock)
+    with Session(worker.engine) as db:
+        def observe(flags, local, after=2):
+            nonlocal instant
+            instant += timedelta(seconds=after)
+            return worker.workflow.proctor(session_id, 0, flags, db, camera_frame=True, local_face_absent=local)
+
+        assert observe(["NO_FACE_OBSERVED"], False)["camera_missing_seconds"] == 0
+        assert observe(["FACE_PROFILE_OBSERVED"], True)["camera_missing_seconds"] == 0
+        assert observe(["NO_FACE_OBSERVED"], True)["camera_missing_seconds"] == 0
+        assert observe(["NO_FACE_OBSERVED"], True)["camera_missing_seconds"] == 2
+        assert observe(["NO_FACE_OBSERVED"], True, after=6)["camera_missing_seconds"] == 0
+        assert observe([], False)["observations"] == []
+        for seconds in range(0, 12, 2):
+            assert observe(["NO_FACE_OBSERVED"], True)["camera_missing_seconds"] == seconds
+        assert observe(["NO_FACE_OBSERVED"], True)["reason"] == "face_out_of_frame"
+        row = db.get(CandidateSession, session_id)
+        assert row.status == "INCOMPLETE"
+        assert row.final_score == "N/A"
+        assert "FACE_OUT_OF_FRAME" in row.proctor_flags
 
 
 def phase8f_headroom():
@@ -352,6 +429,8 @@ def test_phase8f_guarded_graph_keeps_scope_across_parallel_nodes(database, monke
 
 
 def test_candidate_invitation_and_pdf_contract_on_postgres(database):
+    from backend.services.invitation_email_proof import require_invitation_proof
+
     port, schema, worker = database
     session_id = invite(worker)
     web = FastAPI()
@@ -364,7 +443,7 @@ def test_candidate_invitation_and_pdf_contract_on_postgres(database):
         "app": web, "schemas": schemas, "Response": Response, "Session": Session,
         "Depends": Depends, "File": File, "Form": Form, "UploadFile": UploadFile,
         "HTTPException": HTTPException, "get_db": get_db, "extract_resume": extract_resume,
-        "interview_workflow": worker.workflow,
+        "interview_workflow": worker.workflow, "require_invitation_proof": require_invitation_proof,
     }, lambda node: getattr(node, "name", None) in {"get_session", "parse_resume"})
 
     path = f"/session/{session_id}"

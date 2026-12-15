@@ -3,6 +3,7 @@
 from datetime import datetime
 from getpass import getpass
 import json
+import os
 import sys
 from uuid import UUID
 
@@ -25,6 +26,17 @@ def verified_quota(path):
         raise SystemExit('Live pilot remains offline. A valid verified quota snapshot is required.') from None
 
 
+def require_reviewed_invitation(db, session_id):
+    fixture = db.execute(text("""
+        SELECT s.role_name, s.job_description, s.email,
+               EXISTS (SELECT 1 FROM job_interviews j WHERE j.session_id = s.session_id) AS job_linked
+        FROM candidate_sessions s WHERE s.session_id = :session
+    """), {'session': session_id}).one_or_none()
+    if (fixture is None or fixture.job_linked or fixture.role_name != PILOT_ROLE
+            or fixture.job_description != PILOT_JD or fixture.email != PILOT_EMAIL):
+        raise SystemExit('Live pilot requires the reviewed synthetic invitation without a job link.')
+
+
 def launch(quota_path):
     # Construction and validation make no remote request. Authorization happens only after explicit approval.
     quota = verified_quota(quota_path)
@@ -39,6 +51,7 @@ def launch(quota_path):
     except (OSError, ImportError, KeyError):
         raise SystemExit('Live pilot requires the pinned local audio decoder.') from None
 
+    os.environ["HIREPILOT_QUESTION_VARIETY"] = "off"
     from backend import main
     from backend.database import engine
     from dev.hirepilot import REDIS_URL
@@ -54,12 +67,7 @@ def launch(quota_path):
                                      "WHERE version = '0003_phase8f_pilot'").scalar_one_or_none()
         if version is None:
             raise SystemExit('Run the isolated migration before authorizing this pilot.')
-        fixture = db.execute(text("""
-            SELECT role_name, job_description, email FROM candidate_sessions WHERE session_id = :session
-        """), {'session': session_id}).one_or_none()
-        if (fixture is None or fixture.role_name != PILOT_ROLE or fixture.job_description != PILOT_JD
-                or fixture.email != PILOT_EMAIL):
-            raise SystemExit('Live pilot requires the reviewed synthetic role and candidate invitation.')
+        require_reviewed_invitation(db, session_id)
     with Redis.from_url(REDIS_URL, socket_connect_timeout=2, socket_timeout=2) as cache:
         cache.ping()
 

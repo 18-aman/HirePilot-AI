@@ -33,7 +33,7 @@ npm.cmd run dev -- --port 5173 --strictPort
 
 The offline backend is at `http://127.0.0.1:8000` and React is at `http://127.0.0.1:5173`. The candidate route is `/app/candidate?token=<private-local-invitation-token>`.
 
-Only after final approval and verified headroom, stop the rehearsal and run the following from the repository root. The migration adds the two pilot tables to `hirepilot_dev` without authorizing a session. Prepare the synthetic local invitation in the offline UI after approval. Use role `AI/ML Engineer`, the exact `PILOT_JD` from `dev/phase8f_prompts.py`, and `candidate@example.test`. The candidate uses the generated PDF and name `Taylor Example`. The launcher receives the existing account's key and the local invitation token through hidden interactive prompts.
+Only after final approval and verified headroom, stop the rehearsal and run the following from the repository root. The migration adds the two pilot tables to `hirepilot_dev` without authorizing a session. Prepare the synthetic invitation through **New invitation** in the offline sidebar after approval. Use role `AI/ML Engineer`, the exact `PILOT_JD` from `dev/phase8f_prompts.py`, and `candidate@example.test`. A job-linked invitation uses the job's question plan and deadline and is ineligible for this benchmark. The candidate uses the generated PDF and name `Taylor Example`. The launcher receives the existing account's key and the local invitation token through hidden interactive prompts.
 
 ```powershell
 .\.venv\Scripts\python.exe dev\hirepilot.py migrate

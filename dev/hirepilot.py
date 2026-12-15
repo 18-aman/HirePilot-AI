@@ -108,8 +108,11 @@ def migrate():
             print(version)
 
 
-def serve():
+def serve(*, voice_fixture=None, host="127.0.0.1", port=8000):
     import uvicorn
+    if voice_fixture:
+        os.environ["HIREPILOT_CANDIDATE_VOICE"] = voice_fixture
+        os.environ["HIREPILOT_INTERVIEW_COMPANY"] = "Synthetic HirePilot Studio"
     from backend import main
 
     def disabled(*args, **kwargs):
@@ -119,12 +122,19 @@ def serve():
     main.groq_client.chat.completions.create = disabled
     main.stt_engine.groq_client.audio.transcriptions.create = disabled
     main.tts_engine.generate_audio = disabled
-    uvicorn.run(main.app, host="127.0.0.1", port=8000, access_log=False)
+    if voice_fixture:
+        from functools import partial
+        from dev.phase8f import disable_question_audio, offline_chat
+
+        main.groq_client.chat.completions.create = partial(offline_chat, allow_custom_competencies=True)
+        main.stt_engine.groq_client.audio.transcriptions.create = lambda **_: "Synthetic recorded answer."
+        disable_question_audio(main)
+    uvicorn.run(main.app, host=host, port=port, access_log=False)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("configure", "migrate", "test", "serve",
+    parser.add_argument("command", choices=("configure", "migrate", "test", "serve", "voice-rehearsal",
                                             "pilot-rehearsal", "pilot-text-rehearsal", "pilot-resume", "pilot-live"))
     parser.add_argument("pytest_args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -157,6 +167,10 @@ def main():
         from dev.phase8f import serve_rehearsal
 
         serve_rehearsal(optimized=args.command == "pilot-text-rehearsal")
+    elif args.command == "voice-rehearsal":
+        if args.pytest_args not in ([], ["--local-speech"]):
+            parser.error("voice-rehearsal accepts only --local-speech")
+        serve(voice_fixture="local" if args.pytest_args else "fixture")
     else:
         serve()
     return 0

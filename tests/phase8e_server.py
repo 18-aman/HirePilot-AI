@@ -23,6 +23,7 @@ COMPETENCIES = ["Idempotency", "Transactions", "Recovery", "Isolation", "Observa
 
 def completion(**request):
     from backend.agents import prompts
+    from backend.agents.question_variety import VARIED_QUESTION_PROMPT
 
     messages = request["messages"]
     system = messages[0]["content"]
@@ -34,7 +35,7 @@ def completion(**request):
         body = "Synthetic software engineering interview."
     elif system == prompts.INTERVIEW_STRATEGY_PROMPT:
         body = json.dumps({"competencies": COMPETENCIES})
-    elif system == prompts.QUESTION_GENERATION_PROMPT:
+    elif system in (prompts.QUESTION_GENERATION_PROMPT, VARIED_QUESTION_PROMPT):
         context = json.loads(messages[1]["content"])
         if context["target_competency"] == "Recovery" and context["route"] == "FOLLOW_UP":
             raise TimeoutError("Synthetic provider failure")
@@ -71,6 +72,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("schema")
     parser.add_argument("--cache-unavailable", action="store_true")
+    parser.add_argument("--voice", action="store_true")
+    parser.add_argument("--verify-email", action="store_true")
     args = parser.parse_args()
     if not re.fullmatch(r"phase8e_[a-f0-9]{32}", args.schema):
         parser.error("A unique Phase 8E test schema is required.")
@@ -82,6 +85,11 @@ def main():
 
     values = settings()
     local_application(values)
+    if args.verify_email:
+        os.environ["HIREPILOT_EMAIL_VERIFICATION_SECRET"] = "a1" * 32
+    if args.voice:
+        os.environ["HIREPILOT_CANDIDATE_VOICE"] = "local"
+        os.environ["HIREPILOT_INTERVIEW_COMPANY"] = "Synthetic HirePilot Studio"
     url = URL.create("postgresql+psycopg2", "hirepilot_test", values["HIREPILOT_TEST_PASSWORD"],
                      "127.0.0.1", 5433, "hirepilot_test")
     engine = create_engine(url, hide_parameters=True)
@@ -106,6 +114,12 @@ def main():
     main.stt_engine.groq_client.audio.transcriptions.create = lambda **_: "Synthetic spoken answer."
     main.tts_engine.generate_audio = audio
     main.proctor_vision.analyze_frame = lambda _: {"flags": [], "trust_penalty": 0}
+    if args.voice:
+        from functools import partial
+        from dev.phase8f import disable_question_audio, offline_chat
+
+        main.groq_client.chat.completions.create = partial(offline_chat, allow_custom_competencies=True)
+        disable_question_audio(main)
 
     @main.app.get("/__fixture/resume.pdf", include_in_schema=False)
     def synthetic_pdf():

@@ -75,6 +75,25 @@ def test_initialization_refuses_mismatched_email_without_consuming_invite(app):
     assert not app.row.is_used and not app.provider.calls
 
 
+def test_emailed_proof_is_required_for_the_entire_candidate_http_flow(app, monkeypatch):
+    from backend.services.invitation_email_proof import sign_invitation, verification_key
+
+    monkeypatch.setenv("HIREPILOT_EMAIL_VERIFICATION_SECRET", "a1" * 32)
+    path = f"/session/{app.session_id}"
+    valid = {"X-HirePilot-Email-Proof": sign_invitation(app.session_id, verification_key())}
+    wrong = {"X-HirePilot-Email-Proof": sign_invitation("a different invitation", verification_key())}
+    payload = {"session_id": app.session_id, "name": "Synthetic Candidate",
+               "email": "fixture@example.invalid", "resume_text": "Synthetic resume"}
+    assert app.http.get(path).status_code == 403
+    assert app.http.get(path, headers=wrong).status_code == 403
+    assert app.http.post("/interview/start", json=payload).status_code == 403
+    assert not app.row.is_used and not app.provider.calls
+    assert app.http.get(path, headers=valid).json()["status"] == "ready"
+    app.seed()
+    assert app.http.get(path + "/resume").status_code == 403
+    assert app.http.get(path + "/resume", headers=valid).json()["status"] == "success"
+
+
 def test_observations_require_consent_and_do_not_end_the_interview(app):
     state = app.seed()
     assert app.workflow.proctor(app.session_id, 100, ["NO_FACE_OBSERVED"], app.db)["status"] == "ignored"
@@ -138,12 +157,34 @@ def test_provider_submission_is_not_delivery_confirmation(monkeypatch, http_stat
 
     monkeypatch.setenv("RESEND_API_KEY", "synthetic-test-placeholder")
     monkeypatch.setenv("FRONTEND_URL", "https://example.invalid")
+    monkeypatch.setenv("HIREPILOT_EMAIL_DISPATCH", "1")
+    monkeypatch.setenv("HIREPILOT_EMAIL_FROM", "HirePilot <interviews@example.invalid>")
+    monkeypatch.setenv("HIREPILOT_EMAIL_VERIFICATION_SECRET", "a1" * 32)
 
     def fake_post(url, **options):
         assert options["headers"]["Idempotency-Key"] == "hirepilot-invite/synthetic-session"
-        assert "candidate.html?token=synthetic-session" in options["json"]["html"]
+        assert options["json"]["from"] == "HirePilot <interviews@example.invalid>"
+        assert "&amp;verify=" in options["json"]["html"]
+        assert "/app/candidate#token=synthetic-session" in options["json"]["html"]
         assert options["timeout"] == (4, 12)
         return SimpleNamespace(status_code=http_status, json=lambda: provider_payload)
 
     monkeypatch.setattr(email_service.requests, "post", fake_post)
     assert email_service.send_interview_link("test@example.invalid", "synthetic-session", "Synthetic role")[0] == expected
+
+
+def test_invitation_email_requires_explicit_dispatch_and_a_configured_sender(monkeypatch):
+    from backend.services import email_service
+
+    def unexpected_send(*args, **kwargs):
+        pytest.fail("Incomplete email configuration attempted network access.")
+
+    monkeypatch.setattr(email_service.requests, "post", unexpected_send)
+    monkeypatch.setenv("RESEND_API_KEY", "synthetic-test-placeholder")
+    monkeypatch.delenv("HIREPILOT_EMAIL_DISPATCH", raising=False)
+    assert email_service.invitation_mail_settings() is None
+    monkeypatch.setenv("HIREPILOT_EMAIL_DISPATCH", "1")
+    monkeypatch.setenv("HIREPILOT_EMAIL_FROM", "HirePilot <onboarding@resend.dev>")
+    monkeypatch.setenv("HIREPILOT_EMAIL_VERIFICATION_SECRET", "a1" * 32)
+    monkeypatch.setenv("FRONTEND_URL", "https://interviews.example.invalid")
+    assert email_service.send_interview_link("test@example.invalid", "synthetic-session", "Synthetic role") == ("delivery_failed", None)

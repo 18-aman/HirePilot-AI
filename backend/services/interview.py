@@ -13,6 +13,7 @@ from urllib.parse import quote
 from fastapi import HTTPException
 from backend.timing import timed
 
+from .invitation_email_proof import require_invitation_proof
 from .interview_repository import InterviewLeaseConflict
 
 
@@ -41,6 +42,9 @@ def new_turn(question, competency, parent_turn_id=None, position=1, rubric=None,
 
 
 def assessed_turn(attempt):
+    if attempt["key"][0] == "no_speech":
+        return {**attempt["turn"], "status": "unanswered", "evaluation": None,
+                "evaluation_error": "no_speech"}
     evaluation = attempt["evaluation"]
     unscored = evaluation.get("status") == "unscored"
     turn = {**attempt["turn"], "status": "unscored" if unscored else "scored",
@@ -51,6 +55,8 @@ def assessed_turn(attempt):
 
 
 class InterviewWorkflow:
+    voice_policy = None
+    vary_questions = False
     def __init__(self, repository, graph, session_model, stt, audio):
         self.repository = repository
         self.graph = graph
@@ -66,6 +72,7 @@ class InterviewWorkflow:
 
     @contextmanager
     def _claim(self, db, session_id, **options):
+        require_invitation_proof(session_id)
         try:
             with self.repository.claim(db, session_id, **options) as claim:
                 yield claim
@@ -109,6 +116,11 @@ class InterviewWorkflow:
             result["expires_at"] = state["expires_at"]
         else:
             result["reason"] = state.get("reason")
+        if self.voice_policy and state['status'] in ('ready', 'success'):
+            reader = getattr(self.repository, 'job_configuration', None)
+            configuration = reader(db, session_id) if reader else None
+            duration = configuration['duration_minutes'] if configuration else INTERVIEW_DURATION_SECONDS // 60
+            result['voice'] = self.voice_policy.public(session_id, duration)
         return result
 
     @staticmethod
@@ -128,6 +140,7 @@ class InterviewWorkflow:
         raise HTTPException(404, "Session not found")
 
     def resume(self, session_id, db):
+        require_invitation_proof(session_id)
         snapshot = self.repository.read(db, session_id)
         if snapshot is None or snapshot.state is None:
             return self._without_snapshot(db, session_id, allow_ready=True)
@@ -154,6 +167,7 @@ class InterviewWorkflow:
         }
 
     def question_audio(self, session_id, turn_id, db):
+        require_invitation_proof(session_id)
         snapshot = self.repository.read(db, session_id)
         if snapshot is None or snapshot.state is None or turn_id not in snapshot.state["turns"]:
             raise HTTPException(404, "Question not found")
@@ -184,9 +198,16 @@ class InterviewWorkflow:
                     return self._active_response(state, req.session_id, self._clock(claim.expires_at))
                 raise HTTPException(403, "This interview link has already been used.")
             self._invitation_valid(created)
-            invited_email = getattr(self._row(db, req.session_id), "email", None)
+            if self.voice_policy and self.voice_policy.requires_devices(req.session_id) and not consent:
+                raise HTTPException(422, 'This invitation requires camera consent. Contact your recruiter for an alternative.')
+            invitation = self._row(db, req.session_id)
+            invited_email = getattr(invitation, "email", None)
             read_configuration = getattr(self.repository, 'job_configuration', None)
             configuration = read_configuration(db, req.session_id) if read_configuration else None
+            read_questions = getattr(self.repository, "recent_candidate_questions", None)
+            previous_questions = read_questions(
+                db, req.session_id, getattr(invitation, "recruiter_id", None), invited_email, role,
+            ) if self.vary_questions and read_questions else []
             db.rollback()
             if invited_email and invited_email.strip().casefold() != req.email.strip().casefold():
                 raise HTTPException(403, "The email must match the invitation.")
@@ -197,6 +218,7 @@ class InterviewWorkflow:
                     "job_description": job_description, "interview_role": role,
                     "turns": {}, "follow_up_count": 0,
                     **({'job_configuration': configuration} if configuration else {}),
+                    **({"question_variety_history": previous_questions} if previous_questions else {}),
                 })
             except Exception as exc:
                 raise HTTPException(503, "Interview setup failed. You can retry this link.") from exc
@@ -272,7 +294,16 @@ class InterviewWorkflow:
                 return self._terminal(state["terminal_reason"])
             if event == "timeout" and claim.expires_at > datetime.now(timezone.utc):
                 raise HTTPException(409, {"code": "deadline_not_reached", **self._clock(claim.expires_at)})
-            response = self._finalize(self._row(db, session_id), state, event)
+            row = self._row(db, session_id)
+            integrity_flags = {"tab_switch": "TAB_SWITCH", "left_fullscreen": "LEFT_FULLSCREEN",
+                               "multiple_faces_client": "MULTIPLE_FACES_CLIENT",
+                               "head_turned_client": "SUSTAINED_HEAD_TURN_CLIENT"}
+            if event in integrity_flags:
+                if not self.strict_proctoring(session_id, state):
+                    raise HTTPException(422, "Browser enforcement is only available for proctored voice interviews.")
+                flag = integrity_flags[event]
+                row.proctor_flags = list(dict.fromkeys([flag, *(row.proctor_flags or [])]))[:32]
+            response = self._finalize(row, state, event)
             self.repository.save(db, claim, state)
             return response
 
@@ -285,6 +316,7 @@ class InterviewWorkflow:
                     raise
 
     def monitoring_allowed(self, session_id, db):
+        require_invitation_proof(session_id)
         snapshot = self.repository.read(db, session_id)
         return bool(snapshot and snapshot.state and snapshot.state["status"] == "IN_PROGRESS"
                     and snapshot.expires_at > datetime.now(timezone.utc)
@@ -298,9 +330,12 @@ class InterviewWorkflow:
                 self.repository.save(db, claim, {**claim.state, "proctor_consent": False})
             return {"status": "success"}
 
-    def proctor(self, session_id, penalty, flags, db):
-        # Legacy clients and frame analysis can still send penalty values. Record
-        # observations only, with consent, without changing scores or disposition.
+    def strict_proctoring(self, session_id, state):
+        return self.voice_policy and self.voice_policy.requires_devices(session_id) and state.get("proctor_consent")
+
+    def proctor(self, session_id, penalty, flags, db, *, camera_frame=False, local_face_absent=False):
+        # Camera findings are separate from scores. Only server-analyzed frames
+        # can trigger the repeated-face rule on an opted-in voice interview.
         with self._claim(db, session_id) as claim:
             if claim is None or not claim.state:
                 return {"status": "ignored"}
@@ -311,12 +346,53 @@ class InterviewWorkflow:
                 response = self._finalize(self._row(db, session_id), state, "timeout")
                 self.repository.save(db, claim, state)
                 return response
-            if not state.get("proctor_consent") or not flags:
+            if not state.get("proctor_consent"):
                 return {"status": "ignored"}
-            row = self._row(db, session_id)
-            row.proctor_flags = list(dict.fromkeys([*(row.proctor_flags or []), *flags]))[:32]
-            self.repository.save(db, claim, state)
-            return {"status": "success"}
+            missing_seconds = 0
+            if camera_frame and self.strict_proctoring(session_id, state):
+                now = datetime.now(timezone.utc).timestamp()
+                last_absent = state.get("face_absent_last_at", 0)
+                if local_face_absent and "NO_FACE_OBSERVED" in flags:
+                    since = state["face_absent_since"] if 0 <= now - last_absent <= 5 else now
+                    state = {**state, "face_absent_since": since, "face_absent_last_at": now}
+                    missing_seconds = int(now - since)
+                    if missing_seconds >= 12:
+                        row = self._row(db, session_id)
+                        row.proctor_flags = list(dict.fromkeys(["FACE_OUT_OF_FRAME", *(row.proctor_flags or [])]))[:32]
+                        response = self._finalize(row, state, "face_out_of_frame")
+                        self.repository.save(db, claim, state)
+                        return response
+                elif last_absent:
+                    state = {**state, "face_absent_since": 0, "face_absent_last_at": 0}
+                count = state.get("multiple_face_frames", 0)
+                if "MULTIPLE_FACES_OBSERVED" in flags:
+                    last = state.get("multiple_face_observed_at", 0)
+                    if now - last >= 3:
+                        count = count + 1 if now - last <= 12 else 1
+                        state = {**state, "multiple_face_frames": count, "multiple_face_observed_at": now}
+                elif count:
+                    count = 0
+                    state = {**state, "multiple_face_frames": 0, "multiple_face_observed_at": 0}
+                if count >= 3:
+                    row = self._row(db, session_id)
+                    row.proctor_flags = list(dict.fromkeys(["MULTIPLE_FACES_OBSERVED", *(row.proctor_flags or [])]))[:32]
+                    response = self._finalize(row, state, "multiple_faces")
+                    self.repository.save(db, claim, state)
+                    return response
+            if not flags:
+                if camera_frame:
+                    if state is not claim.state:
+                        self.repository.save(db, claim, state)
+                    return {"status": "success", "observations": []}
+                return {"status": "ignored"}
+            result = self._save_proctor_flags(db, claim, session_id, state, flags)
+            return {**result, "observations": flags, "camera_missing_seconds": missing_seconds} if camera_frame else result
+
+    def _save_proctor_flags(self, db, claim, session_id, state, flags):
+        row = self._row(db, session_id)
+        row.proctor_flags = list(dict.fromkeys([*(row.proctor_flags or []), *flags]))[:32]
+        self.repository.save(db, claim, state)
+        return {"status": "success"}
 
     def answer_text(self, session_id, turn_id, answer, db):
         answer = answer.strip()
@@ -345,6 +421,11 @@ class InterviewWorkflow:
 
         return self._answer(session_id, turn_id, ["audio", fingerprint], transcribe, db)
 
+    def skip_silent_turn(self, session_id, turn_id, db):
+        if not self.voice_policy or not self.voice_policy.requires_devices(session_id):
+            raise HTTPException(422, "Skipping silent questions is only available in proctored voice interviews.")
+        return self._answer(session_id, turn_id, ["no_speech"], None, db)
+
     def _answer(self, session_id, turn_id, key, read_answer, db):
         if not turn_id:
             raise HTTPException(422, "A turn ID is required.")
@@ -370,6 +451,9 @@ class InterviewWorkflow:
                 return response
 
             pending = state["pending_attempt"]
+            if (pending is None and self.voice_policy and self.voice_policy.requires_devices(session_id)
+                    and not state.get("proctor_consent")):
+                raise HTTPException(422, "Camera consent is no longer active. Contact your recruiter for an alternative.")
             if key is None:
                 if pending is None:
                     raise HTTPException(409, "There is no staged submission for this turn.")
@@ -378,13 +462,17 @@ class InterviewWorkflow:
                 raise HTTPException(409, "This turn has a pending answer. Retry the original submission.")
             try:
                 if pending is None:
-                    answer = read_answer()
-                    if not answer or answer.startswith("[SYSTEM]"):
-                        raise HTTPException(422, "No candidate answer could be extracted.")
-                    turn = {**state["turns"][turn_id], "answer": answer}
-                    turns = {**state["turns"], turn_id: turn}
-                    assessment = self.graph.invoke({**state, "turns": turns, "phase": "ASSESS"})
-                    evaluation = assessment["last_evaluation"]
+                    turn = state["turns"][turn_id]
+                    if key[0] == "no_speech":
+                        evaluation = {"status": "unscored", "reason": "no_speech", "requires_followup": False}
+                    else:
+                        answer = read_answer()
+                        if not answer or answer.startswith("[SYSTEM]"):
+                            raise HTTPException(422, "No candidate answer could be extracted.")
+                        turn = {**turn, "answer": answer}
+                        turns = {**state["turns"], turn_id: turn}
+                        assessment = self.graph.invoke({**state, "turns": turns, "phase": "ASSESS"})
+                        evaluation = assessment["last_evaluation"]
                     pending = {"key": key, "turn": turn, "evaluation": evaluation}
                     state = {**state, "pending_attempt": pending}
                     self.repository.save(db, claim, state)

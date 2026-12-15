@@ -13,6 +13,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from ..models import CandidateSession
 from .job_records import job_interviews
 from .candidate_records import link_interview, prepare_interview, profile
+from .invitation_email_proof import verification_key
 
 requests = Table(
     "invitation_requests", MetaData(),
@@ -55,11 +56,13 @@ def serialize_sessions(db, sessions):
         return []
     statuses = dict(db.execute(select(outbox.c.session_id, outbox.c.status)
                                .where(outbox.c.session_id.in_([row.session_id for row in sessions]))).all())
+    email_verification_required = verification_key() is not None
     return [{
         **{key: getattr(row, key) for key in ("session_id", "role_name", "job_description", "name", "email", "status",
                                              "created_at", "final_score", "transcript", "trust_score", "proctor_flags")},
         "invitation_created": True,
         "email_status": statuses.get(row.session_id, "delivery_unknown"),
+        "email_verification_required": email_verification_required,
     } for row in sessions]
 
 

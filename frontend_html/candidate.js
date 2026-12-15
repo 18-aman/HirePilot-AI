@@ -50,6 +50,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       showClosedInterview("This interview has ended.");
       return;
     }
+    let session;
+    if (res.ok && (recovery.status === 'ready' || recovery.status === 'success')) {
+      const invitation = await fetch(API_BASE_URL + `/session/${encodeURIComponent(token)}`, {
+        cache: 'no-store'
+      }).catch(() => null);
+      if (invitation?.ok) {
+        session = await invitation.json().catch(() => null);
+        if (session?.voice) {
+          const candidate = new URL('/app/candidate', window.location.origin);
+          candidate.searchParams.set('token', token);
+          window.location.replace(candidate);
+          return;
+        }
+      }
+    }
     if (res.ok && recovery.status === 'success') {
       const form = document.getElementById('start-form');
       form.noValidate = true;
@@ -58,9 +73,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('setup-subtitle').innerText = "Your interview is in progress.";
       resumeAvailable = true;
     } else if (res.ok && recovery.status === 'ready') {
-      const invitation = await fetch(API_BASE_URL + `/session/${encodeURIComponent(token)}`, { cache: 'no-store' });
-      if (!invitation.ok) throw new Error("Could not load the invitation.");
-      const session = await invitation.json();
+      if (!session) throw new Error("Could not load the invitation.");
       const emailInput = document.getElementById('email');
       emailInput.value = session.email;
       if (session.role_name) {

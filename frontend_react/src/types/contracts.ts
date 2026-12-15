@@ -14,6 +14,7 @@ export const session = z.object({
   trust_score: z.number().nullable(),
   proctor_flags: z.array(z.string()).nullable(),
   email_status: z.enum(["queued", "submitting", "provider_accepted", "delivery_unknown", "delivery_failed"]).optional(),
+  email_verification_required: z.boolean().optional(),
 })
 export const sessions = z.array(session)
 export const interviewSummary = session.pick({ role_name: true, name: true, email: true, status: true,

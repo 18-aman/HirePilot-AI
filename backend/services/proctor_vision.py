@@ -8,6 +8,7 @@ import numpy as np
 
 classifier_lock = Lock()
 face_cascade = cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml"))
+profile_cascade = cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, "haarcascade_profileface.xml"))
 
 
 def frame_header_is_jpeg(data):
@@ -40,7 +41,16 @@ def analyze_frame(frame: np.ndarray) -> dict:
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         with classifier_lock:
             faces = face_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30))
+            profile = not len(faces) and not profile_cascade.empty() and any(
+                len(profile_cascade.detectMultiScale(image, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30)))
+                for image in (gray, cv2.flip(gray, 1))
+            )
     except cv2.error:
         return {"flags": [], "trust_penalty": 0}
-    flags = ["MULTIPLE_FACES_OBSERVED"] if len(faces) > 1 else ["NO_FACE_OBSERVED"] if not len(faces) else []
+    if len(faces) > 1:
+        flags = ["MULTIPLE_FACES_OBSERVED"]
+    elif profile:
+        flags = ["FACE_PROFILE_OBSERVED"]
+    else:
+        flags = ["NO_FACE_OBSERVED"] if not len(faces) else []
     return {"flags": flags, "trust_penalty": 0}

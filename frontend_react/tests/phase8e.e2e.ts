@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { spawn } from 'node:child_process'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -17,11 +17,13 @@ const screenshots = process.env.HIREPILOT_FIXTURE_SCREENSHOTS
   : resolve(root, 'docs', 'phase8e-screenshots')
 let server: ChildProcessWithoutNullStreams | undefined
 
-async function start(cacheUnavailable = false) {
+async function start(cacheUnavailable = false, voice = false, verifyEmail = false) {
   // Never re-use an unknown process on the fixed fixture port.
   expect(await fetch(api + '/keep-alive').then(() => true, () => false)).toBe(false)
   const args = ['tests/phase8e_server.py', schema]
   if (cacheUnavailable) args.push('--cache-unavailable')
+  if (voice) args.push('--voice')
+  if (verifyEmail) args.push('--verify-email')
   const child = spawn(python, args, { cwd: root, windowsHide: true })
   server = child
   let diagnostics = ''
@@ -44,6 +46,261 @@ async function stop() {
 }
 
 test.afterAll(stop)
+
+test('a private emailed invitation verifies access across the candidate flow', async ({ browser, request }) => {
+  await stop()
+  await start(false, false, true)
+  const registration = await request.post(api + '/auth/register', {
+    data: { email: 'mail-recruiter@example.test', password: randomUUID() },
+  })
+  expect(registration.ok()).toBe(true)
+  const headers = { Authorization: 'Bearer ' + (await registration.json()).access_token }
+  const email = 'mail-candidate@example.test'
+  const created = await request.post(api + '/recruiter/sessions', {
+    headers, data: { role_name: 'Synthetic mail engineer', job_description: 'Synthetic backend role.', candidate_emails: [email] },
+  })
+  expect(created.ok()).toBe(true)
+  const [row] = await created.json()
+  expect(row).toMatchObject({ email_status: 'queued', email_verification_required: true })
+  expect((await request.get(api + '/session/' + row.session_id)).status()).toBe(403)
+  const emailedLink = (sessionId: string) => {
+    const proof = createHmac('sha256', Buffer.from('a1'.repeat(32), 'hex'))
+      .update('hirepilot-invitation-v1\0' + sessionId).digest('hex')
+    return '/app/candidate#' + new URLSearchParams({ token: sessionId, verify: proof })
+  }
+  const page = await browser.newPage()
+  await page.goto(emailedLink(row.session_id))
+  await expect(page.getByRole('heading', { name: 'Interview for Synthetic mail engineer' })).toBeVisible()
+  const fixture = await request.get(api + '/__fixture/resume.pdf')
+  await page.getByLabel('Full name').fill('Synthetic Candidate')
+  await page.getByLabel('Resume PDF').setInputFiles({ name: 'resume.pdf', mimeType: 'application/pdf', buffer: await fixture.body() })
+  await page.getByRole('button', { name: 'Start interview' }).click()
+  await expect(page.getByRole('heading', { name: 'Question: Idempotency?' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Question: Idempotency?' })).toBeVisible()
+  expect((await request.get(api + '/session/' + row.session_id + '/resume')).status()).toBe(403)
+  await page.getByRole('button', { name: 'End interview', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirm end interview' }).click()
+  await expect(page.getByRole('heading', { name: 'Interview ended' })).toBeVisible()
+  const repeat = await request.post(api + '/recruiter/sessions', {
+    headers, data: { role_name: 'Synthetic mail engineer', job_description: 'Synthetic backend role, second round.', candidate_emails: [email] },
+  })
+  expect(repeat.ok()).toBe(true)
+  const [second] = await repeat.json()
+  expect(second.session_id).not.toBe(row.session_id)
+  await page.goto(emailedLink(second.session_id))
+  await page.getByLabel('Full name').fill('Synthetic Candidate')
+  await page.getByLabel('Resume PDF').setInputFiles({ name: 'resume.pdf', mimeType: 'application/pdf', buffer: await fixture.body() })
+  await page.getByRole('button', { name: 'Start interview' }).click()
+  await expect(page.getByRole('heading', { name: 'Your interview' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Idempotency/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Question: Idempotency?', exact: true })).toHaveCount(0)
+  await page.close()
+  await stop()
+})
+
+test('voice rehearsal checks devices, detects answers, recovers after refresh and completes', async ({ browser, request }) => {
+  test.setTimeout(200_000)
+  await stop()
+  await start(false, true)
+  const voicePassword = randomUUID()
+  const registration = await request.post(api + '/auth/register', {
+    data: { email: 'voice-recruiter@example.test', password: voicePassword },
+  })
+  expect(registration.ok()).toBe(true)
+  const recruiter = await browser.newPage()
+  await recruiter.goto('/app/login')
+  await recruiter.getByLabel('Work email').fill('voice-recruiter@example.test')
+  await recruiter.getByLabel('Password').fill(voicePassword)
+  await recruiter.getByRole('button', { name: 'Sign in' }).click()
+  await recruiter.getByRole('link', { name: 'Jobs', exact: true }).click()
+  await recruiter.getByRole('link', { name: 'Create job' }).click()
+  await recruiter.getByLabel('Job title').fill('Synthetic voice engineer')
+  await recruiter.getByLabel('Job description').fill('Design, test, and operate resilient synthetic services.')
+  await recruiter.getByLabel('Interview competencies').fill('Failure isolation\nWorkload design\nIncident handling\nVersioning\nObservability')
+  await recruiter.getByRole('button', { name: 'Save job' }).click()
+  await recruiter.getByRole('button', { name: 'Activate job' }).click()
+  await recruiter.getByRole('link', { name: 'Invite candidates' }).click()
+  await recruiter.getByLabel('Candidate emails').fill('voice@example.test')
+  const invitation = recruiter.waitForResponse(response => /\/jobs\/[^/]+\/invitations$/.test(response.url()) && response.request().method() === 'POST')
+  await recruiter.getByRole('button', { name: 'Create invitations' }).click()
+  const issued = await invitation
+  expect(issued.ok()).toBe(true)
+  const [row] = await issued.json()
+  await recruiter.close()
+  const withoutConsent = await request.post(api + '/interview/start', { data: {
+    session_id: row.session_id, email: 'voice@example.test', name: 'Synthetic Voice Candidate',
+    resume_text: 'Synthetic candidate experienced in service reliability and transactions.',
+    proctor_consent: false,
+  } })
+  expect(withoutConsent.status()).toBe(422)
+  expect((await withoutConsent.json()).detail).toContain('requires camera consent')
+  const context = await browser.newContext({ viewport: { width: 1280, height: 960 }, reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  let submissions = 0
+  let skipped = 0
+  page.on('request', outgoing => {
+    if (outgoing.url().endsWith('/api/interview/answer/audio')) submissions++
+    if (outgoing.url().endsWith('/api/interview/answer/no-speech')) skipped++
+  })
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: function (this: { text: string }, text: string) {
+      this.text = text
+    } })
+    Object.defineProperty(speechSynthesis, 'getVoices', { value: () => [{ lang: 'en-US', localService: true }] })
+    Object.defineProperty(speechSynthesis, 'speak', { value: (phrase: SpeechSynthesisUtterance) => {
+      const lines: string[] = JSON.parse(sessionStorage.getItem('fixture-spoken') ?? '[]')
+      sessionStorage.setItem('fixture-spoken', JSON.stringify([...lines, phrase.text]))
+      window.setTimeout(() => phrase.onend?.(new Event('end') as SpeechSynthesisEvent), 100)
+    } })
+    let fullscreen: Element | null = null
+    Object.defineProperty(document, 'fullscreenElement', { get: () => fullscreen })
+    HTMLElement.prototype.requestFullscreen = async function () {
+      fullscreen = this
+      document.dispatchEvent(new Event('fullscreenchange'))
+    }
+    document.exitFullscreen = async () => {
+      fullscreen = null
+      document.dispatchEvent(new Event('fullscreenchange'))
+    }
+    let permissions = 0
+    let port: { onmessage?: (event: { data: Float32Array }) => void } | undefined
+    let sampleRate = 16_000
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
+      if (!permissions++) throw new DOMException('Simulated denial', 'NotAllowedError')
+      const audio = new AudioContext()
+      const mic = audio.createMediaStreamDestination()
+      const camera = document.createElement('canvas').captureStream()
+      return new MediaStream([...mic.stream.getTracks(), ...camera.getTracks()])
+    } })
+    Object.defineProperty(window, 'AudioWorkletNode', { value: function (audio: AudioContext) {
+      const node = audio.createGain()
+      sampleRate = audio.sampleRate
+      const target = { onmessage: undefined, close: () => { port = undefined } }
+      port = target
+      Object.defineProperty(node, 'port', { value: target })
+      return node
+    } })
+    Object.defineProperty(window, 'simulateVoice', { value: (amplitude: number, blocks: number) => {
+      if (!port?.onmessage) return false
+      const frame = Float32Array.from({ length: sampleRate / 10 }, (_, index) => index % 2 ? amplitude : -amplitude)
+      for (let index = 0; index < blocks; index++) port?.onmessage?.({ data: frame })
+      return true
+    } })
+  })
+  const url = '/candidate.html?token=' + row.session_id
+  await page.goto(url)
+  await expect(page).toHaveURL(/\/app\/candidate\?token=/)
+  await page.getByRole('button', { name: 'Allow camera and microphone' }).click()
+  await expect(page.getByText('Could not access the required devices.', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Allow camera and microphone' }).click()
+  await expect(page.getByRole('meter')).toBeVisible()
+  await page.getByRole('button', { name: 'Play speaker test' }).click()
+  await page.getByLabel('I can hear the speaker test').check()
+  await page.getByLabel('Full name').fill('Synthetic Voice Candidate')
+  const fixture = await request.get(api + '/__fixture/resume.pdf')
+  await page.getByLabel('Resume PDF').setInputFiles({ name: 'synthetic-resume.pdf', mimeType: 'application/pdf', buffer: await fixture.body() })
+  await page.getByLabel('I consent to camera observations', { exact: false }).check()
+  expect((await new AxeBuilder({ page }).analyze()).violations.map(item => item.id)).toEqual([])
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.setViewportSize({ width: 1280, height: 960 })
+  const capture = process.env.HIREPILOT_VOICE_FIXTURE_SCREENSHOTS
+  if (capture) {
+    await mkdir(capture, { recursive: true })
+    await page.screenshot({ path: resolve(capture, 'voice-device-check.png'), fullPage: true })
+  }
+  await page.getByRole('button', { name: 'Start interview' }).click()
+  await expect(page.getByRole('heading', { name: /failure isolation/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'AI interviewer' })).toBeVisible()
+  await expect(page.getByText('Listening · speak when ready', { exact: true })).toBeVisible({ timeout: 5000 })
+  await expect(page.getByText(/thinking time/i)).toHaveCount(0)
+  await expect(page.getByRole('button')).toHaveCount(1)
+  await page.getByRole('button', { name: 'End test', exact: true }).click()
+  await expect(page.getByText('Ending now marks the interview incomplete.', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Continue interview' }).click()
+  if (capture) await page.screenshot({ path: resolve(capture, 'voice-thinking.png'), fullPage: true })
+  await expect(page.getByText('Listening · speak when ready', { exact: true })).toBeVisible({ timeout: 18_000 })
+  const feed = (amplitude: number, blocks: number) => page.evaluate(([level, frames]) =>
+    (window as unknown as { simulateVoice: (volume: number, count: number) => boolean }).simulateVoice(level, frames), [amplitude, blocks])
+  await expect.poll(() => feed(.012, 100)).toBe(true)
+  expect(submissions).toBe(0)
+  expect(skipped).toBe(0)
+  await feed(.05, 4)
+  await expect(page.getByText('Recording your answer', { exact: true })).toBeVisible()
+  await feed(.004, 90)
+  await expect(page.getByText('Pause detected', { exact: true })).toBeVisible()
+  await feed(.05, 1)
+  await expect(page.getByText('Recording your answer', { exact: true })).toBeVisible()
+  await feed(.004, 101)
+  await expect(page.getByText('1 saved answer', { exact: true })).toBeVisible()
+  expect(submissions).toBe(1)
+  await page.evaluate(() => {
+    const camera = document.querySelector<HTMLVideoElement>('video[aria-label="Camera preview"]')
+    const track = (camera?.srcObject as MediaStream).getVideoTracks()[0]
+    track.stop()
+    track.dispatchEvent(new Event('ended'))
+  })
+  await expect(page.getByRole('heading', { name: 'Reconnect interview devices' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('1 saved answer', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Reconnect interview devices' })).toBeVisible()
+  await page.getByRole('button', { name: 'Enter full screen' }).click()
+  await page.getByRole('button', { name: 'Allow camera and microphone' }).click()
+  await page.getByRole('button', { name: 'Allow camera and microphone' }).click()
+  await expect(page.getByText('Listening · speak when ready', { exact: true })).toBeVisible({ timeout: 18_000 })
+  await expect.poll(() => feed(.004, 3)).toBe(true)
+  await feed(.05, 4)
+  await expect(page.getByText('Recording your answer', { exact: true })).toBeVisible()
+  await feed(.004, 101)
+  await expect(page.getByText('2 saved answers', { exact: true })).toBeVisible()
+  expect(submissions).toBe(2)
+  await expect(page.getByRole('heading', { name: /incident handling/i })).toBeVisible()
+  await expect.poll(() => feed(.012, 105)).toBe(true)
+  await expect(page.getByRole('heading', { name: /versioning/i })).toBeVisible()
+  expect(skipped).toBe(1)
+  expect(submissions).toBe(2)
+  for (let remaining = 0; remaining < 2; remaining++) {
+    await expect(page.getByText('Listening · speak when ready', { exact: true })).toBeVisible({ timeout: 18_000 })
+    await expect.poll(() => feed(.004, 3)).toBe(true)
+    await feed(.05, remaining === 0 ? 1200 : 4)
+    if (remaining === 0) await expect(page.getByText('3 saved answers', { exact: true })).toBeVisible()
+    else await feed(.004, 101)
+  }
+  await expect(page.getByRole('heading', { name: 'Interview ended' })).toBeVisible()
+  expect(submissions).toBe(4)
+  const spoken: string[] = await page.evaluate(() => JSON.parse(sessionStorage.getItem('fixture-spoken') ?? '[]'))
+  expect(spoken.filter(line => line.includes('HirePilot interview assistant'))).toHaveLength(1)
+  await expect(page.getByLabel('Camera preview', { exact: true })).toHaveCount(0)
+
+  const headers = { Authorization: 'Bearer ' + (await registration.json()).access_token }
+  const earlyEmail = 'early-voice@example.test'
+  const earlyInvite = await request.post(api + '/recruiter/sessions', { headers, data: {
+    role_name: 'Synthetic early exit', job_description: 'Design reliable services.', candidate_emails: [earlyEmail],
+  } })
+  expect(earlyInvite.ok()).toBe(true)
+  const [early] = await earlyInvite.json()
+  const earlyStart = await request.post(api + '/interview/start', { data: {
+    name: 'Synthetic Candidate', email: earlyEmail, resume_text: 'Synthetic engineering resume.',
+    session_id: early.session_id, proctor_consent: true,
+  } })
+  expect(earlyStart.ok()).toBe(true)
+  const firstTurn = await earlyStart.json()
+  const seed = await request.post(api + '/interview/answer', { data: {
+    session_id: early.session_id, turn_id: firstTurn.turn_id, answer_text: 'This is a synthetic saved answer.',
+  } })
+  expect(seed.ok()).toBe(true)
+  await page.goto('/app/candidate?token=' + early.session_id)
+  await expect(page.getByText('1 saved answer', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Enter full screen' }).click()
+  await page.evaluate(() => document.exitFullscreen())
+  await expect(page.getByText('It was marked incomplete', { exact: false })).toBeVisible()
+  const reports = await request.get(api + '/recruiter/sessions', { headers })
+  const incomplete = (await reports.json()).find((item: { session_id: string }) => item.session_id === early.session_id)
+  expect(incomplete).toMatchObject({ status: 'INCOMPLETE', final_score: '8.0/10', proctor_flags: ['LEFT_FULLSCREEN'] })
+  await context.close()
+  await stop()
+})
 
 test('real browser, offline providers, FastAPI, PostgreSQL and Redis sustain recruiter-to-report flow', async ({ browser, request }) => {
   await start()
@@ -518,7 +775,8 @@ test('Phase 9E complete recruitment workflow, accessibility and viewport checks'
   test.setTimeout(180_000)
   await stop()
   await start()
-  const screen = resolve(root, 'docs', 'phase9e-screenshots')
+  const screen = process.env.HIREPILOT_POLISH_FIXTURE_SCREENSHOTS
+    ? resolve(process.env.HIREPILOT_POLISH_FIXTURE_SCREENSHOTS) : resolve(root, 'docs', 'phase9e-screenshots')
   await mkdir(screen, { recursive: true })
   const recruiterContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   const recruiter = await recruiterContext.newPage()

@@ -60,18 +60,19 @@ def validate_draft(raw, hits, prior):
 class GroundedGraph:
     """Dispatch only opted-in sessions to the graph with a retrieval node."""
 
-    def __init__(self, nodes, retriever=None):
+    def __init__(self, nodes, retriever=None, *, standard_question=None):
         self.nodes = nodes
         self.retriever = retriever
         self.profile = {"version": VERSION, **retriever.identity} if retriever else None
         self.graph = self._build() if retriever else None
+        self.standard_graph = self._build(question_generator=standard_question) if standard_question else None
 
     @classmethod
-    def from_environment(cls, nodes, env):
+    def from_environment(cls, nodes, env, *, standard_question=None):
         mode = env.get("HIREPILOT_QUESTION_RETRIEVAL", "off")
         if mode == "off":
             # Keep a dispatcher for opted-in sessions recovered on a disabled worker.
-            return cls(nodes)
+            return cls(nodes, standard_question=standard_question)
         if mode not in {"dense-reviewed", "bm25-reviewed", "hybrid-reviewed",
                         "hybrid-rerank-reviewed", "hybrid-gated-reviewed", "corrective-reviewed"}:
             raise ValueError("Unsupported HIREPILOT_QUESTION_RETRIEVAL mode")
@@ -98,29 +99,32 @@ class GroundedGraph:
             rerank_depth=int(env.get("HIREPILOT_RERANK_DEPTH", "8")),
         ))
 
-    def _build(self):
+    def _build(self, *, question_generator=None):
         n = self.nodes
+        question_entry = "generate_question" if question_generator else "retrieve_evidence"
 
         class GroundedState(n.InterviewState, total=False):
             retrieval_profile: dict
             question_grounding: dict
             retrieval_context: dict
             interview_role: str
+            question_variety_history: list[str]
 
         graph = StateGraph(GroundedState)
         for name in ("profile_candidate", "profile_job", "match_resume", "generate_strategy",
                      "adaptive_routing", "evaluate_response"):
             graph.add_node(name, getattr(n, name))
-        graph.add_node("retrieve_evidence", self.retrieve)
-        graph.add_node("generate_question", self.generate)
+        if not question_generator:
+            graph.add_node("retrieve_evidence", self.retrieve)
+            graph.add_edge("retrieve_evidence", "generate_question")
+        graph.add_node("generate_question", question_generator or self.generate)
         graph.set_conditional_entry_point(n.route_entry, {name: name for name in
                                           ("profile_candidate", "profile_job", "adaptive_routing", "evaluate_response")})
         graph.add_edge(["profile_candidate", "profile_job"], "match_resume")
         graph.add_edge("match_resume", "generate_strategy")
-        graph.add_edge("generate_strategy", "retrieve_evidence")
+        graph.add_edge("generate_strategy", question_entry)
         graph.add_conditional_edges("adaptive_routing", n.route_decision,
-                                    {"CONTINUE": "retrieve_evidence", "FOLLOW_UP": "retrieve_evidence", "TERMINATE": END})
-        graph.add_edge("retrieve_evidence", "generate_question")
+                                    {"CONTINUE": question_entry, "FOLLOW_UP": question_entry, "TERMINATE": END})
         graph.add_edge("generate_question", END)
         graph.add_edge("evaluate_response", END)
         return graph.compile()
@@ -129,7 +133,8 @@ class GroundedGraph:
         starting = state["phase"] == "START"
         profile = self.profile if starting else state.get("retrieval_profile")
         if not profile or state["phase"] == "ASSESS":
-            return self.nodes.interview_graph.invoke(state)
+            graph = self.standard_graph if self.standard_graph and state["phase"] != "ASSESS" else self.nodes.interview_graph
+            return graph.invoke(state)
         if self.graph is None:
             self.graph = self._build()
         result = self.graph.invoke({**state, "retrieval_profile": profile})

@@ -251,3 +251,118 @@ blockquote { padding: 5px 8px; margin: 4px 0; border-left: 3px solid #9da8dd; ba
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+.voice-devices,
+.voice-interviewer {
+  display: grid;
+  gap: .8rem;
+  margin: 1.25rem 0;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid #9aa8ba;
+  border-radius: 1rem;
+}
+
+.voice-devices > *,
+.voice-interviewer > *,
+.voice-heading h2 {
+  margin: 0;
+}
+
+.voice-heading,
+.voice-level {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.voice-status {
+  padding: .35rem .65rem;
+  border: 1px solid currentColor;
+  border-radius: .6rem;
+  font-weight: 600;
+}
+
+.voice-devices video {
+  inline-size: min(100%, 20rem);
+  border-radius: .75rem;
+}
+
+.voice-wave {
+  height: 2.5rem;
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.voice-wave span {
+  width: .25rem;
+  background: currentColor;
+  border-radius: .25rem;
+}
+
+.candidate-panel:has(.candidate-voice-layout) {
+  width: min(100%, 62rem);
+  max-width: 62rem;
+}
+
+.candidate-voice-layout {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+  margin-block: 1.25rem;
+}
+
+.candidate-voice-layout > * {
+  min-width: 0;
+}
+
+.candidate-voice-layout :is(.voice-devices, .voice-interviewer, .candidate-form) {
+  margin-block: 0;
+}
+
+.candidate-camera-panel {
+  padding: 1rem;
+  border: 1px solid #9aa8ba;
+  border-radius: 1rem;
+}
+
+.candidate-camera-panel h2 {
+  margin: 0 0 .75rem;
+  font-size: 1.125rem;
+}
+
+.candidate-camera-panel .candidate-media {
+  margin: 0;
+}
+
+.voice-devices video,
+.candidate-camera-panel video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #182236;
+  object-fit: cover;
+}
+
+.candidate-camera-panel video[hidden] {
+  display: none;
+}
+
+@media (min-width: 800px) {
+  .candidate-voice-layout:has(.candidate-camera-panel) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  .candidate-preflight-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.candidate-current-question {
+  border-inline-start: .25rem solid currentColor;
+  margin-block: 1rem;
+  padding: .6rem 1rem;
+}
+
+.candidate-current-question > * {
+  margin-block: 0 .4rem;
+}

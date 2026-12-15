@@ -8,6 +8,7 @@ from functools import wraps
 from importlib.metadata import version
 import json
 from math import isfinite
+import os
 from pathlib import Path
 import re
 from tempfile import NamedTemporaryFile
@@ -21,6 +22,7 @@ from xml.sax.saxutils import escape
 from langchain_core.callbacks import BaseCallbackHandler
 
 from backend.agents import prompts
+from backend.agents.question_variety import VARIED_QUESTION_PROMPT, practice_questions
 from backend.timing import measure, request_timing
 from dev import phase8f_prompts
 
@@ -291,10 +293,11 @@ def bounded_chat(delegate, budget):
     return call
 
 
-OFFLINE_PROMPT_STAGES = {**PROMPT_STAGES, **{prompt: stage for stage, prompt in phase8f_prompts.PROMPTS.items()}}
+OFFLINE_PROMPT_STAGES = {**PROMPT_STAGES, VARIED_QUESTION_PROMPT: "question_generation",
+                         **{prompt: stage for stage, prompt in phase8f_prompts.PROMPTS.items()}}
 
 
-def offline_chat(**kwargs):
+def offline_chat(*, allow_custom_competencies=False, **kwargs):
     messages = kwargs["messages"]
     stage = OFFLINE_PROMPT_STAGES[messages[0]["content"]]
     if stage in ("resume_analysis", "job_analysis"):
@@ -305,7 +308,17 @@ def offline_chat(**kwargs):
         body = json.dumps({"competencies": COMPETENCIES})
     elif stage == "question_generation":
         request = json.loads(messages[1]["content"])
-        if request["route"] == "FOLLOW_UP":
+        competency = request["target_competency"]
+        if allow_custom_competencies and "question_variant" in request:
+            options = practice_questions(competency)
+            body = options[request["question_variant"] % len(options)]
+        elif allow_custom_competencies and messages[0]["content"] == VARIED_QUESTION_PROMPT and request["route"] == "FOLLOW_UP":
+            body = f"What would you change if your approach to {competency} failed the first test?"
+        elif allow_custom_competencies and competency not in COMPETENCIES:
+            body = (f"What trade-off would you consider when applying {competency}?"
+                    if request["route"] == "FOLLOW_UP" else
+                    f"How would you apply {competency} to a practical problem, and how would you validate the result?")
+        elif request["route"] == "FOLLOW_UP":
             body = "What goes wrong if you fit a transformer using both train and test data?"
         else:
             question = dict(zip(COMPETENCIES, (
@@ -315,7 +328,7 @@ def offline_chat(**kwargs):
                 "How would you make an inference job safe to retry?",
                 "How would you detect and respond to model drift?",
             )))
-            body = question[request["target_competency"]]
+            body = question[competency]
     else:
         answer = json.loads(messages[1]["content"])["answer"]
         partial = answer.lower().startswith("i would randomly split the rows")
@@ -425,6 +438,7 @@ class TimingMiddleware:
 
 
 def serve_rehearsal(*, optimized=False):
+    os.environ["HIREPILOT_QUESTION_VARIETY"] = "off"
     from backend import main
 
     attach_offline_providers(main, PilotBudget(optimized=optimized))

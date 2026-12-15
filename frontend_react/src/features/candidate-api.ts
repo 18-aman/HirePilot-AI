@@ -6,9 +6,12 @@ const clock = z.object({
   expires_at: timestamp,
   remaining_seconds: z.number().int().nonnegative(),
 })
+const voicePolicy = z.object({ mode: z.enum(['proctored', 'accessible']), speech: z.enum(['local', 'server', 'fixture']),
+  thinking_seconds: z.number().int().min(10).max(20), duration_minutes: z.number().positive(),
+  max_answer_seconds: z.number().int().min(10).max(120), company: z.string() })
 const invitation = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('ready'), role_name: z.string().optional(), email: z.string().optional() }),
-  z.object({ status: z.literal('in_progress') }),
+  z.object({ status: z.literal('ready'), role_name: z.string().optional(), email: z.string().optional(), voice: voicePolicy.optional() }),
+  z.object({ status: z.literal('in_progress'), voice: voicePolicy.optional() }),
   z.object({ status: z.literal('terminated'), reason: z.string().optional() }),
 ])
 const ready = z.object({ status: z.literal('ready') })
@@ -29,7 +32,8 @@ export type Clock = z.infer<typeof clock>
 export type Question = z.infer<typeof question>
 export type Lifecycle = z.infer<typeof lifecycle>
 export type Invitation = Extract<z.infer<typeof invitation>, { status: 'ready' }>
-export type Answer = { kind: 'text'; text: string } | { kind: 'audio'; blob: Blob; filename: string }
+export type VoicePolicy = z.infer<typeof voicePolicy>
+export type Answer = { kind: 'text'; text: string } | { kind: 'audio'; blob: Blob; filename: string } | { kind: 'no-speech' }
 
 export class CandidateError extends Error {
   constructor(readonly status: number, message: string, readonly timing?: Clock, readonly retryAfter?: number) {
@@ -42,7 +46,7 @@ export function deadlineFromServer(value: Clock, now = performance.now()) {
   return now + Math.max(0, Math.min(duration, value.remaining_seconds * 1000))
 }
 
-async function request(path: string, signal?: AbortSignal, body?: FormData | object) {
+async function candidateRequest(path: string, signal?: AbortSignal, body?: FormData | object, proof?: string) {
   const timeout = AbortSignal.timeout(30_000)
   const multipart = body instanceof FormData
   let response: Response
@@ -51,7 +55,10 @@ async function request(path: string, signal?: AbortSignal, body?: FormData | obj
       method: body ? 'POST' : 'GET',
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
-      headers: body && !multipart ? { 'Content-Type': 'application/json' } : undefined,
+      headers: {
+        ...(body && !multipart ? { 'Content-Type': 'application/json' } : {}),
+        ...(proof ? { 'X-HirePilot-Email-Proof': proof } : {}),
+      },
       body: multipart ? body : body ? JSON.stringify(body) : undefined,
     })
   } catch {
@@ -67,14 +74,15 @@ async function request(path: string, signal?: AbortSignal, body?: FormData | obj
     early.success ? early.data : undefined, retryAfter > 0 ? retryAfter : undefined)
 }
 
-async function decode<T>(schema: z.ZodType<T>, path: string, signal?: AbortSignal, body?: FormData | object) {
-  const response = await request(path, signal, body)
-  const data = schema.safeParse(await response.json().catch(() => null))
-  if (!data.success) throw new CandidateError(0, 'The interview service returned an unreadable response. Check your interview status.')
-  return data.data
-}
-
-export function candidateApi(session_id: string) {
+export function candidateApi(session_id: string, proof?: string) {
+  const request = (path: string, signal?: AbortSignal, body?: FormData | object) =>
+    candidateRequest(path, signal, body, proof)
+  async function decode<T>(schema: z.ZodType<T>, path: string, signal?: AbortSignal, body?: FormData | object) {
+    const response = await request(path, signal, body)
+    const data = schema.safeParse(await response.json().catch(() => null))
+    if (!data.success) throw new CandidateError(0, 'The interview service returned an unreadable response. Check your interview status.')
+    return data.data
+  }
   const session = '/session/' + encodeURIComponent(session_id)
   return {
     invitation: (signal?: AbortSignal) => decode(invitation, session, signal),
@@ -88,6 +96,7 @@ export function candidateApi(session_id: string) {
       return decode(z.object({ text: z.string().min(1) }), '/interview/parse-resume', undefined, form)
     },
     answer: (turn_id: string, answer: Answer) => {
+      if (answer.kind === 'no-speech') return decode(receipt, '/interview/answer/no-speech', undefined, { session_id, turn_id })
       if (answer.kind === 'text') return decode(receipt, '/interview/answer', undefined, {
         session_id, turn_id, answer_text: answer.text,
       })
@@ -98,9 +107,13 @@ export function candidateApi(session_id: string) {
       return decode(receipt, '/interview/answer/audio', undefined, form)
     },
     pending: (turn_id: string) => decode(receipt, '/interview/resume-pending', undefined, { session_id, turn_id }),
-    event: (event: 'timeout' | 'termination') => decode(terminal, '/interview/event', undefined, { session_id, event }),
+    event: (event: 'timeout' | 'termination' | 'tab_switch' | 'left_fullscreen' | 'multiple_faces_client' | 'head_turned_client') =>
+      decode(terminal, '/interview/event', undefined, { session_id, event }),
     stopMonitoring: () => request('/interview/monitoring/stop', undefined, { session_id }),
-    frame: (image_data: string, signal: AbortSignal) => request('/interview/proctor/frame', signal, { session_id, image_data }),
+    frame: (image_data: string, signal: AbortSignal, local_face_absent = false) => decode(
+      z.union([terminal, z.object({ status: z.enum(['success', 'ignored']), observations: z.array(z.string()).optional(),
+        camera_missing_seconds: z.number().nonnegative().optional() })]),
+      '/interview/proctor/frame', signal, { session_id, image_data, local_face_absent }),
     audio: async (turn: Question, signal: AbortSignal) => {
       const expected = session + '/audio/' + encodeURIComponent(turn.turn_id)
       if (turn.audio_url !== expected) throw new CandidateError(0, 'Question audio is unavailable.')

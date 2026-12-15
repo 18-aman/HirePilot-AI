@@ -130,10 +130,15 @@ def app(tmp_path, monkeypatch):
     audio = QuestionAudio(NS(generate_audio=synthesize))
     workflow = InterviewWorkflow(repository, graph, models.CandidateSession, NS(transcribe_audio=transcribe), audio)
     web_app = FastAPI()
+    from fastapi import Request
+    from backend.services.invitation_email_proof import require_invitation_proof, reset_request_proof, set_request_proof
+
     bindings = dict(
         app=web_app, interview_workflow=workflow, Session=object, UploadFile=UploadFile, schemas=schemas,
         BaseModel=BaseModel, Field=Field, Literal=Literal, Form=Form, Depends=Depends, File=File, get_db=lambda: db,
         Response=Response, HTTPException=HTTPException, extract_resume=extract_resume,
+        Request=Request, require_invitation_proof=require_invitation_proof,
+        reset_request_proof=reset_request_proof, set_request_proof=set_request_proof,
     )
     api = source_namespace(
         "backend/main.py", bindings,
@@ -141,7 +146,7 @@ def app(tmp_path, monkeypatch):
             "start_interview", "submit_answer", "submit_audio_answer", "record_interview_event",
             "log_proctoring_data", "StartInterviewRequest", "AnswerRequest", "InterviewEventRequest",
             "resume_interview", "resume_pending_answer", "get_question_audio", "ResumePendingRequest",
-            "get_session", "parse_resume", "stop_monitoring", "StopMonitoringRequest",
+            "get_session", "parse_resume", "stop_monitoring", "StopMonitoringRequest", "prevent_sensitive_caching",
         },
     )
 

@@ -13,9 +13,14 @@ import os
 import asyncio
 import logging
 from contextlib import asynccontextmanager, suppress
+from pathlib import Path
 from .services.invitations import create_invitations, dispatch_one, serialize_sessions
-from .services.email_service import send_interview_link
+from .services.email_service import invitation_mail_settings, send_interview_link
+from .services.invitation_email_proof import (
+    require_invitation_proof, reset_request_proof, set_request_proof, verification_key,
+)
 from .services.resume_pdf import extract_resume
+from .services.frontend_app import ReactApplication, SameOriginAPI
 
 def finalize_expired_interviews():
     with Session(engine) as db:
@@ -32,9 +37,12 @@ async def sweep_expired_interviews():
 
 
 def dispatch_invitation_emails():
+    settings = invitation_mail_settings()
+    if settings is None:
+        return
     with Session(engine) as db:
         for _ in range(10):
-            if not dispatch_one(db, send_interview_link):
+            if not dispatch_one(db, lambda email, session_id, role: send_interview_link(email, session_id, role, settings=settings)):
                 break
 
 
@@ -49,6 +57,9 @@ async def sweep_invitation_emails():
 
 @asynccontextmanager
 async def lifespan(app):
+    verification_key()
+    if os.getenv("HIREPILOT_EMAIL_DISPATCH") == "1" and invitation_mail_settings() is None:
+        raise RuntimeError("Invitation mail requires a verified sender, Resend key, HTTPS frontend origin, and verification secret.")
     await asyncio.to_thread(upgrade, engine, Base.metadata)
     sweeper = asyncio.create_task(sweep_expired_interviews())
     email_worker = asyncio.create_task(sweep_invitation_emails())
@@ -72,12 +83,19 @@ if cors_origins:
         CORSMiddleware,
         allow_origins=cors_origins,
         allow_methods=["GET", "POST", "PUT"],
-        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-HirePilot-Email-Proof"],
     )
 
 @app.middleware("http")
 async def prevent_sensitive_caching(request: Request, call_next):
-    response = await call_next(request)
+    if request.url.path.startswith(("/session/", "/interview/")):
+        proof = set_request_proof(request.headers.get("X-HirePilot-Email-Proof", ""))
+        try:
+            response = await call_next(request)
+        finally:
+            reset_request_proof(proof)
+    else:
+        response = await call_next(request)
     if request.url.path == "/candidate.html" or request.url.path.startswith(
         ("/session/", "/interview/", "/recruiter/", "/auth/")
     ):
@@ -164,20 +182,32 @@ from .agents.graph import groq_client
 from .agents.grounded_questions import GroundedGraph
 from .agents.job_configuration import JobConfiguredGraph
 from .agents.evaluator_config import ConfiguredEvaluator
+from .agents.question_variety import generate_varied_question
 from .services import stt_engine, tts_engine
 from .services.interview import InterviewWorkflow
+from .services.candidate_voice import CandidateVoicePolicy
 from .services.interview_repository import PostgresInterviewRepository
 from .services.question_audio import QuestionAudio
 
+def varied_question_node(state):
+    return generate_varied_question(groq_client, state)
+
+
+question_node = varied_question_node if os.getenv("HIREPILOT_QUESTION_VARIETY", "on") == "on" else None
 interview_workflow = InterviewWorkflow(
     PostgresInterviewRepository(models.CandidateSession.__table__),
     ConfiguredEvaluator.from_environment(
-        JobConfiguredGraph(GroundedGraph.from_environment(interview_nodes, os.environ), interview_nodes),
+        JobConfiguredGraph(
+            GroundedGraph.from_environment(interview_nodes, os.environ, standard_question=question_node),
+            interview_nodes, question_generator=question_node,
+        ),
         groq_client, os.environ,
     ),
     models.CandidateSession, stt_engine,
     QuestionAudio.from_url(tts_engine, os.getenv("REDIS_URL")),
 )
+interview_workflow.voice_policy = CandidateVoicePolicy.from_environment(os.environ)
+interview_workflow.vary_questions = question_node is not None
 
 
 class StartInterviewRequest(BaseModel):
@@ -196,7 +226,7 @@ class AnswerRequest(BaseModel):
 
 class InterviewEventRequest(BaseModel):
     session_id: str
-    event: Literal["timeout", "termination"]
+    event: Literal["timeout", "termination", "tab_switch", "left_fullscreen", "multiple_faces_client", "head_turned_client"]
 
 
 class ResumePendingRequest(BaseModel):
@@ -206,6 +236,7 @@ class ResumePendingRequest(BaseModel):
 @app.post("/interview/parse-resume", response_model=schemas.ParsedResume)
 def parse_resume(response: Response, file: UploadFile = File(...),
                  session_id: str | None = Form(default=None), db: Session = Depends(get_db)):
+    require_invitation_proof(session_id)
     if session_id is not None and interview_workflow.invitation(session_id, db)["status"] != "ready":
         raise HTTPException(409, "Resume upload is only available before the interview starts.")
     response.headers["Cache-Control"] = "no-store"
@@ -230,6 +261,11 @@ def submit_audio_answer(
     db: Session = Depends(get_db),
 ):
     return interview_workflow.answer_audio(session_id, turn_id, audio, db)
+
+
+@app.post("/interview/answer/no-speech", response_model=schemas.CandidateAnswer, response_model_exclude_none=True)
+def skip_silent_turn(req: ResumePendingRequest, db: Session = Depends(get_db)):
+    return interview_workflow.skip_silent_turn(req.session_id, req.turn_id, db)
 
 
 @app.post("/interview/event", response_model=schemas.CandidateState, response_model_exclude_none=True)
@@ -259,6 +295,7 @@ def get_question_audio(session_id: str, turn_id: str, db: Session = Depends(get_
 class ProctorFramePayload(BaseModel):
     session_id: str
     image_data: str = Field(max_length=350_000)  # base64 JPEG
+    local_face_absent: bool = False
 
 import base64
 import numpy as np
@@ -291,7 +328,8 @@ def process_proctor_frame(req: ProctorFramePayload, db: Session = Depends(get_db
     except (ValueError, cv2.error):
         return {"status": "ignored"}
     result = interview_workflow.proctor(
-        req.session_id, metrics.get("trust_penalty", 0), metrics.get("flags", []), db
+        req.session_id, metrics.get("trust_penalty", 0), metrics.get("flags", []), db,
+        camera_frame=True, local_face_absent=req.local_face_absent,
     )
     return result
 
@@ -325,5 +363,9 @@ app.include_router(candidates_router)
 app.include_router(review_router)
 app.include_router(analytics_router)
 app.include_router(recruiter_interviews_router)
+react_dist = Path(__file__).resolve().parents[1] / "frontend_react" / "dist"
+if (react_dist / "index.html").is_file():
+    app.add_middleware(SameOriginAPI)
+    app.mount("/app", ReactApplication(directory=react_dist, html=True), name="react")
 os.makedirs("frontend_html", exist_ok=True)
 app.mount("/", StaticFiles(directory="frontend_html", html=True), name="frontend")

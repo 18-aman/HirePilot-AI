@@ -18,8 +18,8 @@ __pycache__/
 *$py.class
 *.so
 
-# Temporary Audio files
-backend/static/audio/*.wav
+# Generated interview audio
+backend/static/audio/
 
 # IDEs and Editors
 .idea/
@@ -30,9 +30,6 @@ backend/static/audio/*.wav
 
 # Logs
 *.log
-
-# Docker
-.dockerignore
 
 # If using sqlite locally at some point
 *.sqlite3

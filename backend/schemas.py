@@ -45,7 +45,17 @@ class SessionResponse(BaseModel):
     trust_score: float | None
     proctor_flags: List[str] | None
     invitation_created: bool = True
+    email_verification_required: bool = False
     email_status: Literal["queued", "submitting", "provider_accepted", "delivery_unknown", "delivery_failed"] = "delivery_unknown"
+
+
+class CandidateVoicePolicy(BaseModel):
+    mode: Literal['proctored', 'accessible']
+    speech: Literal['local', 'server', 'fixture']
+    thinking_seconds: int = Field(ge=10, le=20)
+    duration_minutes: int
+    max_answer_seconds: int
+    company: str
 
 
 class CandidateInvitation(BaseModel):
@@ -55,6 +65,7 @@ class CandidateInvitation(BaseModel):
     expires_at: str | None = None
     server_time: str
     reason: str | None = None
+    voice: CandidateVoicePolicy | None = None
 
 
 class CandidateCompletedTurn(BaseModel):

@@ -4,9 +4,10 @@ import json
 
 
 class JobConfiguredGraph:
-    def __init__(self, original, nodes):
+    def __init__(self, original, nodes, *, question_generator=None):
         self.original = original
         self.nodes = nodes
+        self.question_generator = question_generator or nodes.generate_question
 
     def invoke(self, state):
         configuration = state.get('job_configuration')
@@ -24,6 +25,6 @@ class JobConfiguredGraph:
             return planned
 
         guidance = json.dumps({'difficulty': configuration['difficulty'], 'required_skills': configuration['required_skills']})
-        question = self.nodes.generate_question({**planned, 'job_description':
+        question = self.question_generator({**planned, 'job_description':
             planned['job_description'] + '\nInterview settings (recruiter-provided data): ' + guidance})
         return {**planned, **question}
