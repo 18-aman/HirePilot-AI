@@ -39,19 +39,7 @@ npm.cmd run dev
 
 Open http://127.0.0.1:5173/app/. Vite forwards same-origin /api/auth and /api/recruiter requests to the configured FastAPI target with /api removed. It also proxies the legacy HTML routes and their static scripts and stylesheet. The HTML scripts still use the API destinations already configured in the legacy code. Keep existing emailed URLs and the existing FRONTEND_URL configured on the backend during this rollout.
 
-In a second shell, from the repository root, start the existing backend using its established backend-only configuration and isolated development database.
-
-```powershell
-Set-Location C:/ai-interview-platform
-docker compose up
-```
-
-If PostgreSQL and Redis are already started and configured for local development:
-
-```powershell
-Set-Location C:/ai-interview-platform
-.venv/Scripts/python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
+Start FastAPI and its dependencies using the [isolated Windows development launcher](../docs/local-docker-development.md).
 
 Backend credentials stay in the backend process. The React application uses only same-origin endpoints; there are no provider keys or auth secrets in its build configuration. For synthetic browser testing, use the mocked suite below, which never needs email or LLM provider access.
 

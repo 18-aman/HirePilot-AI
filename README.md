@@ -22,47 +22,9 @@ HirePilot AI is an advanced, fully autonomous AI Interview and Proctoring Platfo
 *   **Frontend:** Vanilla JavaScript, HTML5, CSS3, WebRTC (MediaRecorder API)
 *   **Infrastructure:** Render (Cloud Deployment), Docker, Docker Compose
 
-## 🚀 Running Locally
+## Running locally
 
-You can spin up the entire architecture using Docker Compose.
-
-### Prerequisites
-- Docker and Docker Compose installed on your machine.
-- A free API key from [Groq](https://console.groq.com/keys).
-- A free API key from [Resend](https://resend.com) for sending emails.
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/18-aman/HirePilot-AI.git
-   cd HirePilot-AI
-   ```
-
-2. **Configure Environment Variables**
-   Create a `.env` file in the root directory and add your API keys:
-   ```ini
-   GROQ_API_KEY=your_groq_api_key_here
-   RESEND_API_KEY=your_resend_api_key_here
-   DATABASE_URL=postgresql://user:password@db/ai_interview
-   JWT_SECRET=<private random value of at least 32 characters>
-   REDIS_URL=redis://redis:6379/0
-   ```
-
-3. **Start the Platform**
-   ```bash
-   docker-compose up --build
-   ```
-
-4. **Access the Interfaces**
-   - **Recruiter Dashboard:** `http://localhost:8000/recruiter.html`
-   - **Candidate Interview Hub:** `http://localhost:8000/candidate.html`
-
-## 🧹 Resetting Data
-If you are testing locally and want to wipe all databases, caches, and temporary audio files, simply run the included reset script:
-```bash
-./reset_data.bat
-```
+Use the [isolated Windows development guide](docs/local-docker-development.md) to start PostgreSQL, Redis, FastAPI, and React. The hosted rehearsal is documented in the [Render preview guide](docs/render-preview.md).
 
 ## 📄 License
 This project is open-source and available under the MIT License.
