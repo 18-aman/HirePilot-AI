@@ -40,3 +40,11 @@ backend/static/audio/
 
 # If using sqlite locally at some point
 *.sqlite3
+
+# Test and build output
+.pytest_cache/
+node_modules/
+dist/
+test-results/
+playwright-report/
+docs/phase*-screenshots/
